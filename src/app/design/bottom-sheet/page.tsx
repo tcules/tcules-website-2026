@@ -83,7 +83,13 @@ export default function BottomSheetSpecimen() {
           </Button>
         </Cluster>
       </Layout>
-      <BottomSheet open={showing !== null} onClose={close} label="Send an enquiry" busy={busy}>
+      <BottomSheet
+        open={showing !== null}
+        onClose={close}
+        label="Send an enquiry"
+        busy={busy}
+        flushEnd={showing !== 'text'}
+      >
         {showing === 'form' || showing === 'sent' ? (
           <EnquiryForm
             key={showing}

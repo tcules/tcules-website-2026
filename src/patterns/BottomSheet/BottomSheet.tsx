@@ -20,6 +20,12 @@ export type BottomSheetProps = {
    * it is done, so a send is never cut off halfway.
    */
   busy?: boolean;
+  /**
+   * What it holds closes on its own foot (the enquiry form's send, kept at the sheet's foot while the
+   * fields scroll): the sheet then leaves out its own bottom inset, so the foot can carry it and keep
+   * air under its button when a keyboard is up.
+   */
+  flushEnd?: boolean;
   children: ReactNode;
 };
 
@@ -42,7 +48,15 @@ const SWIPE_CLOSE = 80;
  *
  * It opens only because the caller says so: never on arrival, on scroll or on exit intent.
  */
-export function BottomSheet({ open, onClose, label, busy = false, children }: BottomSheetProps) {
+export function BottomSheet({
+  open,
+  onClose,
+  label,
+  busy = false,
+  flushEnd = false,
+  children,
+}: BottomSheetProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   /* Where the press began. A press that starts in a field and is released over the dimmed page (a
@@ -53,6 +67,10 @@ export function BottomSheet({ open, onClose, label, busy = false, children }: Bo
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    /* The sheet takes focus itself, not its first field: focusing a field opens a phone's keyboard
+       before the reader has chosen to type, and the page jumps under it. The next Tab reaches the
+       first field. */
+    dialog.setAttribute('autofocus', '');
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
@@ -73,6 +91,27 @@ export function BottomSheet({ open, onClose, label, busy = false, children }: Bo
     return () => {
       viewport.removeEventListener('resize', fit);
       viewport.removeEventListener('scroll', fit);
+    };
+  }, [open]);
+
+  /* More below: while what it holds runs on under the sheet's foot, the dialog says so
+     (`data-more-below`), so a foot that sticks there can draw a shadow above itself. */
+  useEffect(() => {
+    const dialog = ref.current;
+    const scroll = scrollRef.current;
+    if (!open || !dialog || !scroll) return;
+    const check = () => {
+      const more = scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 1;
+      dialog.toggleAttribute('data-more-below', more);
+    };
+    check();
+    scroll.addEventListener('scroll', check, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    observer?.observe(scroll);
+    if (contentRef.current) observer?.observe(contentRef.current);
+    return () => {
+      scroll.removeEventListener('scroll', check);
+      observer?.disconnect();
     };
   }, [open]);
 
@@ -122,12 +161,16 @@ export function BottomSheet({ open, onClose, label, busy = false, children }: Bo
       /* The field a reader moves into stays in view above the keyboard, once the keyboard is up. */
       onFocus={(event) => {
         const field = event.target;
-        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement))
+          return;
         window.setTimeout(() => field.scrollIntoView({ block: 'nearest' }), 300);
       }}
     >
-      <div className={styles.scroll}>
-        <div className={styles.content} ref={contentRef}>
+      <div className={styles.scroll} ref={scrollRef}>
+        <div
+          className={flushEnd ? `${styles.content} ${styles.flushEnd}` : styles.content}
+          ref={contentRef}
+        >
           {/* The grab mark, and the strip round it that takes a swipe down. Decoration to a screen
               reader: Escape and the page's dimmed edge close the sheet for everyone. */}
           <div
@@ -157,9 +200,7 @@ export function BottomSheet({ open, onClose, label, busy = false, children }: Bo
           >
             <span className={styles.handle} />
           </div>
-          <div className={styles.body}>
-            {children}
-          </div>
+          <div className={styles.body}>{children}</div>
         </div>
       </div>
     </dialog>

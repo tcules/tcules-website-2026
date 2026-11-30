@@ -221,6 +221,22 @@
   position: sticky;
   inset-block-end: 0;
   background-color: var(--enq-sheet-ground);
+  transition: box-shadow var(--enq-transition-duration) var(--enq-transition-easing);
+}
+
+/* The sheet's foot and the sent view's last row carry the sheet's bottom inset themselves (the sheet
+   is `flushEnd`), so the button keeps air under it when a keyboard is up (owner, 30 Nov 2026), and
+   the phone's safe area at the very bottom. */
+.sheetFoot,
+.sheetEnd {
+  padding-block-end: calc(var(--enq-sheet-end) + var(--enq-sheet-safe));
+}
+
+/* While the form runs on under the foot, a soft shadow above the foot's hairline says there is more
+   to scroll to; none once it is scrolled to its end (owner, 30 Nov 2026). The sheet says which
+   (BottomSheet's `data-more-below`). */
+:global(dialog[data-more-below]) .sheetFoot {
+  box-shadow: var(--enq-sheet-foot-shadow);
 }
 
 /* Sending (F.4): the submit keeps its resting width, the resting label held invisibly under the

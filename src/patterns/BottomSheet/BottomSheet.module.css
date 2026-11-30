@@ -105,6 +105,11 @@
   padding-inline: var(--bsh-inset-inline);
 }
 
+/* flushEnd: what it holds carries the bottom inset on its own foot. */
+.flushEnd {
+  padding-block-end: 0;
+}
+
 /* The grab mark's strip takes the swipe; the mark is centred in it as a word in a line. The space
    under it is the strip's own inset. */
 .grab {

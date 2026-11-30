@@ -1636,7 +1636,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* "Done", in a sheet: it closes the sheet, under a hairline at the view's foot (the locked sent
      sheet). */
   const doneFoot = props.onDone ? (
-    <div className={styles.sentAsk}>
+    <div className={cx(styles.sentAsk, props.inSheet && styles.sheetEnd)}>
       <Button
         type="button"
         emphasis="solid"

@@ -71,7 +71,13 @@ export function EnquirySheet() {
 
   const props = page ? inTheSheet(page) : standardEnquiry(pathname);
   return (
-    <BottomSheet open={open} onClose={() => setOpen(false)} label="Send an enquiry" busy={busy}>
+    <BottomSheet
+      open={open}
+      onClose={() => setOpen(false)}
+      label="Send an enquiry"
+      busy={busy}
+      flushEnd
+    >
       {opened > 0 ? (
         <EnquiryForm
           key={opened}

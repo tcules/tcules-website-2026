@@ -25,6 +25,10 @@
   /* Sending's spinner in the submit: a component size, the ring's width and one turn's time. */
   /* The sent view's question timer: a 2px line over the hairline above the question. */
   --enq-sent-timer-width: var(--border-width-2);
+  /* The bottom sheet's foot (F.5): the sheet's own 20 bottom inset, carried by the foot, plus the
+     phone's safe area. */
+  --enq-sheet-end: 20px;
+  --enq-sheet-safe: env(safe-area-inset-bottom, 0px);
   --enq-spinner-size: 14px;
   --enq-spinner-width: var(--border-width-2);
   --enq-spinner-duration: 800ms;
@@ -61,6 +65,7 @@
 
 :root,
 [data-surface='paper'] {
+  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
   --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Neutral-600 is the text floor for hint/caption at 4.92:1 on paper. Danger-600 carries invalid
@@ -87,6 +92,7 @@
 }
 
 [data-surface='tint'] {
+  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
   --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Deep paper raises the ground: hint and caption step to neutral-700 because neutral-600 would
@@ -113,6 +119,7 @@
 }
 
 [data-surface='ink'] {
+  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
   --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Text polarity inverts without borrowing Input tokens. Neutral-400 keeps hint/caption above the
@@ -137,6 +144,7 @@
 }
 
 [data-surface='blue'] {
+  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
   --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Brand-100 is the quiet text floor at 4.91:1. Danger-100 reaches 5.03:1; the accent turns white. */
