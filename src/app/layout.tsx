@@ -7,6 +7,7 @@ import { SiteFooter, SiteNav } from '@/patterns';
 
 import { EnquiryLinks } from './_enquiry/EnquiryLinks';
 import './globals.css';
+import { SENT_EARLY_SCRIPT } from '@/lib/form-sent-key';
 import { TrackingScripts } from './tracking-scripts';
 
 /*
@@ -62,7 +63,8 @@ export default async function RootLayout({
   return (
     /* data-scroll-behavior: a change of page lands at its top at once, while scrolls within a page
        glide (reset.css; Next 16 leaves a global smooth scroll alone unless told). */
-    <html lang="en" data-scroll-behavior="smooth">
+    /* suppressHydrationWarning: the head script below may mark <html> before React hydrates it. */
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -79,6 +81,8 @@ export default async function RootLayout({
         <noscript>
           <link rel="stylesheet" href={FONTS_CSS} />
         </noscript>
+        {/* A remembered sales enquiry: the form waits for its already-sent card (F.4). */}
+        <script dangerouslySetInnerHTML={{ __html: SENT_EARLY_SCRIPT }} />
       </head>
       <body data-tracking-enabled={trackingEnabled ? 'true' : undefined}>
         {trackingEnabled ? (

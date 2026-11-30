@@ -109,9 +109,10 @@ function fitSentArt(view: HTMLElement, art: HTMLElement, block: number) {
   view.style.setProperty('--enq-sent-art-fit', `${Math.max(floor, room)}px`);
 }
 
-/** How long the sent view's answers wait for quiet before they are sent (owner, 19 Nov 2026, the
-    pop-up): a burst of picks and unpicks is one request. */
-const FOLLOW_UP_PAUSE = 2500;
+/** How long the sent view asks "How did you hear about us?" (owner, 30 Nov 2026): one timer. When
+    it ends the picks are recorded, once, and the question gives way. A reader who leaves sooner has
+    their picks recorded as they go. */
+const ASK_FOR = 20_000;
 
 type SharedProps = {
   action: string;
@@ -722,18 +723,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The enquiry just sent and its one-time key: the sent view's answers join it (F.4). */
   const sentEnquiry = useRef<{ documentId: string; token: string } | undefined>(undefined);
   const sentArt = useRef<HTMLSpanElement>(null);
+  /* The sent view's question has had its time (ASK_FOR) and given way to "Send another". */
+  const [askDone, setAskDone] = useState(false);
   /* Whether the sent view asks its question: only when the answers have an enquiry to join. */
   const [asksHeard, setAsksHeard] = useState(false);
-  /* The answers wait for a pause before they go (owner, 19 Nov 2026): the latest set replaces
-     anything still waiting, and goes after FOLLOW_UP_PAUSE of quiet or at once when the page is
-     left. A beacon outlives the page; where it is refused, a keepalive fetch does the same job. Best
+  /* The answers wait for the question's timer (ASK_FOR): the latest set replaces anything still
+     waiting, and goes when the timer ends, or at once when the page is left. A beacon outlives the page; where it is refused, a keepalive fetch does the same job. Best
      effort: the enquiry has already gone, so a lost answer is silent. */
   const followUpWaiting = useRef<FormData | null>(null);
-  const followUpTimer = useRef<number | undefined>(undefined);
   const followUpFlush = useRef<() => void>(() => undefined);
   useEffect(() => {
     function flush() {
-      window.clearTimeout(followUpTimer.current);
       const body = followUpWaiting.current;
       if (!body) return;
       followUpWaiting.current = null;
@@ -906,6 +906,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
     lifecycle !== 'success' &&
     lifecycle !== 'submitting';
   const againDate = writingAgain && remembered ? remembered.sentAt : undefined;
+  /* The head script's mark (lib/form-store SENT_EARLY_SCRIPT) holds a sales form invisible until
+     the browser's answer is in; this is the commit where it is, so the mark goes before paint. */
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  useLayoutEffect(() => {
+    if (hydrated && formType === 'sales')
+      document.documentElement.removeAttribute('data-sales-sent');
+  }, [hydrated, formType]);
 
   /** Put a draft's values into this placement's controls, leaving the one being typed in alone. */
   function applyDraft(form: HTMLFormElement, draft: Draft | undefined) {
@@ -1016,7 +1027,18 @@ export function EnquiryForm(props: EnquiryFormProps) {
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [lifecycle, sentBlock]);
+  }, [lifecycle, sentBlock, askDone]);
+
+  /* The question's one timer on the sent view (sales): when it ends, the picks are recorded and the
+     question gives way. */
+  useEffect(() => {
+    if (lifecycle !== 'success' || formType !== 'sales' || askDone) return;
+    const timer = window.setTimeout(() => {
+      followUpFlush.current();
+      setAskDone(true);
+    }, ASK_FOR);
+    return () => window.clearTimeout(timer);
+  }, [lifecycle, formType, askDone]);
 
   /* Journey 2 (F.4): a sales enquiry this browser still remembers as sent opens on the
      already-sent card (board 1 on the canvas) instead of the empty form. "Send another enquiry"
@@ -1042,8 +1064,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return () => window.removeEventListener('resize', fit);
   }, [showAlready]);
   function sendAnother() {
-    if (!remembered) return;
-    setPressedAgain(remembered.sentAt);
+    /* From the sent view too: its answers go, and the form comes back as the send-again form. */
+    followUpFlush.current();
+    setAskDone(false);
+    if (lifecycle === 'success') setLifecycle('idle');
+    if (remembered) setPressedAgain(remembered.sentAt);
   }
   /* The name and email of the remembered send go into the form as a draft (once, if nothing is typed
      yet), and focus lands on the first field still empty, so a keyboard reader writes on at once. */
@@ -1554,6 +1579,22 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
   }
 
+  /* "Something new to tell us?" and the way to write again: the already-sent card's foot, and the
+     sent view's once its question has had its time. */
+  const sendAnotherFoot = (
+    <div className={cx(styles.sentAsk, askDone && styles.sentSwap)}>
+      <Layout rowGap="text" justifyItems="center">
+        <p className={styles.sentBody}>
+          <span className={styles.labelVisible}>Something new to tell us?</span> It reaches us
+          as a new enquiry.
+        </p>
+        <Button type="button" emphasis="outline" tone="primary" size="md" onClick={sendAnother}>
+          Send another enquiry
+        </Button>
+      </Layout>
+    </div>
+  );
+
   /* The sales sent view (F.4, "Sent · Into the tray" on the Enquiry Sent State canvas, picked 30 Nov
      2026): the drawing of the card sliding into the tray, "Enquiry received" and when we reply,
      centred in the space above the one optional question, "How did you hear about us?", whose picks
@@ -1585,7 +1626,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
               </p>
             </Layout>
           </Layout>
-          {asks ? (
+          {askDone ? (
+            sendAnotherFoot
+          ) : asks ? (
             <fieldset className={cx(styles.group, styles.sentAsk)} aria-labelledby={heardId}>
               <Layout rowGap="text" justifyItems="center">
                 <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
@@ -1613,12 +1656,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
                           group?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
                         ))
                           body.append('heard_about', input.value);
+                        /* Held until the question's timer ends, or the reader leaves. */
                         followUpWaiting.current = body;
-                        window.clearTimeout(followUpTimer.current);
-                        followUpTimer.current = window.setTimeout(
-                          () => followUpFlush.current(),
-                          FOLLOW_UP_PAUSE,
-                        );
                       }}
                     >
                       {option.label}
@@ -1650,23 +1689,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               </p>
             </Layout>
           </Layout>
-          <div className={styles.sentAsk}>
-            <Layout rowGap="text" justifyItems="center">
-              <p className={styles.sentBody}>
-                <span className={styles.labelVisible}>Something new to tell us?</span> It
-                reaches us as a new enquiry.
-              </p>
-              <Button
-                type="button"
-                emphasis="outline"
-                tone="primary"
-                size="md"
-                onClick={sendAnother}
-              >
-                Send another enquiry
-              </Button>
-            </Layout>
-          </div>
+          {sendAnotherFoot}
         </Layout>
       </div>
     );

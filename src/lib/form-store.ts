@@ -8,6 +8,7 @@ import {
   type SentRecord,
   type SentState,
 } from './form-sent';
+import { SENT_KEY } from './form-sent-key';
 import { readStorage, writeStorage } from './storage';
 
 /*
@@ -30,7 +31,6 @@ import { readStorage, writeStorage } from './storage';
    Sent
    --------------------------------------------------------------------------------------------- */
 
-const SENT_KEY = 'tcules:forms:sent';
 const sentListeners = new Set<() => void>();
 /* The state as last read, so a render reads one stable object until something changes. Storage
    blocked: the same state lives here for the page's lifetime. */

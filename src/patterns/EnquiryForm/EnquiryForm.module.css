@@ -251,6 +251,19 @@
   }
 }
 
+/* A sales form held invisible, at its full height, while a remembered send's card is on its way
+   (the head script's mark, cleared by the form before paint). Visibility, not display, so the card
+   still measures the form's height. */
+:global(html[data-sales-sent]) .form[data-form-type='sales'] {
+  visibility: hidden;
+}
+
+/* The question giving way to "Send another" on the sent view: the same plain fade the view
+   arrived with. */
+.sentSwap {
+  animation: enq-sent-in var(--enq-sent-duration) var(--enq-transition-easing) both;
+}
+
 /* The already-sent card draws the tray at rest. */
 .trayStill .traySlide,
 .trayStill .trayPop {
@@ -272,6 +285,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sent,
+  .sentSwap,
   .traySlide,
   .trayPop {
     animation: none;
