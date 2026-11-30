@@ -1196,7 +1196,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
         sentEnquiry.current = response.followUp;
         setAsksHeard(Boolean(response.followUp));
         setSentBlock(restingBlock);
-        if (formType === 'sales' || formType === 'careers') {
+        /* A specimen's form (it posts to the design endpoint) is never remembered as a send, so
+           opening /design pages does not put the visitor's own browser into Journey 2. */
+        const specimen = props.action.startsWith(ENDPOINTS.enquiryDesign);
+        if ((formType === 'sales' || formType === 'careers') && !specimen) {
           const field = (name: string) => {
             const value = body.get(name);
             return typeof value === 'string' ? value : undefined;

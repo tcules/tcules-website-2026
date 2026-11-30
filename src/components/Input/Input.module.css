@@ -252,20 +252,21 @@
 
 /* ── appearance="fill" ─────────────────────────────────────────────────────────────
    A soft well, one step off its ground, with no rule at rest: the card dress's fields. Focus lifts
-   the well to the ground's brighter step and draws the line field's focus rule all round; the
-   standard ring still marks keyboard focus. Invalid keeps the danger rule. */
+   the well to the ground's brighter step and the standard ring marks it; the well draws no rule of
+   its own on hover or focus (owner, 19 Nov 2026: a blue rule that came and went with the pointer
+   over a focused field was wrong; the ring alone is the focus). Invalid keeps the danger rule. */
 .control.fill {
   border-color: transparent;
   background: var(--inp-fill-bg);
 }
 
-.control.fill:not(:disabled, .invalid):hover {
+.control.fill:not(:disabled, .invalid):hover,
+.control.fill:not(:disabled, .invalid):focus-visible {
   border-color: transparent;
 }
 
 .control.fill:focus {
   background: var(--inp-fill-bg-focus);
-  border-color: var(--inp-line-rule-focus);
 }
 
 .control.fill.invalid {

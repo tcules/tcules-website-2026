@@ -10,9 +10,10 @@
    must keep its author's case is not a mono label (CLAUDE.md, type rule 8), so the chip is sans.
 
    Naming: --chip-{part}-{state}. A chip is a CONTROL, so its register is bg / fg (button.css), with
-   `rule` for its edge as Button's outline names it. States: rest (no suffix) · checked · disabled.
-   There is NO hover token: hover is a move (a small lift, `--chip-lift`), never a colour or a
-   ground that appears only under the pointer (owner, 19 Oct 2026). Focus is the ring.
+   `rule` for its edge as Button's outline names it. States: rest (no suffix) · hover · checked ·
+   disabled. Hover is a colour, not a move (owner, 19 Nov 2026: "a subtle colour change instead"):
+   an unpicked chip takes a pale tint and its rule firms. Checking swaps the colours at once. Focus
+   is the ring.
 
    Every surface block declares every surface-dependent token (CLAUDE.md, tokens rule 2). */
 
@@ -36,9 +37,7 @@
   --chip-text: var(--text-body-sm);
   --chip-radius: var(--radius-full);
   --chip-rule-width: var(--border-width-hairline);
-  /* The hover move: the pill rises 2. Optical, from the ramp — small enough to read as the chip
-     answering the pointer, not as the row shifting. */
-  --chip-lift: calc(-1 * var(--space-2));
+  /* The hover tint's curve; a pick swaps its colours at once. */
   --chip-transition-duration: var(--duration-medium);
   --chip-transition-easing: var(--easing-standard);
   --chip-ring-width: var(--focus-ring-width);
@@ -61,6 +60,10 @@
 [data-surface='paper'] {
   --chip-fg: var(--color-neutral-800); /* 11.81:1 */
   --chip-rule: var(--color-neutral-300); /* 1.54:1 — see above */
+  --chip-bg-hover: var(
+    --color-brandeis-50
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-brandeis-300);
   --chip-bg-checked: var(--color-brandeis-500); /* 6.17:1 vs the ground */
   --chip-fg-checked: var(--color-white); /* 6.23:1 on the fill */
   --chip-rule-checked: var(--color-brandeis-500);
@@ -79,6 +82,10 @@
 [data-surface='tint'] {
   --chip-fg: var(--color-neutral-800); /* 10.54:1 */
   --chip-rule: var(--color-neutral-400); /* 1.90:1 */
+  --chip-bg-hover: var(
+    --color-brandeis-100
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-brandeis-300);
   --chip-bg-checked: var(--color-brandeis-500); /* 5.51:1 vs the ground */
   --chip-fg-checked: var(--color-white); /* 6.23:1 on the fill */
   --chip-rule-checked: var(--color-brandeis-500);
@@ -99,6 +106,10 @@
 [data-surface='ink'] {
   --chip-fg: var(--color-neutral-100); /* 14.47:1 */
   --chip-rule: var(--color-neutral-600); /* 3.48:1 */
+  --chip-bg-hover: var(
+    --color-neutral-800
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-neutral-500);
   --chip-bg-checked: var(--color-brandeis-500); /* 2.77:1 — see above */
   --chip-fg-checked: var(--color-white); /* 6.23:1 on the fill */
   --chip-rule-checked: var(--color-brandeis-500);
@@ -118,6 +129,10 @@
 [data-surface='blue'] {
   --chip-fg: var(--color-white); /* 6.23:1 */
   --chip-rule: var(--color-brandeis-300); /* 2.64:1 */
+  --chip-bg-hover: var(
+    --color-brandeis-600
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-brandeis-200);
   --chip-bg-checked: var(--color-white); /* 6.23:1 vs the ground */
   --chip-fg-checked: var(--color-brandeis-600); /* 7.59:1 on the fill */
   --chip-rule-checked: var(--color-white);
