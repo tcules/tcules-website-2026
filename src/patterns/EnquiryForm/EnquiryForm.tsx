@@ -84,12 +84,35 @@ export type EnquiryContextBase = {
 
 /* Journey 2's dates, in the site's British English: "27 Nov" on the card and the tag, "Monday 30
    November" for the reply. Read in the browser only, so the server never formats them. */
-const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
-const LONG_DAY = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
+/* Written out by hand rather than by Intl, whose en-GB output gains a comma after the weekday in
+   some browsers: the site's British form, day before month, no comma ("Tuesday 1 December"). */
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_MONTH = {
+  format: (at: number) => {
+    const day = new Date(at);
+    return `${day.getDate()} ${(MONTHS[day.getMonth()] ?? '').slice(0, 3)}`;
+  },
+};
+const LONG_DAY = {
+  format: (at: number) => {
+    const day = new Date(at);
+    return `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+  },
+};
 
 /**
  * Fit a sent or already-sent view to the form's height (F.4): its drawing gives up height first,
@@ -1587,10 +1610,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const sendAnotherFoot = (
     <div className={cx(styles.sentAsk, askDone && styles.sentSwap)}>
       <Layout rowGap="text" justifyItems="center">
-        <p className={styles.sentBody}>
-          <span className={styles.labelVisible}>Something new to tell us?</span> It reaches us
-          as a new enquiry.
-        </p>
+        <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
+          <span className={styles.labelVisible}>Something new to tell us?</span>
+          <span className={styles.labelAside}>It reaches us as a new enquiry.</span>
+        </Cluster>
         <Button type="button" emphasis="outline" tone="primary" size="md" onClick={sendAnother}>
           Send another enquiry
         </Button>

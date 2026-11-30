@@ -90,6 +90,10 @@
 
 :root,
 [data-surface='paper'] {
+  /* The affix segment ("https://"): a step deeper than the well, its rule, the field's ink. */
+  --inp-affix-bg: var(--color-neutral-100);
+  --inp-affix-rule: var(--color-neutral-200);
+  --inp-affix-fg: var(--color-neutral-700);
   /* White lifts the control half a warmth-step off paper. Placeholder neutral-600 is 4.97:1 on
      that exact field fill; the Brandeis ring is 6.18:1 against its paper-coloured gap. */
   --inp-standard-bg: var(--color-white);
@@ -131,6 +135,10 @@
 }
 
 [data-surface='tint'] {
+  /* The affix segment ("https://"): a step deeper than the well, its rule, the field's ink. */
+  --inp-affix-bg: var(--color-neutral-100);
+  --inp-affix-rule: var(--color-neutral-300);
+  --inp-affix-fg: var(--color-neutral-700);
   /* Paper on deep paper. The placeholder needs neutral-600: the previous neutral-500 measured only
      3.19:1. */
   --inp-standard-bg: var(--color-paper);
@@ -171,6 +179,10 @@
 }
 
 [data-surface='ink'] {
+  /* The affix segment ("https://"): a step deeper than the well, its rule, the field's ink. */
+  --inp-affix-bg: var(--color-neutral-700);
+  --inp-affix-rule: var(--color-neutral-600);
+  --inp-affix-fg: var(--color-neutral-100);
   /* The field recesses to neutral-900. Placeholder neutral-400 clears 4.5:1 on that fill; the ring
      lifts to Brandeis-300 for the dark gap. */
   --inp-standard-bg: var(--color-neutral-900);
@@ -211,6 +223,10 @@
 }
 
 [data-surface='blue'] {
+  /* The affix segment ("https://"): a step deeper than the well, its rule, the field's ink. */
+  --inp-affix-bg: var(--color-brandeis-700);
+  --inp-affix-rule: var(--color-brandeis-500);
+  --inp-affix-fg: var(--color-white);
   /* The field returns to white — the calmest rectangle in the band — and a white ring is required
      against the blue gap. */
   --inp-standard-bg: var(--color-white);
