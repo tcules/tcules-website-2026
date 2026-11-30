@@ -1,7 +1,7 @@
 'use client';
 
-import type { FocusEvent, FormEvent, ReactNode } from 'react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import type { CSSProperties, FocusEvent, FormEvent, ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   Icon,
   Input,
   Layout,
+  Media,
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from '@/components';
@@ -17,6 +18,7 @@ import { conversionFor, type FormType, pressedCtaRecently, track } from '@/lib/a
 import { submitProtectedForm } from '@/lib/client-contact-submit';
 import { cx } from '@/lib/cx';
 import { suggestEmail } from '@/lib/email-suggest';
+import { HEARD_ABOUT } from '@/lib/heard-about';
 import { loadPhoneKit, type PhoneKit } from '@/lib/phone';
 import { guessRegion } from '@/lib/phone-region';
 import {
@@ -30,7 +32,7 @@ import {
 } from '@/lib/form-store';
 import { PRESS_EVENT, type PressEventDetail, readEntry } from '@/lib/enquiry-entry';
 import { ENQUIRY_ROLE_ATTRIBUTE } from '@/lib/enquiry-pick';
-import { ROUTES } from '@/lib/routes';
+import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
 
@@ -70,6 +72,19 @@ export type EnquiryContextBase = {
   campaign: string;
 };
 
+/** How long the sent view's answers wait for quiet before they are sent (owner, 19 Nov 2026, the
+    pop-up): a burst of picks and unpicks is one request. */
+const FOLLOW_UP_PAUSE = 2500;
+
+/** The sales sent view's drawing (F.4): the mailbox, its flag up, the end of the sent sequence. */
+const SENT_ART = {
+  src: '/illustrations/enquiry/sent-mailbox.svg',
+  alt: '',
+  width: 161,
+  height: 195,
+  kind: 'illustration',
+} as const;
+
 type SharedProps = {
   action: string;
   /**
@@ -78,6 +93,12 @@ type SharedProps = {
    * decides the conversion: only a sales submission is a lead.
    */
   formType?: FormType;
+  /**
+   * Opens on the sent view, as if this form had just been sent (F.4): the specimen's state, and the
+   * way a later visit will show a send the browser remembers (Journey 2, once designed). Nothing is
+   * posted from it, the follow-up answers included.
+   */
+  showSent?: boolean;
   onSubmitted?: () => void;
   /**
    * How wide the form sets (cmp-form fix round, 6 Oct 2026). ONE policy for every variant: the form
@@ -650,7 +671,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const turnstile = useRef<TurnstileWidgetHandle>(null);
   const [verificationError, setVerificationError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
-  const [lifecycle, setLifecycle] = useState<Lifecycle>('idle');
+  const [lifecycle, setLifecycle] = useState<Lifecycle>(props.showSent ? 'success' : 'idle');
   const [messages, setMessages] = useState<FieldMessages>(EMPTY_MESSAGES);
   /* The email field's suggestion for a mistyped domain (F.3), offered when the reader leaves the
      field: help, not an error, so it is the one thing a form says before a send
@@ -661,6 +682,39 @@ export function EnquiryForm(props: EnquiryFormProps) {
      order the needs were checked, so the latest pick's prompt wins. */
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [stageValue, setStageValue] = useState('');
+  /* The sent view keeps the form's height (F.4: no state changes the card's height), so the form is
+     measured the moment before it is replaced. */
+  const [sentBlock, setSentBlock] = useState(0);
+  /* The enquiry just sent and its one-time key: the sent view's answers join it (F.4). */
+  const sentEnquiry = useRef<{ documentId: string; token: string } | undefined>(undefined);
+  const sentArt = useRef<HTMLSpanElement>(null);
+  /* Whether the sent view asks its question: only when the answers have an enquiry to join. */
+  const [asksHeard, setAsksHeard] = useState(false);
+  /* The answers wait for a pause before they go (owner, 19 Nov 2026): the latest set replaces
+     anything still waiting, and goes after FOLLOW_UP_PAUSE of quiet or at once when the page is
+     left. A beacon outlives the page; where it is refused, a keepalive fetch does the same job. Best
+     effort: the enquiry has already gone, so a lost answer is silent. */
+  const followUpWaiting = useRef<FormData | null>(null);
+  const followUpTimer = useRef<number | undefined>(undefined);
+  const followUpFlush = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    function flush() {
+      window.clearTimeout(followUpTimer.current);
+      const body = followUpWaiting.current;
+      if (!body) return;
+      followUpWaiting.current = null;
+      if (navigator.sendBeacon?.(ENDPOINTS.enquiryFollowUp, body)) return;
+      void fetch(ENDPOINTS.enquiryFollowUp, { method: 'POST', body, keepalive: true }).catch(
+        () => undefined,
+      );
+    }
+    window.addEventListener('pagehide', flush);
+    followUpFlush.current = flush;
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
 
   const variant = props.variant ?? 'enquiry';
   const onSubmitted = props.onSubmitted;
@@ -882,13 +936,39 @@ export function EnquiryForm(props: EnquiryFormProps) {
   }
 
   useEffect(() => {
-    if (lifecycle !== 'success') return;
+    /* Opened sent (showSent), nothing was just sent: no focus move and no callback. */
+    if (lifecycle !== 'success' || submissionCount.current === 0) return;
     successRef.current?.focus();
     if (!submittedCallbackFired.current) {
       submittedCallbackFired.current = true;
       onSubmitted?.();
     }
   }, [lifecycle, onSubmitted]);
+
+  /* The sent view fits the form's height (F.4): the mailbox gives up height first, down to its
+     floor, so a shorter form (the contact set, a phone's wrapped chips) keeps its card's size. Below
+     its floor the drawing steps out altogether; only if the words and the question alone still do
+     not fit does the view run taller. Refitted on resize. */
+  useLayoutEffect(() => {
+    const view = successRef.current;
+    const art = sentArt.current;
+    if (lifecycle !== 'success' || !sentBlock || !view || !art) return;
+    function fit() {
+      if (!view || !art) return;
+      const style = getComputedStyle(view);
+      const full = parseFloat(style.getPropertyValue('--enq-sent-art-block'));
+      const floor = parseFloat(style.getPropertyValue('--enq-sent-art-floor'));
+      view.style.removeProperty('--enq-sent-art-fit');
+      art.hidden = false;
+      const rest = view.scrollHeight - art.offsetHeight;
+      const room = Math.min(full, sentBlock - rest);
+      art.hidden = room < floor;
+      view.style.setProperty('--enq-sent-art-fit', `${Math.max(floor, room)}px`);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [lifecycle, sentBlock]);
 
   function setMessage(field: keyof FieldMessages, message: string) {
     setMessages((current) => ({ ...current, [field]: message }));
@@ -978,6 +1058,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
         /* Sent: the draft goes for every placement, and the browser remembers the send for the
            type's own time (lib/form-sent). Privacy requests are not remembered. */
         clearDraft(draftKey);
+        sentEnquiry.current = response.followUp;
+        setAsksHeard(Boolean(response.followUp));
+        setSentBlock(formRef.current?.offsetHeight ?? 0);
         if (formType === 'sales' || formType === 'careers') markSent(formType);
       }
       /* Counted once per submission (F.1), however many placements of the form are on the page. */
@@ -1340,6 +1423,81 @@ export function EnquiryForm(props: EnquiryFormProps) {
       <Layout key={first.key} columns="fit" minTrack="xs" colGap="text" rowGap="text">
         {row.map((spec) => renderField(spec))}
       </Layout>
+    );
+  }
+
+  /* The sales sent view (F.4, the Sent screen on the Enquiry Sent State canvas, 30 Nov 2026): the
+     mailbox with its flag up, "Enquiry received", when we reply, and then the one optional question,
+     "How did you hear about us?", whose picks join the enquiry just sent. It keeps the form's height,
+     so the card never changes size, and its copy is the screen's own: plain, no thanks, no name, no
+     steps (owner, 27 Nov 2026). The sequence that will play into it waits on the animation work. */
+  if (lifecycle === 'success' && formType === 'sales') {
+    const asks = asksHeard || props.showSent;
+    const heardId = idFor('heard');
+    return (
+      <div
+        className={cx(styles.sent, bounds)}
+        role="status"
+        aria-live="polite"
+        tabIndex={-1}
+        ref={successRef}
+        style={sentBlock ? ({ '--enq-sent-block': `${sentBlock}px` } as CSSProperties) : undefined}
+      >
+        <Layout rowGap="stack" pinLast className={styles.sentStack}>
+          <Layout rowGap="block" justifyItems="center">
+            <span className={styles.sentArt} ref={sentArt}>
+              <Media image={SENT_ART} sizes="161px" />
+            </span>
+            <Layout rowGap="tight" justifyItems="center">
+              <h3 className={styles.sentHeading}>Enquiry received</h3>
+              <p className={styles.sentBody}>We&rsquo;ll get back to you within one business day.</p>
+            </Layout>
+          </Layout>
+          {asks ? (
+            <fieldset className={cx(styles.group, styles.sentAsk)} aria-labelledby={heardId}>
+              <Layout rowGap="text" justifyItems="center">
+                <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
+                  <span id={heardId} className={styles.labelVisible}>
+                    How did you hear about us?
+                  </span>
+                  <span className={styles.labelAside}>Optional, pick any</span>
+                </Cluster>
+                <Cluster colGap="tight" rowGap="tight" justify="center">
+                  {HEARD_ABOUT.map((option) => (
+                    <Chip
+                      key={option.value}
+                      type="checkbox"
+                      name="heard_about"
+                      value={option.value}
+                      tick={<Icon name="chrome-check" />}
+                      onChange={(event) => {
+                        const enquiry = sentEnquiry.current;
+                        if (!enquiry) return;
+                        const group = event.currentTarget.closest('fieldset');
+                        const body = new FormData();
+                        body.set('documentId', enquiry.documentId);
+                        body.set('token', enquiry.token);
+                        for (const input of Array.from(
+                          group?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
+                        ))
+                          body.append('heard_about', input.value);
+                        followUpWaiting.current = body;
+                        window.clearTimeout(followUpTimer.current);
+                        followUpTimer.current = window.setTimeout(
+                          () => followUpFlush.current(),
+                          FOLLOW_UP_PAUSE,
+                        );
+                      }}
+                    >
+                      {option.label}
+                    </Chip>
+                  ))}
+                </Cluster>
+              </Layout>
+            </fieldset>
+          ) : null}
+        </Layout>
+      </div>
     );
   }
 

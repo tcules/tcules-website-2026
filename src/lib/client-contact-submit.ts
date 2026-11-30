@@ -70,7 +70,16 @@ export async function submitProtectedForm(
   if (response.ok) {
     // Tracking must not change or delay the result of a successful submission.
     if (lead) trackLead(body).catch(() => {});
-    return { ok: true };
+    /* The enquiry and its one-time follow-up key, for the sent view's answers (F.4). */
+    const sent = (await response.json().catch(() => null)) as {
+      documentId?: string;
+      followUpToken?: string;
+    } | null;
+    const followUp =
+      sent?.documentId && sent.followUpToken
+        ? { documentId: sent.documentId, token: sent.followUpToken }
+        : undefined;
+    return { ok: true, followUp };
   }
 
   const result = (await response.json().catch(() => null)) as {

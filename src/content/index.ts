@@ -59,6 +59,7 @@ export {
   listExpertiseSlugs,
   getCaseStory,
   createClientContact,
+  answerClientContact,
   getExpertisePage,
   getFutureInterfacesLabJoinPage,
   getFutureInterfacesLabPage,

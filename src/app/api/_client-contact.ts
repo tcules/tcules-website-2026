@@ -160,10 +160,12 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
   }
 
   try {
-    const { documentId } = await createClientContact(submission);
+    const { documentId, followUpToken } = await createClientContact(submission);
     if (formType === 'sales') await sendHubSpotEnquiry(request, form, kind, submission, documentId);
+    /* The follow-up key goes back to the one browser that sent this enquiry, so its sent view can
+       add the "How did you hear about us?" answers to it (F.4). */
     return Response.json(
-      { ok: true, documentId },
+      { ok: true, documentId, ...(followUpToken ? { followUpToken } : {}) },
       { status: 201, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {

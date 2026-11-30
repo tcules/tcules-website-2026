@@ -452,5 +452,7 @@ export const ENDPOINTS = {
   newsletter: '/api/newsletter',
   contact: '/api/contact',
   enquiry: '/api/enquiry',
+  /* The sent view's follow-up answers (F.4). */
+  enquiryFollowUp: '/api/enquiry/follow-up',
   enquiryDesign: '/api/design/enquiry',
 } as const;

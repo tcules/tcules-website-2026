@@ -120,6 +120,70 @@
   color: var(--enq-success-ink);
 }
 
+/* The sales sent view (F.4). It takes the height the form had (`--enq-sent-block`, measured the
+   moment before the swap), so the card never changes size; with nothing measured (opened sent) it
+   is its content's height. Centred: the drawing, the heading and its line, then the question. */
+.sent {
+  /* Runtime values the component sets inline over these rests: the form's measured height, and the
+     drawing's fitted height. */
+  --enq-sent-block: auto;
+  --enq-sent-art-fit: var(--enq-sent-art-block);
+
+  inline-size: 100%;
+  min-inline-size: var(--enq-form-min-inline);
+  min-block-size: var(--enq-sent-block);
+  color: var(--enq-success-ink);
+  text-align: center;
+  animation: enq-sent-in var(--enq-sent-duration) var(--enq-transition-easing) both;
+}
+
+.sentStack {
+  min-block-size: inherit;
+}
+
+/* The drawing's height is its own (195) unless the view has to fit a shorter form, when the
+   component sets `--enq-sent-art-fit`; the width follows from the drawing's ratio. */
+.sentArt {
+  display: block;
+  block-size: var(--enq-sent-art-fit);
+  aspect-ratio: var(--enq-sent-art-ratio);
+}
+
+.sentArt[hidden] {
+  display: none;
+}
+
+.sentHeading {
+  font: var(--text-h3);
+  letter-spacing: var(--text-h3-tracking);
+  text-wrap: var(--text-title-wrap);
+}
+
+.sentBody {
+  color: var(--enq-hint-ink);
+  font: var(--text-body);
+  text-wrap: var(--text-running-wrap);
+}
+
+/* The question sits under a hairline across the view. The inset is the question's own from the
+   hairline, not outer spacing. Scoped under .sent so it outranks the fieldset reset in .group. */
+.sent .sentAsk {
+  padding-block-start: var(--gap-text);
+  border-block-start: var(--enq-divider-width) solid var(--enq-divider);
+}
+
+@keyframes enq-sent-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sent {
+    animation: none;
+  }
+}
+
 /* The success mark: the check at 24 in the accent. It was neutral ink, and the one glyph in the
    form that says "done" read as black and white. */
 .successMark {

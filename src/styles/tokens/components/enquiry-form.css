@@ -18,6 +18,12 @@
   --enq-hidden-size: 1px;
   --enq-transition-duration: var(--duration-fast);
   --enq-transition-easing: var(--easing-standard);
+  /* The sales sent view (F.4): the mailbox drawing's width (its own 161 × 195), and the plain fade
+     it arrives with until the sent sequence plays into it. */
+  --enq-sent-art-block: 195px;
+  --enq-sent-art-ratio: 161 / 195;
+  --enq-sent-art-floor: 64px; /* the least it shrinks to; with less room it steps out */
+  --enq-sent-duration: var(--duration-slow);
 
   /* The dressed forms (owner, 16 Oct 2026: the home close's `card` and `message`). The portrait is
      a component size; the radii are the floating family's 16 (the island close's panel), with the

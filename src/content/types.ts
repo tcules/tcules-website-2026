@@ -319,6 +319,15 @@ export type ContactSubmissionResult = {
   documentId: string;
   createdAt?: string;
   publishedAt?: string;
+  /** A one-time key for this enquiry's follow-up answers (F.4): the CMS keeps only its hash. */
+  followUpToken?: string | null;
+};
+
+/** The sent view's follow-up answers, saved onto the enquiry they follow (F.4). */
+export type ContactFollowUp = {
+  documentId: string;
+  token: string;
+  heardAbout: readonly string[];
 };
 
 export type ContactContentSource = {
