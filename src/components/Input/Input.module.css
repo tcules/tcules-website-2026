@@ -418,9 +418,10 @@
 }
 
 /* A boxed field's affix is a fixed segment, its own cell at the start of the box (owner, 27 and 30
-   Nov 2026: "segmented … it shouldn't look like placeholder"): one step deeper than the well, a
-   rule between it and the value, in the field's own ink. The box gives up its start inset to it and
-   the value takes the inset after the rule. A line or bare field has no box to segment, so its
+   Nov 2026: "segmented … it shouldn't look like placeholder"): one step deeper than the well, in
+   the field's own ink, the step in ground alone dividing it from the value (no rule: owner, 30 Nov
+   2026, it looked out of place). The box gives up its start inset to it and the value takes the
+   inset after it. A line or bare field has no box to segment, so its
    affix stays words. */
 .control.affixed:not(.line, .bare) {
   padding-inline-start: 0;
@@ -431,7 +432,6 @@
   align-items: center;
   align-self: stretch;
   padding-inline: var(--inp-padding-x);
-  border-inline-end: var(--inp-rule-width) solid var(--inp-affix-rule);
   border-start-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
   border-end-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
   background: var(--inp-affix-bg);
