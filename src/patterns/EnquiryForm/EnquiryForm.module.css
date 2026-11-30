@@ -215,6 +215,14 @@
   }
 }
 
+/* The sheet's foot (F.5): it stays at the bottom of the sheet while the fields scroll under it, on
+   the sheet's own ground so nothing shows through. The hairline and its inset are .dressFoot's. */
+.sheetFoot {
+  position: sticky;
+  inset-block-end: 0;
+  background-color: var(--enq-sheet-ground);
+}
+
 /* Sending (F.4): the submit keeps its resting width, the resting label held invisibly under the
    spinner and "Sending" so the button does not resize. */
 .sending {

@@ -4,7 +4,12 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { noteCtaPress, track } from '@/lib/analytics';
-import { PRESS_EVENT, type PressEventDetail, saveEntry } from '@/lib/enquiry-entry';
+import {
+  PRESS_EVENT,
+  type PressEventDetail,
+  SHEET_EVENT,
+  saveEntry,
+} from '@/lib/enquiry-entry';
 import { enterPage } from '@/lib/form-store';
 import { ANCHORS, anchorHref, ROUTES } from '@/lib/routes';
 
@@ -17,6 +22,10 @@ import { ANCHORS, anchorHref, ROUTES } from '@/lib/routes';
  *                                               came from and the button are kept for the /contact
  *                                               form in session storage.
  *   The nav's and the footer's Contact item     always goes to /contact: it names a page.
+ *   On a phone (below 768), any other ask       opens the enquiry sheet (F.5) instead, with the
+ *                                               page's own form in it, or the standard enquiry on a
+ *                                               page without one. Not on /contact, whose hero holds
+ *                                               the form.
  *
  * Every ask stays a real link (`#enquiry`, `/contact`), so a new tab, a modified click, a crawler or
  * a page whose script never loaded still reaches a form. Every press is counted (`cta_click`), and the
@@ -125,11 +134,20 @@ export function EnquiryLinks() {
       const ctaId = `${page}_${placement}`;
       const menu = placement === 'nav-menu' || placement === 'footer-menu';
       const form = menu ? null : pageSalesForm();
+      /* The phone's sheet (F.5): an ask to this page's enquiry anchor or to /contact, from anywhere
+         but the menus, and anywhere but /contact itself. */
+      const toEnquiry =
+        destination.kind === 'contact' || destination.url.hash === anchorHref(ANCHORS.enquiry);
+      const sheet =
+        !menu &&
+        toEnquiry &&
+        page !== ROUTES.contact &&
+        window.matchMedia('(max-width: 767px)').matches;
       track('cta_click', {
         cta_id: ctaId,
         placement,
         page,
-        destination: form ? 'inline' : destination.kind,
+        destination: sheet ? 'sheet' : form ? 'inline' : destination.kind,
         ...(band ? { band } : {}),
       });
 
@@ -143,6 +161,16 @@ export function EnquiryLinks() {
         (!anchor.target || anchor.target === '_self');
       if (!plain) return;
 
+      if (sheet) {
+        /* Before the framework's own link handling, so the page is not navigated. */
+        event.preventDefault();
+        event.stopPropagation();
+        noteCtaPress();
+        const detail: PressEventDetail = { ctaId };
+        window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
+        window.dispatchEvent(new CustomEvent(SHEET_EVENT));
+        return;
+      }
       if (form) {
         /* Before the framework's own link handling, so the page is not navigated. */
         event.preventDefault();

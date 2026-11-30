@@ -6,6 +6,7 @@ import { SITE_ORIGIN } from '@/lib/routes';
 import { SiteFooter, SiteNav } from '@/patterns';
 
 import { EnquiryLinks } from './_enquiry/EnquiryLinks';
+import { EnquirySheet } from './_enquiry/EnquirySheet';
 import './globals.css';
 import { SENT_EARLY_SCRIPT } from '@/lib/form-sent-key';
 import { TrackingScripts } from './tracking-scripts';
@@ -102,6 +103,7 @@ export default async function RootLayout({
         {nav.available !== false ? <SiteNav {...nav} /> : null}
         <main>{children}</main>
         <EnquiryLinks />
+        <EnquirySheet />
         {footer.available !== false ? <SiteFooter {...footer} /> : null}
         {/* The site-wide Organization and WebSite nodes, once per page from SEO Settings. Each
             page's own graph refers to them by @id (lib/json-ld.ts strips the copies it carries). */}

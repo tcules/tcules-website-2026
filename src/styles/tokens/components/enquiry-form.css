@@ -61,6 +61,7 @@
 
 :root,
 [data-surface='paper'] {
+  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Neutral-600 is the text floor for hint/caption at 4.92:1 on paper. Danger-600 carries invalid
      copy at 6.48:1; the success check takes the accent. */
@@ -86,6 +87,7 @@
 }
 
 [data-surface='tint'] {
+  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Deep paper raises the ground: hint and caption step to neutral-700 because neutral-600 would
      fail at 4.39:1. Danger-600 remains 5.78:1 for invalid and error copy. */
@@ -111,6 +113,7 @@
 }
 
 [data-surface='ink'] {
+  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Text polarity inverts without borrowing Input tokens. Neutral-400 keeps hint/caption above the
      text floor, while danger-300 carries error copy at 8.65:1 on neutral-950. */
@@ -134,6 +137,7 @@
 }
 
 [data-surface='blue'] {
+  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Brand-100 is the quiet text floor at 4.91:1. Danger-100 reaches 5.03:1; the accent turns white. */
   --enq-hint-ink: var(--color-brandeis-100);

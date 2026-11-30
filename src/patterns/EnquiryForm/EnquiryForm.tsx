@@ -44,6 +44,7 @@ import { ENQUIRY_ROLE_ATTRIBUTE } from '@/lib/enquiry-pick';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
+import { registerPageForm } from './page-form';
 import { SentTray } from './SentTray';
 
 /* The plain noun first; the two longer labels stay for the placements whose page asks a different
@@ -151,6 +152,17 @@ type SharedProps = {
    * posted from it, the follow-up answers included.
    */
   showSent?: boolean;
+  /**
+   * Drawn inside the phone's bottom sheet (F.5, the locked bottom-sheet boards): the reply line over a
+   * full-width send in a foot that stays at the sheet's foot while the fields scroll, and the sent
+   * view and the already-sent card at their own height (the sheet may change height; the page's card
+   * may not). A sheet's form never registers as the page's form.
+   */
+  inSheet?: boolean;
+  /** "Done" on the sent view and the already-sent card: closes what holds the form (the sheet). */
+  onDone?: () => void;
+  /** Told when a send starts and when it ends, so a sheet can hold itself open while it goes. */
+  onSendingChange?: (sending: boolean) => void;
   onSubmitted?: () => void;
   /**
    * How wide the form sets (cmp-form fix round, 6 Oct 2026). ONE policy for every variant: the form
@@ -786,6 +798,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const urlLabel = props.urlLabel ?? (variant === 'audit' ? 'Site to audit' : 'Website');
   const appearance = props.fields === 'line' ? 'line' : 'box';
   const submitting = lifecycle === 'submitting';
+  const onSendingChange = props.onSendingChange;
+  useEffect(() => {
+    onSendingChange?.(submitting);
+  }, [submitting, onSendingChange]);
   const invalidCount = Object.values(messages).filter(Boolean).length;
   const bounds = props.width === 'measure' ? styles.measure : styles.track;
 
@@ -793,6 +809,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
 
   /* The journey's analytics (spec § 6): names and IDs only, never what is typed. */
   const formType: FormType = props.formType ?? 'sales';
+  /* The page's sales form registers itself for the phone's bottom sheet to draw the same form (F.5).
+     Once per mount: a page's form does not change its props while the page is open. */
+  useEffect(() => {
+    if (formType !== 'sales' || props.inSheet || props.showSent) return;
+    return registerPageForm(props);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const placement = props.variant === 'contact' ? 'contact' : props.context.placement;
   const startedTracked = useRef(false);
 
@@ -1080,11 +1103,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
     const view = alreadyRef.current;
     const art = alreadyArt.current;
     const block = restingBlockRef.current;
-    if (!showAlready || !view || !art || !block) return;
+    if (!showAlready || props.inSheet || !view || !art || !block) return;
     const fit = () => fitSentArt(view, art, block);
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
+    // A sheet never holds a height, so its flag needs no dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAlready]);
   function sendAnother() {
     /* From the sent view too: its answers go, and the form comes back as the send-again form. */
@@ -1218,7 +1243,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
         clearDraft(draftKey);
         sentEnquiry.current = response.followUp;
         setAsksHeard(Boolean(response.followUp));
-        setSentBlock(restingBlock);
+        /* A sheet changes height to fit; only the page's card keeps the form's (F.4, F.5). */
+        setSentBlock(props.inSheet ? 0 : restingBlock);
         /* A specimen's form (it posts to the design endpoint) is never remembered as a send, so
            opening /design pages does not put the visitor's own browser into Journey 2. */
         const specimen = props.action.startsWith(ENDPOINTS.enquiryDesign);
@@ -1607,6 +1633,23 @@ export function EnquiryForm(props: EnquiryFormProps) {
 
   /* "Something new to tell us?" and the way to write again: the already-sent card's foot, and the
      sent view's once its question has had its time. */
+  /* "Done", in a sheet: it closes the sheet, under a hairline at the view's foot (the locked sent
+     sheet). */
+  const doneFoot = props.onDone ? (
+    <div className={styles.sentAsk}>
+      <Button
+        type="button"
+        emphasis="solid"
+        tone="primary"
+        size="md"
+        block="until-md"
+        onClick={props.onDone}
+      >
+        Done
+      </Button>
+    </div>
+  ) : null;
+
   const sendAnotherFoot = (
     <div className={cx(styles.sentAsk, askDone && styles.sentSwap)}>
       <Layout rowGap="text" justifyItems="center">
@@ -1700,6 +1743,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               </Layout>
             </fieldset>
           ) : null}
+          {doneFoot}
         </Layout>
       </div>
     );
@@ -1723,6 +1767,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
             </Layout>
           </Layout>
           {sendAnotherFoot}
+          {doneFoot}
         </Layout>
       </div>
     );
@@ -2200,7 +2245,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
                     look: 'fill',
                     /* Journey 2's tag takes a line above the button on a phone; the message box
                        gives that line back, so the card keeps its height. */
-                    compact: Boolean(againDate),
+                    compact: Boolean(againDate) && !props.inSheet,
                   })
                 : null}
               {urlRequired
@@ -2210,26 +2255,40 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   ? null
                   : renderDressedUrl('fill', true)}
             </Layout>
-            <div className={styles.dressFoot}>
-              <Layout rowGap="text">
-                {/* Journey 2's quiet tag: beside the button from 768; on a phone, where the button
-                    is full width, on its own line just above it, at the end. */}
-                <Layout rowGap="tight">
-                  {againTag ? (
-                    <Layout justifyItems="end" className={styles.tagAbove}>
-                      {againTag}
-                    </Layout>
-                  ) : null}
-                  <Cluster colGap="block" rowGap="text" align="center">
-                    {submitButton}
-                    {againTag ? <span className={styles.tagBeside}>{againTag}</span> : null}
-                    {scheduleLink}
-                    {reply}
-                  </Cluster>
+            {props.inSheet ? (
+              /* The sheet's foot (the locked sheet): the reply line over the full-width send, and
+                 Journey 2's tag on its own line above the send, at the end. It stays at the sheet's
+                 foot while the fields scroll under it. */
+              <div className={cx(styles.dressFoot, styles.sheetFoot)}>
+                <Layout rowGap="text">
+                  {reply}
+                  {againTag ? <Layout justifyItems="end">{againTag}</Layout> : null}
+                  {submitButton}
+                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
                 </Layout>
-                {after ? <p className={styles.dressLine}>{restLine}</p> : null}
-              </Layout>
-            </div>
+              </div>
+            ) : (
+              <div className={styles.dressFoot}>
+                <Layout rowGap="text">
+                  {/* Journey 2's quiet tag: beside the button from 768; on a phone, where the button
+                    is full width, on its own line just above it, at the end. */}
+                  <Layout rowGap="tight">
+                    {againTag ? (
+                      <Layout justifyItems="end" className={styles.tagAbove}>
+                        {againTag}
+                      </Layout>
+                    ) : null}
+                    <Cluster colGap="block" rowGap="text" align="center">
+                      {submitButton}
+                      {againTag ? <span className={styles.tagBeside}>{againTag}</span> : null}
+                      {scheduleLink}
+                      {reply}
+                    </Cluster>
+                  </Layout>
+                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
+                </Layout>
+              </div>
+            )}
           </Layout>
           <TurnstileWidget ref={turnstile} />
           {hiddenContext}

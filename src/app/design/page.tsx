@@ -198,6 +198,11 @@ const SPECIMENS = [
         note: 'the commercial close — 3 arrangements, accepted ask ladder, 4 surfaces',
       },
       {
+        href: '/design/bottom-sheet',
+        name: 'BottomSheet',
+        note: "the phone's enquiry sheet — grab mark, dimmed page, eases to what it holds, stands on the keyboard",
+      },
+      {
         href: '/design/enquiry-form',
         name: 'EnquiryForm',
         note: 'enquiry, audit, contact and compact field sets — async lifecycle, 4 surfaces',
@@ -400,7 +405,7 @@ const SPECIMENS = [
       {
         href: '/design/contact-page',
         name: 'CorpusPage',
-        note: "the CMS page templates; PublishedContact here over the CMS Contact Page (?state=three, ?state=no-form), the others reviewed on their own routes",
+        note: 'the CMS page templates; PublishedContact here over the CMS Contact Page (?state=three, ?state=no-form), the others reviewed on their own routes',
       },
       {
         href: '/design/service-page',

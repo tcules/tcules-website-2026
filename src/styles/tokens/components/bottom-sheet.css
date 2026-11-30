@@ -1,0 +1,76 @@
+/* ══ Component layer — BottomSheet ═══════════════════════════════════════════════
+   Tier 2. A sheet that rises from a phone's bottom edge over the dimmed page (F.5): the enquiry
+   form's sheet, as the locked "bottom sheet" boards draw it (Enquiry Sent State canvas, 27 Nov 2026):
+   a grab mark, a 20 radius at the top corners, 10 above the mark and 20 inside, the page dimmed at
+   45% of the darkest ink.
+
+   Naming: --bsh-{part}-{role}
+     parts: panel (unnamed: ground, ink, radius, inset, ceiling) | handle (the grab mark) |
+            backdrop | travel (the move)
+
+   It reads its ground from where it is placed (the root layout places it on paper), so every
+   surface block declares every surface-dependent token.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* The panel's top corners: the canvas sheet's 20. */
+  --bsh-radius: 20px;
+  /* Its insets: the canvas sheet's 20 at the sides and the foot, 10 above the grab mark. */
+  --bsh-inset-inline: 20px;
+  --bsh-inset-block-start: 10px;
+  --bsh-inset-block-end: 20px;
+  /* The space between the grab mark and what the sheet holds: the canvas sheet's 16 (the text step). */
+  --bsh-gap: var(--gap-text);
+  /* The ceiling: most of the screen, the page's top still showing above it so the reader knows they
+     have not left the page. A component size, in screen units; the keyboard lowers it further. */
+  --bsh-ceiling: 92dvh;
+  /* The grab mark: a short pill, a component size. */
+  --bsh-handle-inline: 40px;
+  --bsh-handle-block: 4px;
+  /* The move: up from below its own height on the standard curve; down faster than it came. Its
+     height eases on the medium beat when what it holds changes (the only height change the form
+     system allows: owner, 27 Nov 2026). */
+  --bsh-in-duration: var(--duration-slow);
+  --bsh-out-duration: var(--duration-medium);
+  --bsh-in-easing: var(--easing-standard);
+  --bsh-out-easing: cubic-bezier(0.4, 0, 1, 1);
+  --bsh-height-duration: var(--duration-medium);
+  /* Runtime values the component sets on the sheet over these rests: the keyboard's height under
+     it, the room above the keyboard, the dragged distance of a swipe, and the height of what it holds. */
+  --bsh-keyboard: 0px;
+  --bsh-room: 100dvh;
+  --bsh-drag: 0px;
+  --bsh-height: auto;
+  /* The phone's own safe area at the bottom edge (a home indicator), added under the foot inset. */
+  --bsh-safe-block-end: env(safe-area-inset-bottom, 0px);
+}
+
+/* ── Surface: paper (the root layout's) ───────────────────────────────────── */
+:root,
+[data-surface='paper'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}
+
+[data-surface='tint'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}
+
+[data-surface='ink'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}
+
+[data-surface='blue'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}

@@ -9,6 +9,9 @@ import { readStorage, writeStorage } from './storage';
 export const PRESS_EVENT = 'tcules:enquiry-press';
 export type PressEventDetail = { ctaId: string };
 
+/** The window event that opens the phone's enquiry sheet (F.5), sent after PRESS_EVENT. */
+export const SHEET_EVENT = 'tcules:enquiry-sheet';
+
 /**
  * Where a reader came from when an ask sent them to /contact: kept for a few minutes in their own
  * tab's session storage, because a client-side navigation leaves no referrer behind.
