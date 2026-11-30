@@ -1,7 +1,14 @@
 'use client';
 
 import type { CSSProperties, FocusEvent, FormEvent, ReactNode } from 'react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import {
   Button,
@@ -10,7 +17,6 @@ import {
   Icon,
   Input,
   Layout,
-  Media,
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from '@/components';
@@ -18,6 +24,7 @@ import { conversionFor, type FormType, pressedCtaRecently, track } from '@/lib/a
 import { submitProtectedForm } from '@/lib/client-contact-submit';
 import { cx } from '@/lib/cx';
 import { suggestEmail } from '@/lib/email-suggest';
+import { FORMS_MOCKED, mockSubmit } from '@/lib/form-mock';
 import { HEARD_ABOUT } from '@/lib/heard-about';
 import { loadPhoneKit, type PhoneKit } from '@/lib/phone';
 import { guessRegion } from '@/lib/phone-region';
@@ -35,6 +42,7 @@ import { ENQUIRY_ROLE_ATTRIBUTE } from '@/lib/enquiry-pick';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
+import { SentTray } from './SentTray';
 
 /* The plain noun first; the two longer labels stay for the placements whose page asks a different
    question of the link. See § Field labels on FieldGroup. */
@@ -75,15 +83,6 @@ export type EnquiryContextBase = {
 /** How long the sent view's answers wait for quiet before they are sent (owner, 19 Nov 2026, the
     pop-up): a burst of picks and unpicks is one request. */
 const FOLLOW_UP_PAUSE = 2500;
-
-/** The sales sent view's drawing (F.4): the mailbox, its flag up, the end of the sent sequence. */
-const SENT_ART = {
-  src: '/illustrations/enquiry/sent-mailbox.svg',
-  alt: '',
-  width: 161,
-  height: 195,
-  kind: 'illustration',
-} as const;
 
 type SharedProps = {
   action: string;
@@ -522,7 +521,8 @@ function FieldGroup({
 function messageFor(spec: FieldSpec, control: HTMLInputElement | HTMLTextAreaElement): string {
   if (control.value.trim() === '') return spec.empty;
   if (spec.type === 'url') return validLink(control.value) ? '' : 'Enter a valid link';
-  if (control instanceof HTMLInputElement && control.validity.typeMismatch) return 'Enter a valid email';
+  if (control instanceof HTMLInputElement && control.validity.typeMismatch)
+    return 'Enter a valid email';
   return '';
 }
 
@@ -573,7 +573,12 @@ type FieldSpec = {
    addresses never capitalise or correct, free text writes sentences with spelling help. */
 const KEYS = {
   name: { autoCapitalize: 'words', spellCheck: false, enterKeyHint: 'next' },
-  address: { inputMode: 'email', autoCapitalize: 'off', spellCheck: false, enterKeyHint: 'next' },
+  address: {
+    inputMode: 'email',
+    autoCapitalize: 'off',
+    spellCheck: false,
+    enterKeyHint: 'next',
+  },
   link: { inputMode: 'url', autoCapitalize: 'off', spellCheck: false, enterKeyHint: 'next' },
   prose: { autoCapitalize: 'sentences', spellCheck: true },
 } as const satisfies Record<string, FieldSpec['keys']>;
@@ -703,6 +708,14 @@ export function EnquiryForm(props: EnquiryFormProps) {
       const body = followUpWaiting.current;
       if (!body) return;
       followUpWaiting.current = null;
+      if (FORMS_MOCKED) {
+        console.info(
+          '[forms mock] follow-up',
+          Object.fromEntries(body),
+          body.getAll('heard_about'),
+        );
+        return;
+      }
       if (navigator.sendBeacon?.(ENDPOINTS.enquiryFollowUp, body)) return;
       void fetch(ENDPOINTS.enquiryFollowUp, { method: 'POST', body, keepalive: true }).catch(
         () => undefined,
@@ -830,11 +843,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return () => observer.disconnect();
   }, [asksPhone]);
   /** The phone field's message: empty, not a number in the chosen country, or none. */
-  function phoneMessage(spec: FieldSpec, control: HTMLInputElement | HTMLTextAreaElement): string {
+  function phoneMessage(
+    spec: FieldSpec,
+    control: HTMLInputElement | HTMLTextAreaElement,
+  ): string {
     const digits = control.value.replace(/\D/g, '');
     if (digits === '') return spec.empty;
     if (phoneKit && !phoneRegion) return 'Choose your country code';
-    if (phoneKit && phoneRegion) return phoneKit.check(digits, phoneRegion).valid ? '' : 'Enter a valid phone number';
+    if (phoneKit && phoneRegion)
+      return phoneKit.check(digits, phoneRegion).valid ? '' : 'Enter a valid phone number';
     return digits.length >= 6 && digits.length <= 15 ? '' : 'Enter a valid phone number';
   }
   /** A field's message on send: the phone has its own check, every other field the shared one. */
@@ -945,7 +962,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
   }, [lifecycle, onSubmitted]);
 
-  /* The sent view fits the form's height (F.4): the mailbox gives up height first, down to its
+  /* The sent view fits the form's height (F.4): the drawing gives up height first, down to its
      floor, so a shorter form (the contact set, a phone's wrapped chips) keeps its card's size. Below
      its floor the drawing steps out altogether; only if the words and the question alone still do
      not fit does the view run taller. Refitted on resize. */
@@ -1013,6 +1030,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
       firstInvalid.focus();
       return;
     }
+    /* The form's height at rest, before Sending, for the sent view to keep (F.4). */
+    const restingBlock = form.offsetHeight;
 
     (submitter instanceof HTMLElement ? submitter : fallbackSubmitter)?.focus();
 
@@ -1020,7 +1039,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
     body.set('destination_page', window.location.pathname);
     /* The link as a full address: the field shows `https://` and holds the rest (F.3). */
     const link = body.get('url');
-    if (typeof link === 'string' && link !== '') body.set('url', normaliseUrl(stripScheme(link)));
+    if (typeof link === 'string' && link !== '')
+      body.set('url', normaliseUrl(stripScheme(link)));
     /* The phone as one international number, the country folded in ("+44 7911 123456"). */
     const phone = body.get('clientContact');
     if (typeof phone === 'string' && phone !== '') {
@@ -1040,27 +1060,34 @@ export function EnquiryForm(props: EnquiryFormProps) {
     setLifecycle('submitting');
 
     try {
-      const token = await turnstile.current?.requestToken().catch((error: Error) => {
-        setVerificationError(error.message);
-        return undefined;
-      });
+      /* The local review switch (lib/form-mock): no Turnstile, no CMS, the states played. */
+      const token = FORMS_MOCKED
+        ? 'mock'
+        : await turnstile.current?.requestToken().catch((error: Error) => {
+            setVerificationError(error.message);
+            return undefined;
+          });
       if (!token) {
         setLifecycle('error');
         return;
       }
-      const response = await submitProtectedForm(
-        body,
-        variant === 'contact' ? 'contact' : 'enquiry',
-        token,
-        { lead: formType === 'sales' },
-      );
+      const response: Awaited<ReturnType<typeof mockSubmit>> = FORMS_MOCKED
+        ? await mockSubmit(body)
+        : await submitProtectedForm(
+            body,
+            variant === 'contact' ? 'contact' : 'enquiry',
+            token,
+            {
+              lead: formType === 'sales',
+            },
+          );
       if (response.ok) {
         /* Sent: the draft goes for every placement, and the browser remembers the send for the
            type's own time (lib/form-sent). Privacy requests are not remembered. */
         clearDraft(draftKey);
         sentEnquiry.current = response.followUp;
         setAsksHeard(Boolean(response.followUp));
-        setSentBlock(formRef.current?.offsetHeight ?? 0);
+        setSentBlock(restingBlock);
         if (formType === 'sales' || formType === 'careers') markSent(formType);
       }
       /* Counted once per submission (F.1), however many placements of the form are on the page. */
@@ -1136,9 +1163,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
             ...(asksWork ? [work] : []),
             ...(urlRequired ? [urlField] : []),
           ]
-      : dress?.kind === 'message'
-        ? [work, FIELD.name('name'), FIELD.email('email')]
-        : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
+        : dress?.kind === 'message'
+          ? [work, FIELD.name('name'), FIELD.email('email')]
+          : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
 
   /** The link field's control, wherever it is drawn: `https://` shown before the value, a pasted or
       typed scheme taken off, the right keyboard (F.3). */
@@ -1249,7 +1276,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 if (control instanceof HTMLInputElement) clearIfFixed(control);
               }}
               placeholder="Code"
-              search={{ label: 'Find your country', placeholder: 'Country or code', empty: 'No country matches' }}
+              search={{
+                label: 'Find your country',
+                placeholder: 'Country or code',
+                empty: 'No country matches',
+              }}
               appearance={shared.appearance}
               scale={shared.scale === 'lg' ? 'lg' : 'md'}
               disabled={submitting}
@@ -1426,11 +1457,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
   }
 
-  /* The sales sent view (F.4, the Sent screen on the Enquiry Sent State canvas, 30 Nov 2026): the
-     mailbox with its flag up, "Enquiry received", when we reply, and then the one optional question,
-     "How did you hear about us?", whose picks join the enquiry just sent. It keeps the form's height,
-     so the card never changes size, and its copy is the screen's own: plain, no thanks, no name, no
-     steps (owner, 27 Nov 2026). The sequence that will play into it waits on the animation work. */
+  /* The sales sent view (F.4, "Sent · Into the tray" on the Enquiry Sent State canvas, picked 30 Nov
+     2026): the drawing of the card sliding into the tray, "Enquiry received" and when we reply,
+     centred in the space above the one optional question, "How did you hear about us?", whose picks
+     join the enquiry just sent. It keeps the form's height, so the card never changes size, and its
+     copy is the screen's own: plain, no thanks, no name, no steps (owner, 27 Nov 2026). */
   if (lifecycle === 'success' && formType === 'sales') {
     const asks = asksHeard || props.showSent;
     const heardId = idFor('heard');
@@ -1441,16 +1472,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
         aria-live="polite"
         tabIndex={-1}
         ref={successRef}
-        style={sentBlock ? ({ '--enq-sent-block': `${sentBlock}px` } as CSSProperties) : undefined}
+        style={
+          sentBlock ? ({ '--enq-sent-block': `${sentBlock}px` } as CSSProperties) : undefined
+        }
       >
-        <Layout rowGap="stack" pinLast className={styles.sentStack}>
+        <Layout rowGap="block" fillFirst align="center" className={styles.sentStack}>
           <Layout rowGap="block" justifyItems="center">
             <span className={styles.sentArt} ref={sentArt}>
-              <Media image={SENT_ART} sizes="161px" />
+              <SentTray />
             </span>
             <Layout rowGap="tight" justifyItems="center">
               <h3 className={styles.sentHeading}>Enquiry received</h3>
-              <p className={styles.sentBody}>We&rsquo;ll get back to you within one business day.</p>
+              <p className={styles.sentBody}>
+                We&rsquo;ll get back to you within one business day.
+              </p>
             </Layout>
           </Layout>
           {asks ? (
@@ -1580,18 +1615,23 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
   }
 
+  /* Sending is told by the button alone (F.4, the locked Sending state, 27 Nov 2026): a spinner and
+     "Sending" in the submit, at its resting width, while the line beside or under it keeps its
+     promise. The live region still announces the send, in words only a screen reader hears. */
+  const announce = submitting
+    ? variant === 'contact'
+      ? 'Sending your message.'
+      : 'Sending your enquiry.'
+    : '';
+  const heard = announce ? <span className={styles.hidden}>{announce}</span> : null;
   const status =
-    lifecycle === 'submitting'
-      ? variant === 'contact'
-        ? 'Sending your message.'
-        : 'Sending your enquiry.'
-      : lifecycle === 'error'
-        ? verificationError || 'That did not send. Your answers are still here — try again.'
-        : lifecycle === 'invalid' && invalidCount > 0
-          ? invalidCount === 1
-            ? 'One answer needs a look before this can send'
-            : `${invalidCount} answers need a look before this can send`
-          : '';
+    lifecycle === 'error'
+      ? verificationError || 'That did not send. Your answers are still here — try again.'
+      : lifecycle === 'invalid' && invalidCount > 0
+        ? invalidCount === 1
+          ? 'One answer needs a look before this can send'
+          : `${invalidCount} answers need a look before this can send`
+        : '';
 
   const submitLabel =
     props.submitLabel?.trim() ||
@@ -1615,7 +1655,25 @@ export function EnquiryForm(props: EnquiryFormProps) {
       block="until-md"
       busy={submitting}
     >
-      {submitLabel}
+      {submitting ? (
+        <span className={styles.sending}>
+          <span className={styles.sendingKeep} aria-hidden="true">
+            {submitLabel}
+          </span>
+          <Cluster
+            nowrap
+            colGap="tight"
+            align="center"
+            justify="center"
+            className={styles.sendingNow}
+          >
+            <span className={styles.spinner} aria-hidden="true" />
+            Sending
+          </Cluster>
+        </span>
+      ) : (
+        submitLabel
+      )}
     </Button>
   );
 
@@ -1651,6 +1709,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         aria-live="polite"
       >
         {status || caption}
+        {heard}
       </p>
     </Cluster>
   );
@@ -1757,6 +1816,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         aria-live="polite"
       >
         {status || restLine}
+        {heard}
       </p>
     );
     const email = FIELD.email('email');
@@ -1901,6 +1961,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               <span className={styles.dressReplyText}>{dress.reply}</span>
             </Cluster>
           ) : null}
+          {heard}
         </div>
       );
       const after = dress.writeTo || dress.note;
@@ -2043,7 +2104,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         </Layout>
         <TurnstileWidget ref={turnstile} />
         {hiddenContext}
-          {submissionContext}
+        {submissionContext}
       </form>
     );
   }
@@ -2075,15 +2136,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
           sit a `block` below that group, so the submit reads as the end of the form and not as one
           more field. A message, when there is one, opens its own `tight` under its field. */}
       <Layout rowGap="block">
-        <Layout rowGap="text">
-          {rows.map(renderRow)}
-        </Layout>
+        <Layout rowGap="text">{rows.map(renderRow)}</Layout>
         {actions}
       </Layout>
 
       <TurnstileWidget ref={turnstile} />
       {hiddenContext}
-          {submissionContext}
+      {submissionContext}
     </form>
   );
 }

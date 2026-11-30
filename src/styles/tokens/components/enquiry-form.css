@@ -18,12 +18,22 @@
   --enq-hidden-size: 1px;
   --enq-transition-duration: var(--duration-fast);
   --enq-transition-easing: var(--easing-standard);
-  /* The sales sent view (F.4): the mailbox drawing's width (its own 161 × 195), and the plain fade
-     it arrives with until the sent sequence plays into it. */
-  --enq-sent-art-block: 195px;
-  --enq-sent-art-ratio: 161 / 195;
-  --enq-sent-art-floor: 64px; /* the least it shrinks to; with less room it steps out */
+  /* The sales sent view (F.4): "Into the tray" at the canvas's 140 tall (112 on a phone, below),
+     its viewBox ratio, the least it shrinks to before it steps out, and the fade the view arrives
+     with. The drawing plays once over 2.6s: the card waits, slides in from the path's start
+     (-60.6, -35 in the drawing's units) and the check pops (the canvas's 4.2s loop, played once). */
+  /* Sending's spinner in the submit: a component size, the ring's width and one turn's time. */
+  --enq-spinner-size: 14px;
+  --enq-spinner-width: var(--border-width-2);
+  --enq-spinner-duration: 800ms;
+  --enq-sent-art-block: 140px;
+  --enq-sent-art-ratio: 144.6 / 91;
+  --enq-sent-art-floor: 64px;
   --enq-sent-duration: var(--duration-slow);
+  --enq-sent-tray-duration: 2600ms;
+  --enq-sent-tray-easing: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --enq-sent-tray-from-x: -60.6px;
+  --enq-sent-tray-from-y: -35px;
 
   /* The dressed forms (owner, 16 Oct 2026: the home close's `card` and `message`). The portrait is
      a component size; the radii are the floating family's 16 (the island close's panel), with the
@@ -40,6 +50,13 @@
   --enq-suggestion-underline-offset: 0.2em;
 }
 
+/* "Into the tray" at the canvas's phone size (F.4). */
+@media (max-width: 767px) {
+  :root {
+    --enq-sent-art-block: 112px;
+  }
+}
+
 :root,
 [data-surface='paper'] {
   /* Neutral-600 is the text floor for hint/caption at 4.92:1 on paper. Danger-600 carries invalid
@@ -50,7 +67,9 @@
   --enq-success-ink: var(--color-neutral-900);
   --enq-caption-ink: var(--color-neutral-600);
   --enq-accent-ink: var(--color-brandeis-500); /* 6.17:1: marks, active label, numerals */
-  --enq-index-ink: var(--color-neutral-600); /* 4.92:1 — step numerals: auxiliary, so neutral (owner, 7 Oct 2026) */
+  --enq-index-ink: var(
+    --color-neutral-600
+  ); /* 4.92:1 — step numerals: auxiliary, so neutral (owner, 7 Oct 2026) */
   /* The dressed forms. */
   --enq-label-ink: var(--color-neutral-900);
   --enq-label-aside-ink: var(--color-neutral-600);
@@ -82,7 +101,9 @@
   --enq-bubble-ink: var(--color-neutral-800);
   --enq-composer-edge: var(--color-neutral-400);
   --enq-composer-edge-focus: var(--color-brandeis-500);
-  --enq-divider: var(--color-neutral-200); /* decoration; the paper step, quieter on the deeper ground (owner, 19 Nov 2026) */
+  --enq-divider: var(
+    --color-neutral-200
+  ); /* decoration; the paper step, quieter on the deeper ground (owner, 19 Nov 2026) */
 }
 
 [data-surface='ink'] {

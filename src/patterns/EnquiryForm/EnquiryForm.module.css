@@ -141,8 +141,8 @@
   min-block-size: inherit;
 }
 
-/* The drawing's height is its own (195) unless the view has to fit a shorter form, when the
-   component sets `--enq-sent-art-fit`; the width follows from the drawing's ratio. */
+/* The drawing's height is its own unless the view has to fit a shorter form, when the component
+   sets `--enq-sent-art-fit`; the width follows from the drawing's ratio. */
 .sentArt {
   display: block;
   block-size: var(--enq-sent-art-fit);
@@ -172,6 +172,79 @@
   border-block-start: var(--enq-divider-width) solid var(--enq-divider);
 }
 
+/* "Into the tray" (SentTray): an illustration, so its colours are its own, inside the drawing, as
+   in the illustration files. This module only sizes it and plays it: the card waits, slides along
+   the path into the tray, and the check pops up over it, once, as the view arrives. */
+.tray {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.traySlide {
+  animation: enq-tray-slide var(--enq-sent-tray-duration) var(--enq-sent-tray-easing) both;
+}
+
+.trayPop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: enq-tray-pop var(--enq-sent-tray-duration) linear both;
+}
+
+@keyframes enq-tray-slide {
+  0%,
+  19% {
+    transform: translate(var(--enq-sent-tray-from-x), var(--enq-sent-tray-from-y));
+  }
+  73%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes enq-tray-pop {
+  0%,
+  74% {
+    transform: scale(0);
+  }
+  90% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Sending (F.4): the submit keeps its resting width, the resting label held invisibly under the
+   spinner and "Sending" so the button does not resize. */
+.sending {
+  position: relative;
+}
+
+.sendingKeep {
+  visibility: hidden;
+}
+
+.sendingNow {
+  position: absolute;
+  inset: 0;
+}
+
+.spinner {
+  inline-size: var(--enq-spinner-size);
+  block-size: var(--enq-spinner-size);
+  border: var(--enq-spinner-width) solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: enq-spin var(--enq-spinner-duration) linear infinite;
+}
+
+@keyframes enq-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 @keyframes enq-sent-in {
   from {
     opacity: 0;
@@ -179,7 +252,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sent {
+  .sent,
+  .traySlide,
+  .trayPop {
     animation: none;
   }
 }
