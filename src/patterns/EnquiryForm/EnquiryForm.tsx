@@ -1632,7 +1632,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
           {askDone ? (
             sendAnotherFoot
           ) : asks ? (
-            <fieldset className={cx(styles.group, styles.sentAsk)} aria-labelledby={heardId}>
+            <fieldset
+              className={cx(styles.group, styles.sentAsk, styles.sentTimed)}
+              aria-labelledby={heardId}
+              style={{ '--enq-ask-for': `${ASK_FOR}ms` } as CSSProperties}
+            >
+              {/* The question's timer, shown (owner, 30 Nov 2026): a blue line along the hairline
+                  above it, emptying from its start towards its end over ASK_FOR, as a slider's
+                  bar counts down. When it is empty the picks go and the question gives way. */}
+              <span className={styles.sentTimer} aria-hidden="true" />
               <Layout rowGap="text" justifyItems="center">
                 <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
                   <span id={heardId} className={styles.labelVisible}>

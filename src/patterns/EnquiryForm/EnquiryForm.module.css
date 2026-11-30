@@ -258,6 +258,35 @@
   visibility: hidden;
 }
 
+/* The question's timer (F.4): a line over the hairline above the question, emptying from its start
+   towards its end over the question's time (`--enq-ask-for`, set by the component from ASK_FOR, so
+   the drawn time and the real one are one number). Anchored at the end, as the slider's bar is.
+   With reduced motion it does not move: the line stays full until the question gives way. */
+.sentTimed {
+  --enq-ask-for: 0ms;
+
+  position: relative;
+}
+
+.sentTimer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(-1 * var(--enq-divider-width));
+  block-size: var(--enq-sent-timer-width);
+  background: var(--enq-sent-timer-ink);
+  transform-origin: right center;
+  animation: enq-ask-timer var(--enq-ask-for) linear both;
+}
+
+@keyframes enq-ask-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
 /* The question giving way to "Send another" on the sent view: the same plain fade the view
    arrived with. */
 .sentSwap {
@@ -284,6 +313,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sentTimer {
+    animation: none;
+  }
+
   .sent,
   .sentSwap,
   .traySlide,
