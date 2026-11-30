@@ -1661,8 +1661,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               style={{ '--enq-ask-for': `${ASK_FOR}ms` } as CSSProperties}
             >
               {/* The question's timer, shown (owner, 30 Nov 2026): a blue line along the hairline
-                  above it, emptying from its start towards its end over ASK_FOR, as a slider's
-                  bar counts down. When it is empty the picks go and the question gives way. */}
+                  above it, shrinking back right to left over ASK_FOR, a plain countdown. When it is empty the picks go and the question gives way. */}
               <span className={styles.sentTimer} aria-hidden="true" />
               <Layout rowGap="text" justifyItems="center">
                 <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">

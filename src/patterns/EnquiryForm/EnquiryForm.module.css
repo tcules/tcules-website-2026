@@ -258,9 +258,10 @@
   visibility: hidden;
 }
 
-/* The question's timer (F.4): a line over the hairline above the question, emptying from its start
-   towards its end over the question's time (`--enq-ask-for`, set by the component from ASK_FOR, so
-   the drawn time and the real one are one number). Anchored at the end, as the slider's bar is.
+/* The question's timer (F.4): a line over the hairline above the question, shrinking back towards
+   its start over the question's time (`--enq-ask-for`, set by the component from ASK_FOR, so the
+   drawn time and the real one are one number). A plain countdown runs backwards, right to left
+   (owner, 30 Nov 2026); the slider's bar empties towards its next slide, which this has none of.
    With reduced motion it does not move: the line stays full until the question gives way. */
 .sentTimed {
   --enq-ask-for: 0ms;
@@ -274,7 +275,7 @@
   inset-block-start: calc(-1 * var(--enq-divider-width));
   block-size: var(--enq-sent-timer-width);
   background: var(--enq-sent-timer-ink);
-  transform-origin: right center;
+  transform-origin: left center;
   animation: enq-ask-timer var(--enq-ask-for) linear both;
 }
 
