@@ -12,6 +12,10 @@
  * - **Careers** for 30 days. There is no reply promise for applications yet.
  *
  * Privacy requests are not remembered.
+ *
+ * A sales record also keeps the name and email it was sent from (Devagya, 30 Nov 2026), so a reader
+ * who comes back and chooses to send another finds them filled in. Only those two, never the message,
+ * and only for as long as the record counts.
  */
 
 export type SentFormType = 'sales' | 'careers';
@@ -21,7 +25,11 @@ export type SentRecord = {
   sentAt: number;
   /** When it stops counting as sent, ms since the epoch. */
   until: number;
+  /** Who sent it, for a second enquiry's fields. Sales only. */
+  contact?: SentContact;
 };
+
+export type SentContact = { name?: string; email?: string };
 
 export type SentState = Partial<Record<SentFormType, SentRecord>>;
 
@@ -43,8 +51,27 @@ export function sentUntil(type: SentFormType, sentAt: number): number {
   return type === 'sales' ? endOfNextBusinessDay(sentAt) : sentAt + CAREERS_DAYS * DAY_MS;
 }
 
-export function sentRecord(type: SentFormType, sentAt: number): SentRecord {
-  return { sentAt, until: sentUntil(type, sentAt) };
+export function sentRecord(
+  type: SentFormType,
+  sentAt: number,
+  contact?: SentContact,
+): SentRecord {
+  const kept = type === 'sales' ? cleanContact(contact) : undefined;
+  return { sentAt, until: sentUntil(type, sentAt), ...(kept ? { contact: kept } : {}) };
+}
+
+/** The name and email as short strings, or nothing: never more than the two fields hold. */
+function cleanContact(value: unknown): SentContact | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const pick = (key: 'name' | 'email', limit: number) => {
+    const field = (value as Record<string, unknown>)[key];
+    return typeof field === 'string' && field.trim() !== ''
+      ? field.trim().slice(0, limit)
+      : undefined;
+  };
+  const name = pick('name', 200);
+  const email = pick('email', 254);
+  return name || email ? { ...(name ? { name } : {}), ...(email ? { email } : {}) } : undefined;
 }
 
 function isRecord(value: unknown): value is SentRecord {
@@ -72,7 +99,14 @@ export function parseSent(raw: string | null, now: number): SentState {
   const state: SentState = {};
   for (const type of ['sales', 'careers'] as const) {
     const record = (value as Record<string, unknown>)[type];
-    if (isRecord(record) && record.until > now && record.sentAt <= now) state[type] = record;
+    if (isRecord(record) && record.until > now && record.sentAt <= now) {
+      const contact = type === 'sales' ? cleanContact(record.contact) : undefined;
+      state[type] = {
+        sentAt: record.sentAt,
+        until: record.until,
+        ...(contact ? { contact } : {}),
+      };
+    }
   }
   return state;
 }

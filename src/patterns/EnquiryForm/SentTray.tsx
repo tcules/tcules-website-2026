@@ -3,14 +3,15 @@ import styles from './EnquiryForm.module.css';
 /**
  * The sales sent view's drawing (F.4): "Into the tray", the Sent screen picked on the Enquiry Sent
  * State canvas (Devagya, 30 Nov 2026). The card slides into the tray, then the blue check pops up
- * over it. It plays once as the view arrives, and not at all with reduced motion. Drawn to the
+ * over it. It plays once as the view arrives, and not at all with reduced motion; `still` draws it
+ * at rest (the already-sent card, Journey 2). Drawn to the
  * canvas's geometry and colours: an illustration, so its colours live in the drawing, as in
  * public/illustrations; the form's stylesheet only sizes and plays it.
  */
-export function SentTray() {
+export function SentTray({ still = false }: { still?: boolean }) {
   return (
     <svg
-      className={styles.tray}
+      className={still ? `${styles.tray} ${styles.trayStill}` : styles.tray}
       viewBox="-42 -10.5 144.6 91"
       preserveAspectRatio="xMidYMid meet"
       overflow="visible"
