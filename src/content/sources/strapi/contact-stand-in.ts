@@ -19,6 +19,13 @@ export const CONTACT_PROOF_STAND_IN: ContactProof = {
   rating: { score: CLUTCH_RATING.score, platform: CLUTCH_RATING.platform, href: CLUTCH_RATING.href },
 };
 
+/** The form's own head, the board's words (owner, 1 Dec 2026). In Strapi: the Contact CTA's heading
+    and description, a text edit. */
+export const CONTACT_FORM_HEAD_STAND_IN = {
+  heading: 'Tell us about your project',
+  lead: 'Anything from an idea to a product with years behind it.',
+};
+
 export const CONTACT_HOURS_NOTE_STAND_IN =
   'Most clients work several time zones away, so we agree shared working hours for each project.';
 

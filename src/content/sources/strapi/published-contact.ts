@@ -13,6 +13,7 @@ import type { CmsAction, CmsHero, CmsHomeSection, Entries } from './home-types';
 import {
   CONTACT_BANDS_AFTER_STAND_IN,
   CONTACT_BANDS_BEFORE_STAND_IN,
+  CONTACT_FORM_HEAD_STAND_IN,
   CONTACT_HOURS_NOTE_STAND_IN,
   CONTACT_PROOF_STAND_IN,
 } from './contact-stand-in';
@@ -109,7 +110,10 @@ export function mapContact(page: ContactRecord | null): ContactPageModel | null 
   const cms = rows(page.content).flatMap((section, index) => mapSection(section, index) ?? []);
   /* STAND-IN (F.8, local review): the overhaul's bands the CMS cannot hold yet, in the board's order.
      The steps and testimonials come after the form (the hero's panel), the tools close the page. */
-  const [form, rest] = cms[0]?.type === 'cta' ? [cms.slice(0, 1), cms.slice(1)] : [[], cms];
+  const [form, rest] =
+    cms[0]?.type === 'cta'
+      ? [[{ ...cms[0], ...CONTACT_FORM_HEAD_STAND_IN, leadHtml: undefined }], cms.slice(1)]
+      : [[], cms];
   const sections = [
     ...form,
     ...CONTACT_BANDS_BEFORE_STAND_IN,
