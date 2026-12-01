@@ -25,8 +25,8 @@ function linkButton(label: string, href: string) {
 /**
  * Contact's form beside the hero's copy (the overhaul, owner 19 Nov 2026: "the form is just the form;
  * not in the island", then "form needs a bounding box, just not an island"): the enquiry card dress
- * in its own hairline box, headed by the CMS's heading and line, the question before the address,
- * the send with its promise under it and the NDA line on a hairline of its own.
+ * in its own hairline box, headed by its own title and line; name, work email, what you're working
+ * on and the optional link; the send with its promise under it and the NDA line on its own hairline.
  *
  * Sales only (F.8): the enquiry set, posted as a sales form, so the phone's bottom sheet draws this
  * same form (it registers itself as the page form, F.5) and job applicants are led to Careers in the
@@ -59,9 +59,10 @@ function HeroForm({ section }: { section: Cta }) {
         urlLabel={form.urlLabel}
         dress={{
           kind: 'card',
-          order: 'work-first',
-          name: form.askName,
-          emailLabel: form.emailLabel,
+          /* The standard enquiry's order, as in the phone sheet (owner, 1 Dec 2026): name, work
+             email, what you're working on, then the optional link. */
+          name: true,
+          emailLabel: 'Work email',
           reply: form.reply ?? form.caption,
           note: footnote,
         }}
