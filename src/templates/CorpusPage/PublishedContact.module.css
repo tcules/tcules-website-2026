@@ -1,0 +1,40 @@
+/* PublishedContact · the ways to write in (the overhaul's Contact board, desktop and phone, 18 Nov
+   2026): one ruled column, a hairline over every row and under the last, each row's air the `text`
+   step. Ink and rule from --cpg-*, re-declared per surface in tokens/components/corpus-page.css. No
+   margins, no distances of their own beyond the row's air. The rule is decoration. */
+
+.channels {
+  border-block-end: var(--border-width-hairline) solid var(--cpg-panel-rule);
+}
+
+.channel {
+  padding-block: var(--gap-text);
+  border-block-start: var(--border-width-hairline) solid var(--cpg-panel-rule);
+}
+
+/* The row's label: the sans body voice in the muted ink, sentence case as authored. */
+.channelLabel {
+  font: var(--text-body-sm);
+  color: var(--cpg-ink-muted);
+}
+
+/* The address or mailbox itself, a step up, in the band's own ink. */
+.channelValue,
+.channelAddress {
+  font: var(--text-lead);
+  font-style: normal;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A mailbox is a link only by its mailto: the band's ink, the accent on hover. Pages to go to and
+   the map take the kit's link button (CtaRow), not this. */
+.channelValue:hover {
+  color: var(--cpg-mark);
+  text-decoration-line: underline;
+}
+
+.channelValue:focus-visible {
+  outline: var(--border-width-2) solid var(--cpg-mark);
+  outline-offset: var(--space-2); /* optical: clears the words' side bearings */
+}

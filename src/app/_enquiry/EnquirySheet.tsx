@@ -45,11 +45,16 @@ function standardEnquiry(route: string): EnquiryFormProps {
   };
 }
 
-/** The page form's props, its analytics placement named as the sheet. */
+/**
+ * The page form's props, its analytics placement named as the sheet. A page form's own box and head
+ * (Contact's `frame="outline"` and `head`, F.8) stay on the page: the sheet is the box, and its label
+ * already names the form.
+ */
 function inTheSheet(props: EnquiryFormProps): EnquiryFormProps {
-  if ('context' in props && props.context)
-    return { ...props, context: { ...props.context, placement: 'sheet' } } as EnquiryFormProps;
-  return props;
+  const rest = { ...props, frame: undefined, head: undefined } as EnquiryFormProps;
+  if ('context' in rest && rest.context)
+    return { ...rest, context: { ...rest.context, placement: 'sheet' } } as EnquiryFormProps;
+  return rest;
 }
 
 export function EnquirySheet() {

@@ -10,6 +10,12 @@ import type {
 
 import { action, mapBand, mapHero, rows, text } from './home';
 import type { CmsAction, CmsHero, CmsHomeSection, Entries } from './home-types';
+import {
+  CONTACT_BANDS_AFTER_STAND_IN,
+  CONTACT_BANDS_BEFORE_STAND_IN,
+  CONTACT_HOURS_NOTE_STAND_IN,
+  CONTACT_PROOF_STAND_IN,
+} from './contact-stand-in';
 import { CONTACT_QUERY } from './published-contact-query';
 import { publicGraphql } from './public-graphql';
 import { richTextToPlainText } from './rich-text';
@@ -100,8 +106,19 @@ export function mapContact(page: ContactRecord | null): ContactPageModel | null 
     }
     return [{ value, label }];
   });
-  const sections = rows(page.content).flatMap((section, index) => mapSection(section, index) ?? []);
-  return { hero, sections };
+  const cms = rows(page.content).flatMap((section, index) => mapSection(section, index) ?? []);
+  /* STAND-IN (F.8, local review): the overhaul's bands the CMS cannot hold yet, in the board's order.
+     The steps and testimonials come after the form (the hero's panel), the tools close the page. */
+  const [form, rest] = cms[0]?.type === 'cta' ? [cms.slice(0, 1), cms.slice(1)] : [[], cms];
+  const sections = [
+    ...form,
+    ...CONTACT_BANDS_BEFORE_STAND_IN,
+    ...rest.map((section) =>
+      section.type === 'channels' ? { ...section, note: CONTACT_HOURS_NOTE_STAND_IN } : section,
+    ),
+    ...CONTACT_BANDS_AFTER_STAND_IN,
+  ];
+  return { hero, proof: CONTACT_PROOF_STAND_IN, sections };
 }
 
 export const getPublishedContact = cache(async () => {
