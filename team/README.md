@@ -26,7 +26,7 @@ In a copy you already have, type `/onboard`.
 
 When you open Claude in the repo, it greets you by name, gets the latest from GitHub (only if
 nothing of yours is unsaved; otherwise it tells you and leaves your work alone), and gives a short
-catch-up: what changed, what's open, the latest handoff note. These steps are written in `CLAUDE.md`.
+catch-up: what changed, what's open. These steps are written in `CLAUDE.md`.
 
 ## Roles
 
@@ -38,8 +38,3 @@ catch-up: what changed, what's open, the latest handoff note. These steps are wr
 
 These are built into Claude Code and need no installs. They stop accidents; the real gate is GitHub:
 `main` is protected and Devagya reviews every pull request.
-
-## Optional helpers
-
-With the GitHub CLI installed (`gh auth login`): `/ship` sends finished work to Devagya as a pull
-request, and `/handoff` leaves a note on it for whoever picks it up next.

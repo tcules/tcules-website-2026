@@ -5,7 +5,7 @@ content rulings, and the team's process.
 
 - **Reads more than builds.** Typical work: content briefs, reviewing pages against the brand,
   preparing pull requests for docs and process.
-- **No read-only files for now**; the same flow as everyone: a branch, a pull request, a handoff note.
+- **No read-only files for now**; the same flow as everyone: a branch and a pull request.
   Plain language, like the designer role.
 - **Suggests rulings; Devagya logs them.** Content rulings the gtm role owns (for example client work on social)
   go to Devagya in a pull request; a ruling is valid once Devagya logs it.
