@@ -11,4 +11,4 @@ Mihir. Engineering and the CMS: Strapi, the content seam (`src/content/`), data 
 
 Mihir works with a GPT account rather than Claude, so the Claude commands don't run for Mihir. The
 shared context is still Mihir's: `CLAUDE.md` and `docs/decisions/` are plain files, and open pull requests
-with their "Handoff" comments read the same in the browser.
+read the same in the browser.

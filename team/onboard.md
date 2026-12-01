@@ -41,6 +41,3 @@ of mine; if something is in the way, tell me and carry on.
 6. Done. Tell me in a short list what's set up, then ask me to open Claude Code in the repo folder,
    accept "trust this folder", and check that the first reply greets me by name.
 ```
-
-Optional, for sending work for review from Claude (`/ship`, `/handoff`): the GitHub CLI
-(cli.github.com), signed in with `gh auth login`.
