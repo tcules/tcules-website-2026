@@ -32,6 +32,9 @@ export type BottomSheetProps = {
 /** How far down the grab mark must be dragged before letting go closes the sheet. */
 const SWIPE_CLOSE = 80;
 
+/** How long a phone's keyboard takes to rise after a field takes focus. */
+const KEYBOARD_SETTLE = 300;
+
 /**
  * TIER 2 — BottomSheet, a sheet up from a phone's bottom edge over the dimmed page (F.5, the locked
  * bottom-sheet boards on the Enquiry Sent State canvas, 27 Nov 2026).
@@ -158,12 +161,21 @@ export function BottomSheet({
         }
         pressedOutside.current = false;
       }}
-      /* The field a reader moves into stays in view above the keyboard, once the keyboard is up. */
+      /* The field a reader moves into comes into view above the keyboard, once the keyboard is up.
+         How much room it takes round it (its label, air, clear of a sticky foot) is its own scroll
+         margin, set by what the sheet holds. Already in view, it does not move; a scroll the reader
+         makes afterwards is theirs. */
       onFocus={(event) => {
         const field = event.target;
-        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement))
+        if (!(
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLTextAreaElement ||
+          field instanceof HTMLSelectElement
+        ))
           return;
-        window.setTimeout(() => field.scrollIntoView({ block: 'nearest' }), 300);
+        window.setTimeout(() => {
+          if (document.activeElement === field) field.scrollIntoView({ block: 'nearest' });
+        }, KEYBOARD_SETTLE);
       }}
     >
       <div className={styles.scroll} ref={scrollRef}>

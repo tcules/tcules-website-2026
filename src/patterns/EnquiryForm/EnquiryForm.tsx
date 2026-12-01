@@ -138,6 +138,10 @@ function fitSentArt(view: HTMLElement, art: HTMLElement, block: number) {
     their picks recorded as they go. */
 const ASK_FOR = 20_000;
 
+/** How long a phone's keyboard takes to rise after a field takes focus, before the field is brought
+    fully into view in the room left above it. */
+const KEYBOARD_SETTLE = 300;
+
 type SharedProps = {
   action: string;
   /**
@@ -548,7 +552,7 @@ function FieldGroup({
        message, the control's row taking the height (`fillFirst`). The control is a grid item at the
        default stretch, so it fills its row. */
     return (
-      <Layout rowGap="tight" fillLast>
+      <Layout rowGap="tight" fillLast className={styles.field}>
         {labelRow}
         <Layout rowGap={message || suggestion ? 'tight' : undefined} fillFirst>
           {children}
@@ -562,7 +566,10 @@ function FieldGroup({
        message row is mounted (it is the live region) and must cost nothing, so with no message the
        group states no row gap and the empty row is zero tall. A visible label always opens a
        `tight` above its control. */
-    <Layout rowGap={message || visibleLabel || suggestion ? 'tight' : undefined}>
+    <Layout
+      rowGap={message || visibleLabel || suggestion ? 'tight' : undefined}
+      className={styles.field}
+    >
       {visibleLabel ? (
         labelRow
       ) : (
@@ -741,6 +748,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const turnstile = useRef<TurnstileWidgetHandle>(null);
   const [verificationError, setVerificationError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
+  /* In the sheet, the foot's height, so a field scrolled into view keeps clear of it (the
+     stylesheet's .inSheet .field). */
+  const sheetFootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    const foot = sheetFootRef.current;
+    if (!props.inSheet || !form || !foot || typeof ResizeObserver === 'undefined') return;
+    const measure = () =>
+      form.style.setProperty('--enq-sheet-foot-block', `${Math.ceil(foot.offsetHeight)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(foot);
+    return () => observer.disconnect();
+  });
   const [lifecycle, setLifecycle] = useState<Lifecycle>(props.showSent ? 'success' : 'idle');
   const [messages, setMessages] = useState<FieldMessages>(EMPTY_MESSAGES);
   /* The email field's suggestion for a mistyped domain (F.3), offered when the reader leaves the
@@ -863,6 +884,25 @@ export function EnquiryForm(props: EnquiryFormProps) {
     observer.observe(form);
     return () => observer.disconnect();
   }, [formType]);
+  /* A field moved into on the page (a keyboard's Next, a tap) comes fully into view once the
+     keyboard is up: its label and air above, kept by its scroll margin (the stylesheet's .field).
+     Already in view, it does not move. The sheet does the same for what it holds. */
+  function revealField(event: FocusEvent<HTMLFormElement>) {
+    const control = event.target;
+    if (props.inSheet) return;
+    if (
+      !(
+        control instanceof HTMLInputElement ||
+        control instanceof HTMLTextAreaElement ||
+        control instanceof HTMLSelectElement
+      ) ||
+      control.type === 'hidden'
+    )
+      return;
+    window.setTimeout(() => {
+      if (document.activeElement === control) control.scrollIntoView({ block: 'nearest' });
+    }, KEYBOARD_SETTLE);
+  }
   function trackStart(event: FocusEvent<HTMLFormElement>) {
     if (startedTracked.current) return;
     const control = event.target;
@@ -2021,14 +2061,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
     const formAttrs = {
       'data-hs-do-not-collect': 'true',
       'data-form-type': formType,
-      className: cx(styles.form, bounds),
+      className: cx(styles.form, bounds, props.inSheet && styles.inSheet),
       action: props.action,
       method: 'post',
       noValidate: true,
       'aria-label': props.label ?? 'Send an enquiry',
       'aria-busy': submitting || undefined,
       onSubmit: handleSubmit,
-      onFocus: trackStart,
+      onFocus: (event: FocusEvent<HTMLFormElement>) => {
+        trackStart(event);
+        revealField(event);
+      },
       onInput: (event: FormEvent<HTMLFormElement>) => saveDraft(event.currentTarget),
       ref: formRef,
     } as const;
@@ -2259,7 +2302,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               /* The sheet's foot (the locked sheet): the reply line over the full-width send, and
                  Journey 2's tag on its own line above the send, at the end. It stays at the sheet's
                  foot while the fields scroll under it. */
-              <div className={cx(styles.dressFoot, styles.sheetFoot)}>
+              <div className={cx(styles.dressFoot, styles.sheetFoot)} ref={sheetFootRef}>
                 <Layout rowGap="text">
                   {reply}
                   {againTag ? <Layout justifyItems="end">{againTag}</Layout> : null}
@@ -2399,7 +2442,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
       }
       aria-busy={submitting || undefined}
       onSubmit={handleSubmit}
-      onFocus={trackStart}
+      onFocus={(event) => {
+        trackStart(event);
+        revealField(event);
+      }}
       onInput={(event) => saveDraft(event.currentTarget)}
       ref={formRef}
     >

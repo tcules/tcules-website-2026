@@ -216,12 +216,20 @@
 }
 
 /* The sheet's foot (F.5): it stays at the bottom of the sheet while the fields scroll under it, on
-   the sheet's own ground so nothing shows through. The hairline and its inset are .dressFoot's. */
+   the sheet's own ground so nothing shows through. Its ground and its hairline run edge to edge
+   across the sheet (owner, 1 Dec 2026): a border image painted past its sides by --enq-sheet-bleed,
+   which the sheet clips, while its content keeps the sheet's inset. The image replaces .dressFoot's
+   hairline with the same rule, drawn across the full width. */
 .sheetFoot {
   position: sticky;
   inset-block-end: 0;
   background-color: var(--enq-sheet-ground);
-  transition: box-shadow var(--enq-transition-duration) var(--enq-transition-easing);
+  border-image: linear-gradient(
+      var(--enq-divider) 0 var(--enq-divider-width),
+      var(--enq-sheet-ground) 0
+    )
+    fill 0 / 0 / 0 var(--enq-sheet-bleed);
+  transition: filter var(--enq-transition-duration) var(--enq-transition-easing);
 }
 
 /* The sheet's foot and the sent view's last row carry the sheet's bottom inset themselves (the sheet
@@ -234,9 +242,32 @@
 
 /* While the form runs on under the foot, a soft shadow above the foot's hairline says there is more
    to scroll to; none once it is scrolled to its end (owner, 30 Nov 2026). The sheet says which
-   (BottomSheet's `data-more-below`). */
+   (BottomSheet's `data-more-below`). A drop shadow, so it follows the ground across the full width. */
 :global(dialog[data-more-below]) .sheetFoot {
-  box-shadow: var(--enq-sheet-foot-shadow);
+  filter: var(--enq-sheet-foot-shadow);
+}
+
+/* A control scrolled into view (the next field after a keyboard's Next, a field tapped behind the
+   keyboard, the first error on a send) brings its whole field with it: its label and air above, air
+   below, and its message when it has one; in the sheet it also keeps clear of the foot. The field's
+   edge, not the control's, meets the screen's (owner, 1 Dec 2026). A scroll the reader makes is
+   theirs: nothing pulls a field back into view. */
+.field :is(input, textarea, select) {
+  scroll-margin-block: calc(var(--enq-field-head) + var(--gap-text)) var(--gap-text);
+}
+
+.field :is(input, textarea, select)[aria-invalid='true'] {
+  scroll-margin-block-end: calc(var(--enq-field-message) + var(--gap-text));
+}
+
+.inSheet .field :is(input, textarea, select) {
+  scroll-margin-block-end: calc(var(--enq-sheet-foot-block) + var(--gap-text));
+}
+
+.inSheet .field :is(input, textarea, select)[aria-invalid='true'] {
+  scroll-margin-block-end: calc(
+    var(--enq-sheet-foot-block) + var(--enq-field-message) + var(--gap-text)
+  );
 }
 
 /* Sending (F.4): the submit keeps its resting width, the resting label held invisibly under the

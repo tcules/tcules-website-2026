@@ -29,6 +29,22 @@
      phone's safe area. */
   --enq-sheet-end: 20px;
   --enq-sheet-safe: env(safe-area-inset-bottom, 0px);
+  /* How far the sheet's foot paints its ground and hairline past its own sides, so it runs edge to
+     edge across the sheet while its content keeps the sheet's inset (owner, 1 Dec 2026). The sheet
+     clips it at its edges; it is paint only and adds no width. */
+  --enq-sheet-bleed: 100vw;
+  /* The foot's height, measured at runtime (EnquiryForm sets it on the form in the sheet); a field
+     scrolled into view keeps clear of it. Rest: no foot. */
+  --enq-sheet-foot-block: 0px;
+  /* A field's head: its label row and the tight step under it. A control scrolled into view brings
+     its label with it (owner, 1 Dec 2026). The label is --text-label (body-sm). */
+  --enq-field-head: calc(
+    var(--font-size-body-sm) * var(--line-height-body-sm) + var(--gap-tight)
+  );
+  /* A field's message row under it, shown with an error: the caption line and the tight step. */
+  --enq-field-message: calc(
+    var(--font-size-caption) * var(--line-height-caption) + var(--gap-tight)
+  );
   --enq-spinner-size: 14px;
   --enq-spinner-width: var(--border-width-2);
   --enq-spinner-duration: 800ms;
@@ -65,8 +81,12 @@
 
 :root,
 [data-surface='paper'] {
-  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
-  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
+  --enq-sheet-foot-shadow: drop-shadow(
+    0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
+  ); /* more to scroll above the sheet's foot (F.5) */
+  --enq-sheet-ground: var(
+    --color-paper
+  ); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Neutral-600 is the text floor for hint/caption at 4.92:1 on paper. Danger-600 carries invalid
      copy at 6.48:1; the success check takes the accent. */
@@ -92,8 +112,12 @@
 }
 
 [data-surface='tint'] {
-  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
-  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
+  --enq-sheet-foot-shadow: drop-shadow(
+    0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
+  ); /* more to scroll above the sheet's foot (F.5) */
+  --enq-sheet-ground: var(
+    --color-paper
+  ); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Deep paper raises the ground: hint and caption step to neutral-700 because neutral-600 would
      fail at 4.39:1. Danger-600 remains 5.78:1 for invalid and error copy. */
@@ -119,8 +143,12 @@
 }
 
 [data-surface='ink'] {
-  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
-  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
+  --enq-sheet-foot-shadow: drop-shadow(
+    0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
+  ); /* more to scroll above the sheet's foot (F.5) */
+  --enq-sheet-ground: var(
+    --color-paper
+  ); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Text polarity inverts without borrowing Input tokens. Neutral-400 keeps hint/caption above the
      text floor, while danger-300 carries error copy at 8.65:1 on neutral-950. */
@@ -144,8 +172,12 @@
 }
 
 [data-surface='blue'] {
-  --enq-sheet-foot-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--color-neutral-950) 18%, transparent); /* more to scroll above the sheet's foot (F.5) */
-  --enq-sheet-ground: var(--color-paper); /* the bottom sheet's foot (F.5): the sheet is paper */
+  --enq-sheet-foot-shadow: drop-shadow(
+    0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
+  ); /* more to scroll above the sheet's foot (F.5) */
+  --enq-sheet-ground: var(
+    --color-paper
+  ); /* the bottom sheet's foot (F.5): the sheet is paper */
   --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Brand-100 is the quiet text floor at 4.91:1. Danger-100 reaches 5.03:1; the accent turns white. */
   --enq-hint-ink: var(--color-brandeis-100);
