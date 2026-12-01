@@ -2363,34 +2363,27 @@ export function EnquiryForm(props: EnquiryFormProps) {
               </div>
             ) : (
               <div className={styles.dressFoot}>
-              {props.frame === 'outline' ? (
-                /* In the outline box (owner, 19 Nov 2026, /contact: "just keep it under the button
-                   and then add another divider with the nda line"): the send, the promise under
-                   it, then the closing line under a hairline of its own, each a `text` apart. */
-                <Layout rowGap="text">
-                  {scheduleLink ? (
-                    <Cluster colGap="block" rowGap="text" align="center">
-                      {submitButton}
-                      {scheduleLink}
-                    </Cluster>
-                  ) : (
-                    <div>{submitButton}</div>
-                  )}
-                  {reply}
-                  {after ? (
-                    <p className={cx(styles.dressLine, styles.dressLineRuled)}>{restLine}</p>
-                  ) : null}
-                </Layout>
-              ) : (
+                {/* The send with the promise beside it where the row holds both, wrapping under on a
+                  narrow box (owner, 1 Dec 2026, /contact: "move the we reply line inline with the
+                  button"), then the closing line. In the outline box that line takes a hairline of its
+                  own (owner, 19 Nov 2026: "add another divider with the nda line"). */}
                 <Layout rowGap="text">
                   <Cluster colGap="block" rowGap="text" align="center">
                     {submitButton}
                     {scheduleLink}
                     {reply}
                   </Cluster>
-                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
+                  {after ? (
+                    <p
+                      className={cx(
+                        styles.dressLine,
+                        props.frame === 'outline' && styles.dressLineRuled,
+                      )}
+                    >
+                      {restLine}
+                    </p>
+                  ) : null}
                 </Layout>
-                )}
               </div>
             )}
           </Layout>

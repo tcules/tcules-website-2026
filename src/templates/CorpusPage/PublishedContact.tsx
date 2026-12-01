@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 
 import { Cluster, Icon, Layout, Prose, RatingBadge } from '@/components';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
-import { ContentSection, ContentSectionText, CtaRow, EnquiryForm, OfferSheet } from '@/patterns';
+import {
+  ContentSection,
+  ContentSectionText,
+  CtaRow,
+  EnquiryForm,
+  OfferSheet,
+} from '@/patterns';
 
 import type {
   ContactChannel,
@@ -72,41 +78,45 @@ function HeroForm({ section }: { section: Cta }) {
 }
 
 /**
- * Under the hero's call sentence: the platform score as a note (five stars, "Rated 4.8 on Clutch"),
- * then the route for job applicants on its own hairline, so it reads as another door, not as proof.
+ * The hero's proof, one unit on the aside's hairline: the call sentence, then its platform score as
+ * a note (five stars, "Rated 4.8 on Clutch") a `tight` step under it, so the score reads as the
+ * sentence's evidence rather than a second floating line (owner, 1 Dec 2026).
  */
-function HeroAside({ proof, careers }: { proof?: ContactProof; careers?: ContactChannel }) {
-  const rating = proof ? (
-    <div>
-      <RatingBadge
-        score={proof.rating.score}
-        platform={proof.rating.platform}
-        href={proof.rating.href}
-        icon={<Icon name="star" size="sm" />}
-        stars="five"
-        frame="note"
-      />
-    </div>
-  ) : null;
-  /* F.8: job applicants are led to Careers before the form, in the CMS's own words for that route
-     ("Looking to work with us?" → Careers), so applications stop arriving as client enquiries. */
-  const route = careers ? (
-    /* On its own hairline, as the call sentence is; the words and the link centre with the copy once
-       the form drops under it (the hero's `center-narrow`), and start beside the form from 1024. */
-    <div className={styles.careers}>
-      <Cluster colGap="text" rowGap="tight" align="center" justify={{ base: 'center', lg: 'start' }}>
-        <p className={styles.careersLabel}>{careers.title}</p>
-        {linkButton(careers.action, careers.href)}
-      </Cluster>
-    </div>
-  ) : null;
-  if (!rating) return route;
-  if (!route) return rating;
+function HeroProof({ proof }: { proof: ContactProof }) {
   return (
-    <Layout rowGap="stack">
-      {rating}
-      {route}
+    <Layout rowGap="tight">
+      <Prose html={`<p>${proof.note}</p>`} />
+      <div>
+        <RatingBadge
+          score={proof.rating.score}
+          platform={proof.rating.platform}
+          href={proof.rating.href}
+          icon={<Icon name="star" size="sm" />}
+          stars="five"
+          frame="note"
+        />
+      </div>
     </Layout>
+  );
+}
+
+/**
+ * F.8: job applicants are led to Careers before the form, in the CMS's own words for that route
+ * ("Looking to work with us?" → Careers), so applications stop arriving as client enquiries. A quiet
+ * line with no rule at the foot of the copy column, level with the form's bottom edge from 1024
+ * (PageHero `copyFoot`); it centres with the copy once the form drops under it.
+ */
+function CareersRoute({ careers }: { careers: ContactChannel }) {
+  return (
+    <Cluster
+      colGap="text"
+      rowGap="tight"
+      align="center"
+      justify={{ base: 'center', lg: 'start' }}
+    >
+      <p className={styles.careersLabel}>{careers.title}</p>
+      {linkButton(careers.action, careers.href)}
+    </Cluster>
   );
 }
 
@@ -208,8 +218,8 @@ function Band({ section, surface }: { section: ContactSection; surface: Surface 
 }
 
 /**
- * TIER 3 — /contact (F.8, the overhaul's "9 · Contact"): the hero's copy beside the form, its aside
- * carrying the call sentence, the Clutch score and the route to Careers; then the page's bands on
+ * TIER 3 — /contact (F.8, the overhaul's "9 · Contact"): the hero's copy beside the form, the call
+ * sentence and its Clutch score as the aside, the route to Careers at the copy column's foot; then the page's bands on
  * grounds that alternate from tint under the paper hero, so two tints never meet.
  */
 export function PublishedContact({ page }: { page: ContactPageModel }) {
@@ -239,14 +249,18 @@ export function PublishedContact({ page }: { page: ContactPageModel }) {
                    the form drops under it (owner, 19 Nov 2026). */
                 titleSize: 'h1',
                 align: 'center-narrow',
-                note: proof ? <Prose html={`<p>${proof.note}</p>`} /> : undefined,
-                children: <HeroAside proof={proof} careers={careers} />,
+                note: proof ? <HeroProof proof={proof} /> : undefined,
+                copyFoot: careers ? <CareersRoute careers={careers} /> : undefined,
               }
             : undefined
         }
       />
       {bands.map((section, index) => (
-        <Band key={section.key} section={section} surface={index % 2 === 0 ? 'tint' : 'paper'} />
+        <Band
+          key={section.key}
+          section={section}
+          surface={index % 2 === 0 ? 'tint' : 'paper'}
+        />
       ))}
     </>
   );

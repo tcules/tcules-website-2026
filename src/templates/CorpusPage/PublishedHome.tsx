@@ -114,10 +114,10 @@ export function PublishedHero({
   /** What sits in the hero where an image would: Contact's form (owner, 19 Nov 2026). */
   panel?: PageHeroProps['panel'];
   /**
-   * Beside a panel (Contact): the copy's aside note, what sits under it, the title's step and the
-   * copy's alignment once the panel drops under it.
+   * Beside a panel (Contact): the copy's aside note, what sits under it, the line at the copy
+   * column's foot, the title's step and the copy's alignment once the panel drops under it.
    */
-  aside?: Pick<PageHeroProps, 'note' | 'children' | 'titleSize' | 'align'>;
+  aside?: Pick<PageHeroProps, 'note' | 'children' | 'titleSize' | 'align' | 'copyFoot'>;
 }) {
   const { recognition, breadcrumbs, actionsNote, arrangement, media, ...props } = hero;
   const foot = recognition?.marks.length ? (

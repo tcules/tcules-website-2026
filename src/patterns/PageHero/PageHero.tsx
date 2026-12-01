@@ -549,6 +549,14 @@ type PageHeroBaseProps = {
    */
   align?: 'start' | 'center-narrow';
   /**
+   * A line at the foot of the copy column, beside a panel (owner, 1 Dec 2026, /contact: the route
+   * for job applicants, which "floated" under the proof). From 1024 the copy column stretches to the
+   * panel's height and this sits at its end, level with the panel's bottom edge, so the column ends
+   * where the panel does; below 1024 it follows the copy, a `stack` apart, before the panel. Only
+   * with `arrangement="beside"`, a `panel` and no `media`; ignored otherwise.
+   */
+  copyFoot?: ReactNode;
+  /**
    * Taxonomy marks as `Tag` chips, the article hero's, in one wrapping row with `labels` under the
    * copy and above the actions (owner, 18 Nov 2026: "tags like on article pages instead of this
    * list. also above the CTA"; was an unboxed mono grid after the actions). At most six render (a
@@ -853,6 +861,7 @@ export function PageHero({
   actions = [],
   media,
   panel,
+  copyFoot,
   arrangement = 'stacked',
   align = 'start',
   surface = 'paper',
@@ -1591,13 +1600,23 @@ export function PageHero({
        decisions/2026-10-30-breadcrumb-is-the-heros-first-item). It joins the copy column only when
        the title is in that column too; with the title across the top, the trail goes above it. */
     const trailInCopy = centred && !across;
-    const copyColumn = trailInCopy ? withTrail(copyTrack) : copyTrack;
+    const copyWithTrail = trailInCopy ? withTrail(copyTrack) : copyTrack;
+    /* `copyFoot`: the copy column stretched to the panel's height with the foot pinned to its end. */
+    const footed = panelBeside && copyFoot != null;
+    const copyColumn = footed ? (
+      <Layout rowGap="stack" pinLast="lg">
+        {copyWithTrail}
+        <div>{copyFoot}</div>
+      </Layout>
+    ) : (
+      copyWithTrail
+    );
     const content = (
       <Layout
         rowGap="stack"
         columns={columns}
         colGap={columns ? 'section' : undefined}
-        align={centred ? 'center' : columns && !panelBeside ? 'stretch' : 'start'}
+        align={centred ? 'center' : columns && (!panelBeside || footed) ? 'stretch' : 'start'}
         justifyItems={justify}
         className={panel != null ? styles.withPanel : undefined}
       >

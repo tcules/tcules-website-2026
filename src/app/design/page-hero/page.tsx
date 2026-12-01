@@ -1701,6 +1701,31 @@ export default async function PageHeroSpecimenPage() {
         />
       </div>
 
+      {/* ── 23f · copyFoot (the contact hero's careers route) ───────────────────── */}
+      <div>
+        <PageHero
+          arrangement="beside"
+          align="center-narrow"
+          eyebrow="Contact"
+          title="Contact Tcules about the product you're building or changing"
+          titleSize="h1"
+          body={[PARAS[0] ?? '']}
+          note={
+            <Prose html="<p>Every project starts with a call with the senior product designer who would lead your work.</p>" />
+          }
+          copyFoot={<Box>copyFoot · a line at the copy column&apos;s foot</Box>}
+          panel={
+            <Box tall accent>
+              panel · the caller&apos;s form
+            </Box>
+          }
+        />
+        <Note
+          title="23f · arrangement=beside · copyFoot"
+          note="Owner, 1 Dec 2026 (/contact: the careers route “floating” under the proof): from 1024 the copy column stretches to the panel's height and `copyFoot` sits at its end, level with the panel's bottom edge; below 1024 it follows the copy a `stack` (48) apart, before the panel. /contact passes “Looking to work with us?” with its Careers link."
+        />
+      </div>
+
       {/* ── 23d · The aside note on a hairline (the contact hero) ───────────────── */}
       {(['paper', 'tint', 'ink', 'blue'] as const).map((surface) => (
         <div key={`23d-${surface}`}>
