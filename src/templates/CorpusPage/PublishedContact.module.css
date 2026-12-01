@@ -38,3 +38,15 @@
   outline: var(--border-width-2) solid var(--cpg-mark);
   outline-offset: var(--space-2); /* optical: clears the words' side bearings */
 }
+
+/* The route for job applicants under the hero's proof (F.8): its own hairline, as the call sentence
+   above has, so it reads as another door rather than as proof. The rule is decoration. */
+.careers {
+  border-block-start: var(--border-width-hairline) solid var(--cpg-panel-rule);
+  padding-block-start: var(--gap-text);
+}
+
+.careersLabel {
+  font: var(--text-body-sm);
+  color: var(--cpg-ink-muted);
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Icon, Layout, Prose, RatingBadge } from '@/components';
+import { Cluster, Icon, Layout, Prose, RatingBadge } from '@/components';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
 import { ContentSection, ContentSectionText, CtaRow, EnquiryForm, OfferSheet } from '@/patterns';
 
@@ -90,10 +90,14 @@ function HeroAside({ proof, careers }: { proof?: ContactProof; careers?: Contact
   /* F.8: job applicants are led to Careers before the form, in the CMS's own words for that route
      ("Looking to work with us?" → Careers), so applications stop arriving as client enquiries. */
   const route = careers ? (
-    <CtaRow
-      note={careers.title}
-      actions={[{ label: labelWithoutArrow(careers.action), href: careers.href }]}
-    />
+    /* On its own hairline, as the call sentence is; the words and the link centre with the copy once
+       the form drops under it (the hero's `center-narrow`), and start beside the form from 1024. */
+    <div className={styles.careers}>
+      <Cluster colGap="text" rowGap="tight" align="center" justify={{ base: 'center', lg: 'start' }}>
+        <p className={styles.careersLabel}>{careers.title}</p>
+        {linkButton(careers.action, careers.href)}
+      </Cluster>
+    </div>
   ) : null;
   if (!rating) return route;
   if (!route) return rating;
