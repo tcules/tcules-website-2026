@@ -41,12 +41,6 @@ type SharedProps = {
    * is the native input's own attribute.
    */
   scale?: 'md' | 'lg';
-  /**
-   * A `fill` textarea two lines tall below 768 instead of three (30 Nov 2026): for a card that
-   * gives one line of its height to something else on a phone, so the card keeps its size (the
-   * enquiry form's send-again tag, F.4). Ignored on anything but a fill textarea.
-   */
-  compactUntilMd?: boolean;
   className?: string;
 };
 
@@ -91,7 +85,6 @@ export function Input({
   invalid = false,
   appearance = 'box',
   scale = 'md',
-  compactUntilMd = false,
   className,
   'aria-invalid': ariaInvalid,
   ...rest
@@ -109,7 +102,6 @@ export function Input({
     appearance === 'bare' && styles.bare,
     appearance === 'fill' && styles.fill,
     scale === 'lg' && styles.lg,
-    compactUntilMd && styles.compactUntilMd,
     invalidState && styles.invalid,
     className,
   );

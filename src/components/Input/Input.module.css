@@ -278,13 +278,6 @@
   min-block-size: var(--inp-fill-textarea-min-block);
 }
 
-/* compactUntilMd: two lines on a phone, for a card that gives a line to something else. */
-@media (max-width: 767px) {
-  .control.fill.textarea.compactUntilMd {
-    min-block-size: var(--inp-fill-textarea-min-block-compact);
-  }
-}
-
 /* ── as="select" ─────────────────────────────────────────────────────────────────
    The trigger is the field (`.control` and its appearance), so a select sits in a column of text
    fields as one of them; the list is its own floating panel (--inp-list-*). After shadcn's Select:

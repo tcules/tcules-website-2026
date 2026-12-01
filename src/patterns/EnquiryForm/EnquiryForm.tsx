@@ -17,7 +17,6 @@ import {
   Icon,
   Input,
   Layout,
-  Tag,
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from '@/components';
@@ -991,7 +990,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
     !writingAgain &&
     lifecycle !== 'success' &&
     lifecycle !== 'submitting';
-  const againDate = writingAgain && remembered ? remembered.sentAt : undefined;
   /* The head script's mark (lib/form-store SENT_EARLY_SCRIPT) holds a sales form invisible until
      the browser's answer is in; this is the commit where it is, so the mark goes before paint. */
   const hydrated = useSyncExternalStore(
@@ -1402,8 +1400,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
       look?: 'box' | 'line' | 'bare' | 'fill';
       /** The control fills its stretched group (the chip form's message). */
       fill?: boolean;
-      /** A fill textarea two lines tall on a phone (the send-again form, beside its tag). */
-      compact?: boolean;
     } = {},
   ) {
     const id = idFor(spec.key);
@@ -1420,7 +1416,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
       disabled: submitting,
       appearance: dressed.look ?? appearance,
       scale: props.fieldScale ?? 'md',
-      ...(dressed.compact ? { compactUntilMd: true } : {}),
       invalid: Boolean(messages[spec.key]),
       'aria-describedby': messageId,
       ...spec.keys,
@@ -1468,9 +1463,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
           <Input
             {...shared}
             as="textarea"
-            /* Compact: one row, so the textarea's own two-row height does not hold it above the
-               compact floor (its min-block-size still sets three lines from 768). */
-            rows={dressed.look === 'bare' ? 4 : dressed.compact ? 1 : undefined}
+            rows={dressed.look === 'bare' ? 4 : undefined}
             onInput={(event) => clearIfFixed(event.currentTarget)}
           />
         ) : spec.type === 'tel' ? (
@@ -1954,10 +1947,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
     </Button>
   );
 
-  const againTag = againDate ? (
-    <Tag size="sm">{`Enquiry sent ${DAY_MONTH.format(againDate)}`}</Tag>
-  ) : null;
-
   const scheduleLink = props.scheduleHref ? (
     <Button
       as="a"
@@ -2286,9 +2275,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
                     visibleLabel: true,
                     placeholder: null,
                     look: 'fill',
-                    /* Journey 2's tag takes a line above the button on a phone; the message box
-                       gives that line back, so the card keeps its height. */
-                    compact: Boolean(againDate) && !props.inSheet,
                   })
                 : null}
               {urlRequired
@@ -2299,13 +2285,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   : renderDressedUrl('fill', true)}
             </Layout>
             {props.inSheet ? (
-              /* The sheet's foot (the locked sheet): the reply line over the full-width send, and
-                 Journey 2's tag on its own line above the send, at the end. It stays at the sheet's
-                 foot while the fields scroll under it. */
+              /* The sheet's foot (the locked sheet): the reply line over the full-width send. It
+                 stays at the sheet's foot while the fields scroll under it. */
               <div className={cx(styles.dressFoot, styles.sheetFoot)} ref={sheetFootRef}>
                 <Layout rowGap="text">
                   {reply}
-                  {againTag ? <Layout justifyItems="end">{againTag}</Layout> : null}
                   {submitButton}
                   {after ? <p className={styles.dressLine}>{restLine}</p> : null}
                 </Layout>
@@ -2313,21 +2297,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
             ) : (
               <div className={styles.dressFoot}>
                 <Layout rowGap="text">
-                  {/* Journey 2's quiet tag: beside the button from 768; on a phone, where the button
-                    is full width, on its own line just above it, at the end. */}
-                  <Layout rowGap="tight">
-                    {againTag ? (
-                      <Layout justifyItems="end" className={styles.tagAbove}>
-                        {againTag}
-                      </Layout>
-                    ) : null}
-                    <Cluster colGap="block" rowGap="text" align="center">
-                      {submitButton}
-                      {againTag ? <span className={styles.tagBeside}>{againTag}</span> : null}
-                      {scheduleLink}
-                      {reply}
-                    </Cluster>
-                  </Layout>
+                  <Cluster colGap="block" rowGap="text" align="center">
+                    {submitButton}
+                    {scheduleLink}
+                    {reply}
+                  </Cluster>
                   {after ? <p className={styles.dressLine}>{restLine}</p> : null}
                 </Layout>
               </div>

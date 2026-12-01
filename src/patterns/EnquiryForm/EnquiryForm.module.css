@@ -355,19 +355,6 @@
   animation: none;
 }
 
-/* Journey 2's quiet tag: beside the button from 768, above it on a phone (EnquiryForm's foot). */
-@media (max-width: 767px) {
-  .tagBeside {
-    display: none;
-  }
-}
-
-@media (min-width: 768px) {
-  .tagAbove {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sentTimer {
     animation: none;

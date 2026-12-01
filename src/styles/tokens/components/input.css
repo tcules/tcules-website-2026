@@ -42,8 +42,6 @@
   /* appearance="fill" textarea (owner, 16 Oct 2026: the home close fits one laptop screen): three
      body lines plus the optical insets, a compact well rather than the box's four lines. */
   --inp-fill-textarea-min-block: 96px;
-  /* compactUntilMd (30 Nov 2026): two body lines plus the insets, below 768 only. */
-  --inp-fill-textarea-min-block-compact: 68px;
   --inp-radius: var(--radius-8);
   --inp-rule-width: var(--border-width-1);
   --inp-invalid-rule-width: var(--border-width-2);
