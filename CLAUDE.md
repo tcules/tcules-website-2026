@@ -23,7 +23,7 @@ tracks a remote; otherwise leave everything as it is and say what's waiting and 
 stash, reset, rebase or check out over changes, and never delete a folder or worktree without checking
 it for unsaved work and asking. If anything is in the way, say so and carry on with the person's work.
 Then give a catch-up of five lines or fewer: what merged recently, what's open (`gh pr list` if `gh` is
-installed, otherwise `git log origin/main`), and the latest "Handoff" note on this branch's pull request.
+installed, otherwise `git log origin/main`).
 `new-cms` is production and `main` is staging, and every change goes to both as two PRs. Neither branch is
 ever merged into the other, so there's no sync to offer (owner, 24 Nov 2026;
 decisions/2026-11-24-every-change-is-two-prs).
