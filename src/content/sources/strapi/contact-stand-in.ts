@@ -12,6 +12,10 @@ import { CLUTCH_RATING } from '../fixtures/ratings';
  * Before any pull request, /ship-section moves each into Strapi (the steps, testimonials and tools
  * components added to the Contact Page's zone; the hero proof and hours note as fields) and this file
  * is deleted. Owner, 1 Dec 2026: "Fixture now, CMS later".
+ *
+ * Also at ship time (owner, 1 Dec 2026): CMS provisions for the new form, so the CMS's enquiry form
+ * fields match what the F.4 sales form now draws (its sent view, already-sent card and heard-about
+ * question replace the CMS's success heading, body and steps on every sales form).
  */
 
 export const CONTACT_PROOF_STAND_IN: ContactProof = {
