@@ -59,9 +59,10 @@
    slot. That edge is the strongest vertical line on the page and it must be in the same place on
    all 129 of them. So there is no reach into --space-* here either.
 
-   Two @media blocks at the foot of the file, and neither arranges anything: one hides the
+   Three @media blocks at the foot of the file, and none arranges anything: one hides the
    illustration's legend from 1440 (where the drawing's own labels are legible and the <picture>
-   serves the drawing rather than its numbered cut), and one shows the end-fade from 1024. Every
+   serves the drawing rather than its numbered cut), one centres the text of a `center-narrow` copy
+   below 1024, and one shows the end-fade from 1024. Every
    arrangement that changes at a breakpoint — the splits, the phone stacking of the actions — is a
    Layout or Cluster prop; the measures are `ch`-based so they follow the type down with no second
    value to keep in sync. Nothing moves, so reduced motion has nothing to switch off.
@@ -290,6 +291,14 @@
   padding-block-start: var(--gap-block);
 }
 
+/* The aside note (`note`): a hairline at the lead's measure, then the caller's line a `text` under
+   it — CtaSection's note, in the hero. Padding, not a margin: the rule is the note's own edge. */
+.aside {
+  max-inline-size: var(--hero-lead-measure);
+  border-block-start: var(--hero-aside-rule-width) solid var(--hero-aside-rule-ink);
+  padding-block-start: var(--gap-text);
+}
+
 /* With portraits in the strip, every value is the portrait's height and centres its line in it:
    the keys keep one top line, and a date reads level with the names beside the faces rather than
    at the top of a taller row. */
@@ -497,7 +506,9 @@ a.name:hover,
   color: var(--hero-tag-ink);
   font: var(--hero-tag-text);
   letter-spacing: var(--hero-tag-tracking);
-  white-space: nowrap;
+  /* A tag longer than its track wraps inside it rather than running past the column (17 Nov 2026:
+     the B2B SaaS hero's "Environment, health and safety suites" pushed a 390 phone to 515). */
+  min-width: 0;
 }
 
 /* ── numeral · the legend's markers, the drawing's discs in HTML ─────────────────────
@@ -546,6 +557,18 @@ a.name:hover,
 @media (min-width: 1440px) {
   .legend {
     display: none;
+  }
+}
+/* `align="center-narrow"`: the copy's text centres while the panel stacks under it, below 1024. The
+   Layouts' justifyItems centre the blocks; this centres the lines inside them, and balances the lead
+   as a centred head does. */
+@media (max-width: 1023px) {
+  .centredNarrow {
+    text-align: center;
+  }
+
+  .centredNarrow .lead {
+    text-wrap: var(--text-title-wrap);
   }
 }
 @media (min-width: 1024px) {

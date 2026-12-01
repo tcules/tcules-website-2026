@@ -520,8 +520,14 @@ type PageHeroBaseProps = {
    * A composed object in the media's place, below the copy, a `stack` (48) under it: the contact
    * hero's enquiry island (owner, 31 Oct 2026: "move the form into the header, just like how an
    * image would be placed"). The caller composes it, so the hero only places it. It takes the whole
-   * content column, never the centred media cap, and it renders in the single column whatever the
-   * arrangement says, because nothing sits beside a form. Not with `media`.
+   * content column, never the centred media cap. Not with `media`.
+   *
+   * With `arrangement="beside"` the panel sits BESIDE the copy from 1024 instead (owner, 19 Nov 2026,
+   * /contact: "the form in the hero"): [5, 7] at `section`, the form close's own split (CtaSection:
+   * copy beside a form, the form in the larger track), both
+   * tracks top-aligned so the panel never stretches to the copy's height; below 1024 the copy, then
+   * the panel, full width. A title beside a form takes `titleSize="h1"`, so the copy holds its half.
+   * Every other arrangement keeps the panel under the copy in the single column.
    */
   panel?: ReactNode;
   /**
@@ -532,6 +538,16 @@ type PageHeroBaseProps = {
    * With no `media` both values render the same single column. See `HeroArrangement`.
    */
   arrangement?: HeroArrangement;
+  /**
+   * Where the copy aligns once the panel beside it has dropped under it (owner, 19 Nov 2026,
+   * /contact: "center align on collapse to a single column"). `start` (default): the copy keeps its
+   * start edge at every width. `center-narrow`, LogoGrid's value: below 1024, where the copy and the
+   * panel stack in one column, the copy centres on the axis (eyebrow or trail, title, lead, the
+   * aside's rule and note, what the caller sets under it, the actions); from 1024, beside the panel,
+   * it is start-aligned as before. The panel keeps its own start alignment. Only with
+   * `arrangement="beside"`, a `panel` and no `media`; ignored otherwise.
+   */
+  align?: 'start' | 'center-narrow';
   /**
    * Taxonomy marks as `Tag` chips, the article hero's, in one wrapping row with `labels` under the
    * copy and above the actions (owner, 18 Nov 2026: "tags like on article pages instead of this
@@ -587,6 +603,14 @@ type PageHeroBaseProps = {
    * and a hero adjunct is subordinate to them.
    */
   children?: ReactNode;
+  /**
+   * An aside to the copy on a hairline (owner, 19 Nov 2026, /contact: "'every project...' text can
+   * have a line above it"): the rule across the lead's measure, then the caller's line a `text`
+   * under it — CtaSection's `note` treatment (round 9) in the hero. It opens the caller's block
+   * (`children`), so a note and the evidence under it ("Every project starts with a call…", then the
+   * rating) read as one aside. The caller's node carries its own type: the slot owns only the rule.
+   */
+  note?: ReactNode;
   /**
    * A quiet line straight after the actions, a `block` under them: the copy's redirect for the reader
    * who is on the wrong page ("Already live with customers? See the UX & Product Audit.", the six
@@ -830,6 +854,7 @@ export function PageHero({
   media,
   panel,
   arrangement = 'stacked',
+  align = 'start',
   surface = 'paper',
   tags = [],
   stats = [],
@@ -837,6 +862,7 @@ export function PageHero({
   texture = false,
   announcement,
   children,
+  note,
   actionsNote,
   'data-band': dataBand,
   'data-fold-hero': dataFoldHero,
@@ -899,6 +925,8 @@ export function PageHero({
      the single column, and so is `stacked` with or without it. `display` splits the HEAD (title and
      lead | the ask) and keeps the media below, so it is title-led with or without media. */
   const split = (arrangement === 'beside' || arrangement === 'wide') && media !== undefined;
+  /* The panel beside the copy (see `panel`): a split of its own, with no media. */
+  const panelBeside = arrangement === 'beside' && media === undefined && panel != null;
   const wide = split && arrangement === 'wide';
   const centredHead = arrangement === 'centred';
   const display = arrangement === 'display';
@@ -977,7 +1005,13 @@ export function PageHero({
     }
   }
 
-  const justify = centredHead ? 'center' : undefined;
+  /* `center-narrow` (see `align`): centred while the panel stacks under the copy, start beside it. */
+  const centreNarrow = panelBeside && align === 'center-narrow';
+  const justify = centredHead
+    ? ('center' as const)
+    : centreNarrow
+      ? { base: 'center' as const, lg: 'start' as const }
+      : undefined;
 
   /* ── The parts, built once and placed by the arrangement below ─────────────────── */
   /* The eyebrow carries the band's one blue mark: a 6px square, the texture's own pixel, before the
@@ -1151,8 +1185,23 @@ export function PageHero({
   /* ── extras · the caller's block. No class: it carries nothing. The <div> groups whatever is
      passed into ONE row of the stack. Absent when nothing in it renders: a caller passing
      conditional blocks hands over `[null, null]`, which is not `null`, and the empty <div> took a
-     whole stack seam under the byline on every article (owner, 18 Nov 2026). */
-  const extrasNode = Children.toArray(children).length === 0 ? null : <div>{children}</div>;
+     whole stack seam under the byline on every article (owner, 18 Nov 2026). The aside's `note`
+     comes first, the caller's block under it a `block` apart: one aside. */
+  const hasChildren = Children.toArray(children).length > 0;
+  const noteNode = note == null ? null : <div className={styles.aside}>{note}</div>;
+  const extrasNode =
+    noteNode == null ? (
+      hasChildren ? (
+        <div>{children}</div>
+      ) : null
+    ) : hasChildren ? (
+      <Layout rowGap="block">
+        {noteNode}
+        <div>{children}</div>
+      </Layout>
+    ) : (
+      noteNode
+    );
 
   /* ── actions · one solid, one ghost partner ────────────────────────────────
      Anchors, because a hero action always navigates. The first is the page's one main action, the
@@ -1352,8 +1401,8 @@ export function PageHero({
 
   /* The trail. Centred, it is one item in a centring row rather than a nav stretched to the column. */
   const crumbs =
-    trail === undefined ? null : centredHead ? (
-      <Cluster justify="center">{trail.crumbs}</Cluster>
+    trail === undefined ? null : centredHead || centreNarrow ? (
+      <Cluster justify={justify}>{trail.crumbs}</Cluster>
     ) : (
       trail.crumbs
     );
@@ -1366,7 +1415,7 @@ export function PageHero({
     <Layout
       rowGap="stack"
       justifyItems={justify}
-      className={centredHead ? styles.centred : undefined}
+      className={centredHead ? styles.centred : centreNarrow ? styles.centredNarrow : undefined}
     >
       {across ? (
         copyNode || labelsNode ? (
@@ -1509,15 +1558,17 @@ export function PageHero({
         centred  single track, centred, the media capped at --hero-media-size-centred.
        Copy and media are unequal heights by design. An illustration is centred on the copy;
        anything else is top-aligned in its own box. */
-    const columns = !split
-      ? undefined
-      : media?.type === 'scene'
-        ? { lg: [1, 1] }
-        : wide
-          ? { lg: [1, 1], xl: [2, 3] }
-          : isIllustration
-            ? { lg: [2, 1], xl: [1, 1] }
-            : { lg: [1, 1] };
+    const columns = panelBeside
+      ? { lg: [5, 7] }
+      : !split
+        ? undefined
+        : media?.type === 'scene'
+          ? { lg: [1, 1] }
+          : wide
+            ? { lg: [1, 1], xl: [2, 3] }
+            : isIllustration
+              ? { lg: [2, 1], xl: [1, 1] }
+              : { lg: [1, 1] };
 
     const copyTrack = stack;
 
@@ -1546,7 +1597,7 @@ export function PageHero({
         rowGap="stack"
         columns={columns}
         colGap={columns ? 'section' : undefined}
-        align={centred ? 'center' : columns ? 'stretch' : 'start'}
+        align={centred ? 'center' : columns && !panelBeside ? 'stretch' : 'start'}
         justifyItems={justify}
         className={panel != null ? styles.withPanel : undefined}
       >
@@ -1602,15 +1653,17 @@ export function PageHero({
                 ? 'hero-masthead'
                 : watch
                   ? 'hero-watch'
-                  : split
-                    ? isIllustration
-                      ? 'hero-illustration'
-                      : wide
-                        ? 'hero-wide'
-                        : 'hero-media'
-                    : media === undefined
-                      ? 'hero-text'
-                      : 'hero-stacked'
+                  : panelBeside
+                    ? 'hero-form'
+                    : split
+                      ? isIllustration
+                        ? 'hero-illustration'
+                        : wide
+                          ? 'hero-wide'
+                          : 'hero-media'
+                      : media === undefined
+                        ? 'hero-text'
+                        : 'hero-stacked'
       }
     >
       {faded ? (

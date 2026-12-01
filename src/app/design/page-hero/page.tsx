@@ -2,7 +2,10 @@ import {
   BrandMark,
   Button,
   Cluster,
+  Icon,
   Layout,
+  Prose,
+  RatingBadge,
   Section,
   type MediaImage,
   type SectionSurface,
@@ -23,10 +26,10 @@ import { getNavigation } from '@/content';
 import { ILLUSTRATION_LEGENDS } from '@/lib/illustration-legends';
 import { getKitPhoto } from '@/lib/photos';
 import { placeholderImage } from '@/lib/placeholders';
-import { ROUTES, authorPath, glossaryPath, servicePath } from '@/lib/routes';
+import { EXTERNAL, ROUTES, authorPath, glossaryPath, servicePath } from '@/lib/routes';
 import { heroTrail, type Trail } from '@/lib/trail';
 
-import { specimenStyles as s } from '../_specimen/Specimen';
+import { Box, specimenStyles as s } from '../_specimen/Specimen';
 
 /* Two portraits for the credited people (byline board G): the leadership placeholders, so the specimen
    shows the overlap without a real photograph. */
@@ -861,7 +864,8 @@ export default async function PageHeroSpecimenPage() {
         actionsNote={
           <p>
             <em>
-              Already live with customers? See the <a href="#actions-note">UX &amp; Product Audit</a>.
+              Already live with customers? See the{' '}
+              <a href="#actions-note">UX &amp; Product Audit</a>.
             </em>
           </p>
         }
@@ -1637,6 +1641,99 @@ export default async function PageHeroSpecimenPage() {
           <Note
             title={`23b · arrangement=profile · initials, no LinkedIn · ${surface}`}
             note="Without a photograph the initials hold the larger square at the display role, on the frame's filled tint in the title's full ink (ProfileCard's treatment). Without a LinkedIn URL nothing renders on the role line."
+            surface={surface}
+          />
+        </div>
+      ))}
+
+      {/* ── 23c · A panel beside the copy (the contact hero's form) ──────────────── */}
+      <div>
+        <PageHero
+          arrangement="beside"
+          eyebrow="Contact"
+          title="Contact Tcules about the product you're building or changing"
+          titleSize="h1"
+          body={[PARAS[0] ?? '']}
+          panel={
+            <Box tall accent>
+              panel · the caller&apos;s form island
+            </Box>
+          }
+        />
+        <Note
+          title="23c · arrangement=beside · panel, no media (the contact hero's form)"
+          note="A panel beside the copy (owner, 19 Nov 2026): [5, 7] from 1024 at `section`, the form close's own split, both tracks top-aligned so the panel never stretches to the copy. Below 1024 the copy, then the panel, full width. The title takes `titleSize` h1 so the copy holds its five. Any other arrangement keeps the panel under the copy. /contact passes the ink enquiry island (CtaSection, `above`, `inBand`)."
+        />
+      </div>
+
+      {/* ── 23e · align=center-narrow (the contact hero, centred once stacked) ────── */}
+      <div>
+        <PageHero
+          arrangement="beside"
+          align="center-narrow"
+          eyebrow="Contact"
+          title="Contact Tcules about the product you're building or changing"
+          titleSize="h1"
+          body={[PARAS[0] ?? '']}
+          note={
+            <Prose html="<p>Every project starts with a call with the senior product designer who would lead your work.</p>" />
+          }
+          panel={
+            <Box tall accent>
+              panel · the caller&apos;s form
+            </Box>
+          }
+        >
+          <div>
+            <RatingBadge
+              score="4.8"
+              platform="Clutch"
+              href={EXTERNAL.clutch}
+              icon={<Icon name="star" size="sm" />}
+              stars="five"
+              frame="note"
+            />
+          </div>
+        </PageHero>
+        <Note
+          title="23e · arrangement=beside · align=center-narrow"
+          note="Owner, 19 Nov 2026 (/contact): below 1024, where the panel drops under the copy, the copy centres (eyebrow, title, lead, the aside's rule and note, the rating under it); from 1024, beside the panel, it is start-aligned. The panel keeps its own start alignment. Resize under 1024 to see it."
+        />
+      </div>
+
+      {/* ── 23d · The aside note on a hairline (the contact hero) ───────────────── */}
+      {(['paper', 'tint', 'ink', 'blue'] as const).map((surface) => (
+        <div key={`23d-${surface}`}>
+          <PageHero
+            arrangement="beside"
+            surface={surface}
+            eyebrow="Contact"
+            title="Contact Tcules about the product you're building or changing"
+            titleSize="h1"
+            body={[PARAS[0] ?? '']}
+            note={
+              <Prose html="<p>Every project starts with a call with the senior product designer who would lead your work.</p>" />
+            }
+            panel={
+              <Box tall accent>
+                panel · the caller&apos;s form
+              </Box>
+            }
+          >
+            <div>
+              <RatingBadge
+                score="4.8"
+                platform="Clutch"
+                href={EXTERNAL.clutch}
+                icon={<Icon name="star" size="sm" />}
+                stars="five"
+                frame="note"
+              />
+            </div>
+          </PageHero>
+          <Note
+            title={`23d · note (an aside on a hairline) · then children · ${surface}`}
+            note="`note` (owner, 19 Nov 2026, /contact: “'every project...' text can have a line above it”): a hairline at the lead's measure, then the caller's line a `text` (16) under it, CtaSection's note treatment in the hero. It opens the caller's block: the note, then `children` a `block` under it (here the five-star RatingBadge in its `note` frame, “Rated 4.8 on Clutch”). The slot owns only the rule; the caller's node keeps its own type. The rule is --hero-aside-rule-ink per surface, the byline's step."
             surface={surface}
           />
         </div>

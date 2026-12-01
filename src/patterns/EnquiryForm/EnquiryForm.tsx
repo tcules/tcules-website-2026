@@ -203,6 +203,17 @@ type SharedProps = {
    */
   label?: string;
   /**
+   * The form's own head, set INSIDE its bounds above the first field (owner, 19 Nov 2026, /contact,
+   * after Jatin's "9 · Contact" board: "Tell us about your project" over "Anything from an idea to a
+   * product with years behind it."), for a form that stands beside the page's copy rather than under
+   * a band heading that already asks. The title is an h2 at h4 scale (a form's card, not a band:
+   * h4–h6 are the sans, 19 Oct 2026) and it NAMES the form (`aria-labelledby`), replacing `label`;
+   * the line under it is body in the caption ink, a `tight` under the title, and the head sits a
+   * `block` over the fields, the head-to-body step. The CALLER's copy. Absent, no head, as before.
+   * The success view drops it: the thanks takes the box.
+   */
+  head?: { title: string; body?: string };
+  /**
    * What happens after a send, shown in the success view as numbered steps. The CALLER's copy,
    * never the pattern's: on a close it is the same list the band's points promise (pass
    * CtaSection's `points` straight through), so the success view keeps the band's promise and
@@ -230,6 +241,18 @@ type SharedProps = {
    * the lead role) where the form is the band's primary object — the enquiry close (home round 3).
    */
   fieldScale?: 'md' | 'lg';
+  /**
+   * The form's own bounding box (owner, 19 Nov 2026, /contact: "form needs a bounding box, just not
+   * an island"). `none` (default): the form sits on its band's ground with no edge, as everywhere
+   * else. `outline`: a hairline box on the SAME ground — no fill, no shadow, no `data-surface` of its
+   * own — at the floating family's 16 corner, a `block` inside it, 16 at a phone's sides (Jatin's "9 ·
+   * Contact" board frames the hero form this way). It is not an Island: an island is a step in
+   * ground with no edge; this is an edge with no step in ground. The success view keeps the box, so
+   * the thanks lands where the form was.
+   * With the `card` dress the foot stacks inside the box: the send, the promise under it, then the
+   * closing line under a hairline of its own (owner, 19 Nov 2026).
+   */
+  frame?: 'none' | 'outline';
 };
 
 /** One step in the success view's "what happens next". */
@@ -255,6 +278,12 @@ export type EnquiryChoiceGroup = {
   question: string;
   aside?: string;
   options: readonly EnquiryChoice[];
+  /**
+   * A line under the chips that qualifies the answer (owner, 19 Nov 2026, /contact: "A pilot always
+   * begins with the free product review. Nothing here is fixed until we talk."). The caption role in
+   * the caption ink; it describes the group.
+   */
+  hint?: string;
 };
 
 /**
@@ -305,6 +334,11 @@ export type EnquiryDress =
        * chip group is. The CALLER's copy.
        */
       role?: EnquiryChoiceGroup;
+      /**
+       * The board's order for the contact form (19 Nov 2026): the question before the address
+       * ("What are you working on?", then "Work email"). Absent, the address first.
+       */
+      order?: 'work-first';
     }
   | {
       kind: 'message';
@@ -823,7 +857,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
     onSendingChange?.(submitting);
   }, [submitting, onSendingChange]);
   const invalidCount = Object.values(messages).filter(Boolean).length;
-  const bounds = props.width === 'measure' ? styles.measure : styles.track;
+  const bounds = cx(
+    props.width === 'measure' ? styles.measure : styles.track,
+    props.frame === 'outline' && styles.outline,
+  );
 
   const idFor = (key: string) => `${instanceId}-${key}`;
 
@@ -973,6 +1010,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return spec.type === 'tel' ? phoneMessage(spec, control) : messageFor(spec, control);
   }
   const statusId = idFor('status');
+  const headId = idFor('head');
+  const headTitle = props.head?.title.trim();
+  const headBody = props.head?.body?.trim();
+  /* The form's own head (see `head`): the title an h2 at h4 scale, its line a `tight` under it, and a
+     hairline under both, the foot's rule, a `block` above and below it (owner, 19 Nov 2026: "divider
+     after the form's header to keep it clean"). */
+  const formHead = headTitle ? (
+    <Layout rowGap="tight" className={styles.head}>
+      <h2 className={styles.headTitle} id={headId}>
+        {headTitle}
+      </h2>
+      {headBody ? <p className={styles.headBody}>{headBody}</p> : null}
+    </Layout>
+  ) : null;
   const urlId = idFor('url');
 
   /* The draft (docs/TRACKER.md F.1, replacing the 31 Oct 2026 session-storage draft): what the reader
@@ -1363,11 +1414,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const validated: readonly FieldSpec[] =
     dress?.kind === 'choice'
       ? [FIELD.name('name'), FIELD.email('email'), work]
-      : dress?.kind === 'card' && dress.name
+      : dress?.kind === 'card' && (dress.name || dress.order === 'work-first')
         ? [
-            FIELD.name('name'),
+            ...(dress.name ? [FIELD.name('name')] : []),
+            ...(dress.order === 'work-first' && asksWork ? [work] : []),
             FIELD.email('email'),
-            ...(asksWork ? [work] : []),
+            ...(dress.order !== 'work-first' && asksWork ? [work] : []),
             ...(urlRequired ? [urlField] : []),
           ]
         : dress?.kind === 'message'
@@ -1576,7 +1628,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
    */
   function renderChoiceGroup(
     group: EnquiryChoiceGroup,
-    kind: 'needs' | 'stage' | 'role',
+    kind: 'needs' | 'stage' | 'role' | 'start',
     { shown = true, describedBy }: { shown?: boolean; describedBy?: string } = {},
   ) {
     const type = kind === 'needs' ? 'checkbox' : 'radio';
@@ -1592,7 +1644,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
             disabled={submitting}
             onChange={(event) => {
               const { checked, value } = event.currentTarget;
-              if (kind === 'role') return;
+              if (kind === 'role' || kind === 'start') return;
               if (kind === 'stage') {
                 if (checked) setStageValue(value);
                 return;
@@ -1608,8 +1660,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
         ))}
       </Cluster>
     );
+    const hintId = group.hint ? idFor(`${kind}-hint`) : undefined;
+    const described = [describedBy, hintId].filter(Boolean).join(' ') || undefined;
+    const hint = group.hint ? (
+      <p id={hintId} className={styles.dressLine}>
+        {group.hint}
+      </p>
+    ) : null;
     return (
-      <fieldset className={styles.group} aria-describedby={describedBy}>
+      <fieldset className={styles.group} aria-describedby={described}>
         <legend className={styles.hidden}>
           {group.question}
           {group.aside ? ` (${group.aside})` : null}
@@ -1627,6 +1686,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
               ) : null}
             </Cluster>
             {chips}
+            {hint}
+          </Layout>
+        ) : hint ? (
+          <Layout rowGap="text">
+            {chips}
+            {hint}
           </Layout>
         ) : (
           chips
@@ -2054,7 +2119,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
       action: props.action,
       method: 'post',
       noValidate: true,
-      'aria-label': props.label ?? 'Send an enquiry',
+      ...(formHead
+        ? { 'aria-labelledby': headId }
+        : { 'aria-label': props.label ?? 'Send an enquiry' }),
       'aria-busy': submitting || undefined,
       onSubmit: handleSubmit,
       onFocus: (event: FocusEvent<HTMLFormElement>) => {
@@ -2144,6 +2211,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
       return (
         <form {...formAttrs}>
           <Layout rowGap="block">
+            {formHead}
             <Layout
               columns={{ lg: [1, 1] }}
               reverse={{ lg: true }}
@@ -2238,9 +2306,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
         </div>
       );
       const after = dress.writeTo || dress.note;
+      const cardWork = asksWork
+        ? renderField(work, { visibleLabel: true, placeholder: null, look: 'fill' })
+        : null;
       return (
         <form {...formAttrs}>
           <Layout rowGap="block">
+            {formHead}
             <Layout rowGap="text">
               {dress.role ? (
                 <FieldGroup id={idFor('role')} label={dress.role.question} visibleLabel>
@@ -2265,18 +2337,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
               {dress.name
                 ? renderField(name, { visibleLabel: true, placeholder: null, look: 'fill' })
                 : null}
+              {dress.order === 'work-first' ? cardWork : null}
               {renderField(dress.emailLabel ? { ...email, label: dress.emailLabel } : email, {
                 visibleLabel: true,
                 placeholder: null,
                 look: 'fill',
               })}
-              {asksWork
-                ? renderField(work, {
-                    visibleLabel: true,
-                    placeholder: null,
-                    look: 'fill',
-                  })
-                : null}
+              {dress.order === 'work-first' ? null : cardWork}
               {urlRequired
                 ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
                 : (props.variant === undefined || props.variant === 'enquiry') &&
@@ -2296,6 +2363,25 @@ export function EnquiryForm(props: EnquiryFormProps) {
               </div>
             ) : (
               <div className={styles.dressFoot}>
+              {props.frame === 'outline' ? (
+                /* In the outline box (owner, 19 Nov 2026, /contact: "just keep it under the button
+                   and then add another divider with the nda line"): the send, the promise under
+                   it, then the closing line under a hairline of its own, each a `text` apart. */
+                <Layout rowGap="text">
+                  {scheduleLink ? (
+                    <Cluster colGap="block" rowGap="text" align="center">
+                      {submitButton}
+                      {scheduleLink}
+                    </Cluster>
+                  ) : (
+                    <div>{submitButton}</div>
+                  )}
+                  {reply}
+                  {after ? (
+                    <p className={cx(styles.dressLine, styles.dressLineRuled)}>{restLine}</p>
+                  ) : null}
+                </Layout>
+              ) : (
                 <Layout rowGap="text">
                   <Cluster colGap="block" rowGap="text" align="center">
                     {submitButton}
@@ -2304,6 +2390,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   </Cluster>
                   {after ? <p className={styles.dressLine}>{restLine}</p> : null}
                 </Layout>
+                )}
               </div>
             )}
           </Layout>
@@ -2317,6 +2404,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return (
       <form {...formAttrs}>
         <Layout rowGap="block">
+          {formHead}
           <Cluster nowrap colGap="text" align="start">
             {/* Decorative: the name beside it says who this is. */}
             <img
@@ -2406,13 +2494,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
       action={props.action}
       method="post"
       noValidate
+      aria-labelledby={formHead ? headId : undefined}
       aria-label={
-        props.label ??
-        (variant === 'audit'
-          ? 'Request a free audit'
-          : variant === 'contact'
-            ? 'Contact Tcules'
-            : 'Send an enquiry')
+        formHead
+          ? undefined
+          : (props.label ??
+            (variant === 'audit'
+              ? 'Request a free audit'
+              : variant === 'contact'
+                ? 'Contact Tcules'
+                : 'Send an enquiry'))
       }
       aria-busy={submitting || undefined}
       onSubmit={handleSubmit}
@@ -2428,6 +2519,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
           sit a `block` below that group, so the submit reads as the end of the form and not as one
           more field. A message, when there is one, opens its own `tight` under its field. */}
       <Layout rowGap="block">
+        {formHead}
         <Layout rowGap="text">{rows.map(renderRow)}</Layout>
         {actions}
       </Layout>
