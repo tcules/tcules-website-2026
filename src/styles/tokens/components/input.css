@@ -50,7 +50,10 @@
   --inp-transition-duration: var(--duration-fast);
   --inp-transition-easing: var(--easing-standard);
   --inp-ring-width: var(--focus-ring-width);
-  --inp-ring-offset: var(--focus-ring-offset);
+  /* No gap between a field and its ring (owner, 2 Dec 2026: "change the focus ring offset to 0 so it
+     just renders as a border"): the ring sits on the field's own edge. Fields only; buttons, links
+     and chips keep the shared offset. */
+  --inp-ring-offset: var(--space-0);
   /* appearance="line": no fill on any surface.
 
      The line control is UNLABELLED to the eye (r7-form, owner 7 Oct 2026): the placeholder is the

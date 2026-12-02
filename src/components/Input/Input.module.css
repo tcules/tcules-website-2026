@@ -364,6 +364,18 @@
 }
 
 /* The option the arrows or the pointer are on: a soft ground, as shadcn's accent. */
+/* The rule after a group at the head of the list (`endsGroup`): a hairline in the list's own rule,
+   in a `tight` band of air, so the group reads as set apart from the A to Z run. */
+.selectRule {
+  padding-block: var(--gap-inline);
+}
+
+.selectRule::after {
+  content: '';
+  display: block;
+  border-block-start: var(--inp-rule-width) solid var(--inp-list-rule);
+}
+
 .selectOptionActive {
   background: var(--inp-list-active-bg);
 }
@@ -465,7 +477,9 @@
   border-color: var(--inp-standard-rule-hover);
 }
 
-.control.affixed:has(.affixInput:focus-visible) {
+.control.affixed:has(.affixInput:focus-visible),
+.control.led:has(.segment:focus-visible),
+.control.led:has(.segment[aria-expanded='true']) {
   box-shadow:
     0 0 0 var(--inp-ring-offset) var(--inp-standard-ring-gap-color),
     0 0 0 calc(var(--inp-ring-offset) + var(--inp-ring-width)) var(--inp-standard-ring-color);
@@ -570,4 +584,41 @@
   .selectSearch {
     min-block-size: var(--inp-height-touch);
   }
+}
+
+/* ── lead (owner, 2 Dec 2026: the phone's country code) ────────────────────────────
+   A select as the start segment of a field's box, as the link field's `https://` is: the affix's
+   ground and ink, the box's start corners, the box's full height, and no rule or ring of its own:
+   the box around both draws the edge, and its ring shows while either part has keyboard focus. The
+   box is the list's anchor, so the country list opens under the whole field, not under the narrow
+   segment. */
+.led {
+  position: relative;
+}
+
+.lead {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+}
+
+.led .lead .selectRoot {
+  position: static;
+  display: flex;
+}
+
+.segment {
+  block-size: 100%;
+  padding-inline: var(--inp-padding-x);
+  border: 0;
+  border-start-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
+  border-end-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
+  background: var(--inp-affix-bg);
+  color: var(--inp-affix-fg);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+}
+
+.segment:focus {
+  outline: none;
 }

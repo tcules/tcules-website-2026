@@ -22,6 +22,11 @@ export type InputOption = {
   short?: string;
   /** What a searchable list matches besides the label (a dial code with and without its plus). */
   keywords?: readonly string[];
+  /**
+   * The last of a group set at the head of the list (the phone's most-used countries, owner 2 Dec
+   * 2026): a rule follows it while the whole list shows. Filtered, the list is one ranked run.
+   */
+  endsGroup?: boolean;
 };
 
 export type SelectControlProps = {
@@ -290,7 +295,7 @@ export function SelectControl({
     }
   }
 
-  const optionRows = shown.map((option, index) => (
+  const optionRows = shown.flatMap((option, index) => [
     <div
       key={option.value}
       id={optionId(index)}
@@ -308,8 +313,11 @@ export function SelectControl({
           {check}
         </span>
       ) : null}
-    </div>
-  ));
+    </div>,
+    ...(option.endsGroup && shown === options
+      ? [<div key={`${option.value}-rule`} role="presentation" className={styles.selectRule} />]
+      : []),
+  ]);
   const activeId = open && active >= 0 && active < shown.length ? optionId(active) : undefined;
 
   return (
@@ -328,13 +336,20 @@ export function SelectControl({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         disabled={disabled}
-        className={cx(className, styles.selectTrigger, label === undefined && styles.selectEmpty)}
+        className={cx(
+          className,
+          styles.selectTrigger,
+          label === undefined && styles.selectEmpty,
+        )}
         onClick={() => (open ? hide() : show(chosenInAll >= 0 ? chosenInAll : 0))}
         onKeyDown={onKeyDown}
       >
         <span className={styles.selectValue}>{label ?? placeholder ?? ''}</span>
         {indicator ? (
-          <span className={cx(styles.selectIndicator, open && styles.selectIndicatorOpen)} aria-hidden="true">
+          <span
+            className={cx(styles.selectIndicator, open && styles.selectIndicatorOpen)}
+            aria-hidden="true"
+          >
             {indicator}
           </span>
         ) : null}
@@ -344,7 +359,11 @@ export function SelectControl({
         <div
           ref={listRef}
           hidden={!open}
-          className={cx(styles.selectList, styles.selectListSearch, above && styles.selectListAbove)}
+          className={cx(
+            styles.selectList,
+            styles.selectListSearch,
+            above && styles.selectListAbove,
+          )}
         >
           <input
             ref={searchRef}

@@ -1562,53 +1562,56 @@ export function EnquiryForm(props: EnquiryFormProps) {
           /* The country code beside the number (F.3): a searchable list of codes, opening on the
              visitor's region, then digits only. The two are one value, so they sit a `tight` apart, side by
              side at every width. */
-          <Layout columns={{ base: ['auto', 1] }} colGap="tight">
-            <Input
-              as="select"
-              name="phone_country"
-              aria-label="Country code"
-              options={phoneKit?.countries ?? []}
-              value={phoneRegion}
-              onValueChange={(region) => {
-                setPhoneRegion(region);
-                const control = document.getElementById(id);
-                if (control instanceof HTMLInputElement) clearIfFixed(control);
-              }}
-              placeholder="Code"
-              search={{
-                label: 'Find your country',
-                placeholder: 'Country or code',
-                empty: 'No country matches',
-              }}
-              appearance={shared.appearance}
-              scale={shared.scale === 'lg' ? 'lg' : 'md'}
-              disabled={submitting}
-              indicator={<Icon name="alt-arrow-down" />}
-              check={<Icon name="chrome-check" />}
-            />
-            <Input
-              {...shared}
-              type="tel"
-              onFocus={wantPhoneKit}
-              onPaste={(event) => {
-                /* A pasted international number sets the country and keeps the rest. */
-                const pasted = event.clipboardData.getData('text');
-                const split = phoneKit?.split(pasted);
-                if (!split) return;
-                event.preventDefault();
-                setPhoneRegion(split.region);
-                event.currentTarget.value = split.national;
-                clearIfFixed(event.currentTarget);
-                if (event.currentTarget.form) saveDraft(event.currentTarget.form);
-              }}
-              onInput={(event) => {
-                const control = event.currentTarget;
-                const digits = control.value.replace(/\D/g, '');
-                if (digits !== control.value) control.value = digits;
-                clearIfFixed(control);
-              }}
-            />
-          </Layout>
+          /* The country code inside the number's box, as its start segment (owner, 2 Dec 2026:
+             "better design for the phone input"), as the link field's `https://` is: one value,
+             one box. The code opens on the visitor's region, then digits only. */
+          <Input
+            {...shared}
+            type="tel"
+            lead={
+              <Input
+                as="select"
+                appearance="segment"
+                name="phone_country"
+                aria-label="Country code"
+                options={phoneKit?.countries ?? []}
+                value={phoneRegion}
+                onValueChange={(region) => {
+                  setPhoneRegion(region);
+                  const control = document.getElementById(id);
+                  if (control instanceof HTMLInputElement) clearIfFixed(control);
+                }}
+                placeholder="Code"
+                search={{
+                  label: 'Find your country',
+                  placeholder: 'Country or code',
+                  empty: 'No country matches',
+                }}
+                scale={shared.scale === 'lg' ? 'lg' : 'md'}
+                disabled={submitting}
+                indicator={<Icon name="alt-arrow-down" />}
+                check={<Icon name="chrome-check" />}
+              />
+            }
+            onFocus={wantPhoneKit}
+            onPaste={(event) => {
+              /* A pasted international number sets the country and keeps the rest. */
+              const pasted = event.clipboardData.getData('text');
+              const split = phoneKit?.split(pasted);
+              if (!split) return;
+              event.preventDefault();
+              setPhoneRegion(split.region);
+              event.currentTarget.value = split.national;
+              clearIfFixed(event.currentTarget);
+              if (event.currentTarget.form) saveDraft(event.currentTarget.form);
+            }}
+            onInput={(event) => {
+              const control = event.currentTarget;
+              const digits = control.value.replace(/\D/g, '');
+              if (digits !== control.value) control.value = digits;
+              clearIfFixed(control);
+            }}
+          />
         ) : spec.type === 'url' ? (
           <Input
             {...shared}

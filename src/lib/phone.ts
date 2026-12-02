@@ -15,7 +15,17 @@ export type CountryOption = {
   short: string;
   /** What typing in the list matches besides the label: the code with and without its plus. */
   keywords: string[];
+  /** The last of the most-used codes at the head of the list: a rule follows it. */
+  endsGroup?: boolean;
 };
+
+/**
+ * The codes set at the head of the list (owner, 2 Dec 2026: "place the most popular countries at the
+ * top"). ASSUMED, not measured: the studio's client markets (the US, the UK, Europe, India) and the
+ * English-speaking markets beside them. Replace with the submissions' own top countries once there
+ * is enough data to count.
+ */
+const POPULAR = ['US', 'GB', 'IN', 'CA', 'AU', 'DE', 'NL', 'IE', 'AE', 'SG'];
 
 export type PhoneCheck = { valid: true; international: string } | { valid: false };
 
@@ -32,24 +42,40 @@ let kit: Promise<PhoneKit> | undefined;
 export function loadPhoneKit(): Promise<PhoneKit> {
   kit ??= import('libphonenumber-js/min').then((lib) => {
     const names = new Intl.DisplayNames(['en-GB'], { type: 'region' });
-    const countries = lib
+    const countries: CountryOption[] = lib
       .getCountries()
       .map((region) => {
         const code = `+${lib.getCountryCallingCode(region)}`;
         const name = names.of(region) ?? region;
-        return { value: region, label: `${name} ${code}`, short: code, keywords: [code, code.slice(1), region] };
+        return {
+          value: region,
+          label: `${name} ${code}`,
+          short: code,
+          keywords: [code, code.slice(1), region],
+        };
       })
       .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'));
+    /* The most-used codes first, a rule after them, then every country A to Z without them. */
+    const first = POPULAR.map((region) =>
+      countries.find((country) => country.value === region),
+    ).filter((country): country is CountryOption => country !== undefined);
+    const rest = countries.filter((country) => !POPULAR.includes(country.value));
+    const last = first.at(-1);
+    if (last) last.endsGroup = true;
     return {
-      countries,
+      countries: [...first, ...rest],
       check(national, region) {
         const number = lib.parsePhoneNumberFromString(national, region as never);
-        return number?.isValid() ? { valid: true, international: number.formatInternational() } : { valid: false };
+        return number?.isValid()
+          ? { valid: true, international: number.formatInternational() }
+          : { valid: false };
       },
       split(pasted) {
         if (!pasted.trim().startsWith('+')) return undefined;
         const number = lib.parsePhoneNumberFromString(pasted);
-        return number?.country ? { region: number.country, national: String(number.nationalNumber) } : undefined;
+        return number?.country
+          ? { region: number.country, national: String(number.nationalNumber) }
+          : undefined;
       },
     };
   });
