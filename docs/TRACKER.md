@@ -134,8 +134,7 @@ PR per step, in this order.
       chosen (chips, a dropdown or something else) is decided in this design. Jatin decides the fields.
 - [x] **F.8** Contact page: port the overhaul's design. Its hero form is the page form the bottom sheet
       links to. Job applicants are led to Careers: a clear route on the page before the form, and
-      Contact's form is sales only, so applications stop arriving as "New client inquiry". Built on
-      `design/contact-page`: the engagement question (decisions/2026-12-02-contact-is-a-sales-form,
+      Contact's form is sales only, so applications stop arriving as "New client inquiry". Built (#357): the engagement question (decisions/2026-12-02-contact-is-a-sales-form,
       still proposed), the hero's texture behind the form, the phone on every form, and the phone
       field redesign. The bands the CMS cannot hold yet, the form head and the engagement copy are
       stand-ins (`content/sources/strapi/contact-stand-in.ts`) until /ship-section; the CMS takes
