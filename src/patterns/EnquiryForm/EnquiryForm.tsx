@@ -1682,7 +1682,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
             type={type}
             name={kind}
             value={option.value}
-            tick={<Icon name="chrome-check" />}
             disabled={submitting}
             {...(kind === 'intent' ? { checked: intentValue === option.value } : {})}
             onChange={(event) => {
@@ -1865,7 +1864,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
                       type="checkbox"
                       name="heard_about"
                       value={option.value}
-                      tick={<Icon name="chrome-check" />}
                       onChange={(event) => {
                         const enquiry = sentEnquiry.current;
                         if (!enquiry) return;

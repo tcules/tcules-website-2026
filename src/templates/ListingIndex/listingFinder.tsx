@@ -92,7 +92,6 @@ export function listingFinder({
                     name={group.name}
                     value={option.value}
                     defaultChecked={option.picked}
-                    tick={<Icon name="chrome-check" />}
                   >
                     {option.label}
                   </Chip>

@@ -69,7 +69,6 @@ function Controls() {
                   type="checkbox"
                   name={`rail-${group.label.toLowerCase()}`}
                   value={option}
-                  tick={<Icon name="chrome-check" />}
                   defaultChecked={(group.picked as readonly string[]).includes(option)}
                 >
                   {option}
