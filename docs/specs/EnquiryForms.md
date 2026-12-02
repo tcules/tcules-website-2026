@@ -137,7 +137,7 @@ acknowledgement to the sender.
 The API sends to HubSpot when `form_type` is `sales`, and only then. Careers applications go to HubSpot
 today (they post to the enquiry endpoint); this moves them to Strapi and email alone. HubSpot gains
 properties for `intent`, `intent_initial` and `cta_id` (Devagya creates them; I list the exact names in
-the PR). The team email goes to the same recipients for every type: hello@, Jatin, Rakesh and Dhrumil, as today (Devagya, 25 Nov, for now). Devagya raises the recipients per type at the staging review (§ 12, step 5).
+the PR). Each type's team email has its own recipients (Devagya, 2 Dec 2026, for now; decisions/2026-12-02-form-email-recipients-by-type): sales to hello@, Jatin, Rakesh, Anshu, Yash and Dhrumil; careers to hello@, Jatin and Shoghi; privacy to hello@ and Jatin.
 
 ## 6 · Analytics events
 
@@ -198,7 +198,7 @@ deploys.
 
 Devagya brings these up when reviewing the forms with Jatin:
 
-1. **Who receives the careers and privacy emails.** They go to hello@, Jatin, Rakesh and Dhrumil, like sales, for now. Claude's suggestion: privacy to hello@ alone, careers to hello@ and Jatin.
+1. **Who receives the careers and privacy emails.** Settled 2 Dec 2026: decisions/2026-12-02-form-email-recipients-by-type.
 2. **The wording of the seven sales intents** in § 4, which can be edited in Strapi.
 3. **The wording Claude wrote:** the privacy close's heading, line and thank-you, and the careers and privacy emails' subjects and acknowledgements (CMS `client-contact-emails.ts`).
 4. **Careers keeps its role chips** rather than the dropdown.

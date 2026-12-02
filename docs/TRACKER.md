@@ -138,8 +138,10 @@ PR per step, in this order.
       subject, labels and fields for sales, careers and privacy (today a careers application arrives as
       "New client inquiry", with client labels, the role as a slug, the portfolio twice and three "Not
       provided" rows: Jatin's sample in #tcules-website, 26 Nov). Designed HTML acknowledgements for clients
-      and candidates. A proposed list of which email goes to whom, Jatin on every one, for Devagya to send
-      to Jatin.
+      and candidates. Designed and tested in Gmail on 2 Dec (canvas PttbKqYgYZubiWnGG2ta6v, Round 4); the
+      rulings and Rakesh's review are in docs/research/forms-review-2026-12-01.md and the 2026-12-02
+      decisions. Next: build in the CMS (worktree tcules-cms-form-emails), then the website's intent,
+      phone and careers-page fields.
 
 ### P1 · Build, then waiting on Jatin
 
