@@ -1,7 +1,7 @@
 ---
 title: Forms remember a send per type, keep typing in memory only, and reach storage through one consent gate
 date: 2026-11-27
-status: active
+status: superseded
 area: [forms]
 source: "Devagya, 26 Nov 2026, answers after the forms review with Jatin (Granola: \"Website forms system, CTA strategy, and Figma seat renewal\"; docs/TRACKER.md F.1); the business-day clock picked 27 Nov 2026"
 supersedes: []
