@@ -1499,23 +1499,28 @@ export function EnquiryForm(props: EnquiryFormProps) {
    */
   function showPhone(control: HTMLInputElement, region = phoneRegion, caretAt?: number) {
     /* An international number, typed, pasted or filled in by the browser ("+44 7826 136879", or
-       "0044 …" with the international prefix): once it is whole, its country sets the code and the
-       field keeps the national number. Until then it stays as typed, with its plus. */
+       "0044 …" with the international prefix): the moment the digits after it make a whole calling
+       code, the code moves into the code segment and the box keeps the rest (owner, 2 Dec 2026). A
+       code several countries share keeps the chosen one if it is among them, else takes the main
+       one; the number corrects it once it is whole (below). Until the code is whole, "+4" stays. */
     const raw = control.value.trim();
     const all = raw.replace(/\D/g, '');
     const plus = raw.startsWith('+');
     if (phoneKit && (plus || all.startsWith('00'))) {
-      const international = `+${plus ? all : all.slice(2)}`;
-      const split = phoneKit.split(international);
-      if (split && phoneKit.check(split.national, split.region).valid) {
-        setPhoneRegion(split.region);
-        control.value = split.national;
-        showPhone(control, split.region, split.national.length);
-        if (control.form) saveDraft(control.form, split.region);
-        return;
+      const rest = plus ? all : all.slice(2);
+      const match = phoneKit.matchCode(rest);
+      if (match) {
+        const next = region && match.regions.includes(region) ? region : match.regions[0];
+        if (next) {
+          setPhoneRegion(next);
+          control.value = rest.slice(match.code.length);
+          showPhone(control, next, control.value.length);
+          if (control.form) saveDraft(control.form, next);
+          return;
+        }
       }
       if (plus) {
-        const kept = `+${all.slice(0, 15)}`;
+        const kept = `+${rest}`;
         if (kept !== control.value) control.value = kept;
         return;
       }
@@ -1526,6 +1531,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
     const max = (phoneKit && region ? phoneKit.maxDigits(region, typed) : undefined) ?? 15;
     const digits = typed.slice(0, max);
     const shown = phoneKit && region ? phoneKit.format(digits, region) : digits;
+    /* A whole number shows which of the countries sharing its code it belongs to: +1 613 … is
+       Canada. The code segment follows. */
+    const actual = phoneKit && region ? phoneKit.countryOf(region, digits) : undefined;
+    if (actual && actual !== region) {
+      setPhoneRegion(actual);
+      if (control.form) saveDraft(control.form, actual);
+    }
     if (shown === control.value && caretAt === undefined) return;
     control.value = shown;
     if (document.activeElement !== control) return;

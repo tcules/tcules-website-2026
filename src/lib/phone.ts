@@ -42,6 +42,17 @@ export type PhoneKit = {
    */
   maxDigits: (region: string, digits?: string) => number | undefined;
   /**
+   * The calling code the digits after a "+" begin with, once it is whole, and the countries that
+   * share it, the main one first ("44" → GB, GG, IM, JE). Codes are prefix-free, so the first match
+   * is the only one.
+   */
+  matchCode: (digits: string) => { code: string; regions: readonly string[] } | undefined;
+  /**
+   * Which of the countries sharing a code a whole national number belongs to (+1 613 … is Canada,
+   * not the US), or undefined while it is not yet a valid number.
+   */
+  countryOf: (region: string, national: string) => string | undefined;
+  /**
    * Digits as the country writes them, as they are typed (owner, 2 Dec 2026: "region based number
    * formatting"): "(415) 555-0123", "07911 123456", "98123 45678". Display only; what is sent is
    * the digits.
@@ -100,6 +111,25 @@ export function loadPhoneKit(): Promise<PhoneKit> {
         if (!prefixed.startsWith(prefix)) return plain;
         const shown = prefixed.slice(prefix.length).trimStart();
         return shown.replace(/\D/g, '') === digits ? shown : plain;
+      },
+      matchCode(digits) {
+        /* countryCallingCodes() is in the library but not in its types. */
+        const codes = (
+          metadata as unknown as { countryCallingCodes(): Record<string, readonly string[]> }
+        ).countryCallingCodes();
+        for (let length = 1; length <= 3 && length <= digits.length; length += 1) {
+          const code = digits.slice(0, length);
+          const regions = codes[code];
+          if (regions?.length) return { code, regions };
+        }
+        return undefined;
+      },
+      countryOf(region, national) {
+        if (!national || !lib.isSupportedCountry(region)) return undefined;
+        const number = lib.parsePhoneNumberFromString(
+          `+${lib.getCountryCallingCode(region)}${national}`,
+        );
+        return number?.isValid() ? number.country : undefined;
       },
       maxDigits(region, digits = '') {
         if (!lib.isSupportedCountry(region)) return undefined;
