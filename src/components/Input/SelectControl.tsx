@@ -36,6 +36,12 @@ export type SelectControlProps = {
   options: readonly InputOption[];
   value: string | undefined;
   onValueChange: (value: string) => void;
+  /**
+   * Called on every pick, the current option's included, after the list has closed and handed
+   * focus back: for a caller that moves focus on whatever was picked (the phone's code hands it to
+   * the number; owner, 2 Dec 2026, Enter on the already-chosen code left focus on the code).
+   */
+  onChoose?: (value: string) => void;
   /** The trigger's words while nothing is chosen. */
   placeholder?: string;
   disabled?: boolean;
@@ -114,6 +120,7 @@ export function SelectControl({
   check,
   search,
   openOnFocus = false,
+  onChoose,
   className,
   'aria-describedby': describedBy,
   'aria-label': ariaLabel,
@@ -168,7 +175,9 @@ export function SelectControl({
   function choose(index: number) {
     const option = shown[index];
     hide();
-    if (option && option.value !== value) onValueChange(option.value);
+    if (!option) return;
+    if (option.value !== value) onValueChange(option.value);
+    onChoose?.(option.value);
   }
 
   /* Open upward when the list would run past the bottom of the screen and there is more room above. */
