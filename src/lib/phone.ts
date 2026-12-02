@@ -77,11 +77,29 @@ export function loadPhoneKit(): Promise<PhoneKit> {
     const last = first.at(-1);
     if (last) last.endsGroup = true;
     const metadata = new lib.Metadata();
+    /** The country's trunk prefix ("0" in the UK), if it has one. */
+    const nationalPrefix = (region: string): string => {
+      metadata.selectNumberingPlan(region as never);
+      /* nationalPrefix() is in the library but not in its types. */
+      const plan = metadata.numberingPlan as
+        (typeof metadata.numberingPlan & { nationalPrefix(): string | undefined }) | undefined;
+      return plan?.nationalPrefix() ?? '';
+    };
     return {
       countries: [...first, ...rest],
       format(digits, region) {
         if (!digits || !lib.isSupportedCountry(region)) return digits;
-        return new lib.AsYouType(region).input(digits);
+        const plain = new lib.AsYouType(region).input(digits);
+        if (/\D/.test(plain)) return plain;
+        /* Some countries' formats assume the trunk prefix (owner, 2 Dec 2026: a UK mobile typed
+           without its 0, "7826136879", stayed bare). Format with the prefix, then take it off
+           again: "7826 136879". Only where that keeps exactly the digits typed. */
+        const prefix = nationalPrefix(region);
+        if (!prefix || digits.startsWith(prefix)) return plain;
+        const prefixed = new lib.AsYouType(region).input(prefix + digits);
+        if (!prefixed.startsWith(prefix)) return plain;
+        const shown = prefixed.slice(prefix.length).trimStart();
+        return shown.replace(/\D/g, '') === digits ? shown : plain;
       },
       maxDigits(region, digits = '') {
         if (!lib.isSupportedCountry(region)) return undefined;
