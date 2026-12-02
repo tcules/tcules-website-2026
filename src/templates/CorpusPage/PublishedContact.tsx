@@ -85,7 +85,6 @@ function HeroForm({ section, ask }: { section: Cta; ask?: ContactAsk }) {
                 })),
               }
             : undefined,
-          phone: true,
           reply: form.reply ?? form.caption,
           note: footnote,
         }}

@@ -354,12 +354,6 @@ export type EnquiryDress =
        */
       intent?: EnquiryChoiceGroup & { initial: string };
       /**
-       * An optional phone field after the address (owner, 2 Dec 2026;
-       * decisions/2026-12-02-sales-and-careers-form-fields): the country code beside the number.
-       * Checked on send only when filled.
-       */
-      phone?: boolean;
-      /**
        * The board's order for the contact form (19 Nov 2026): the question before the address
        * ("What are you working on?", then "Work email"). Absent, the address first.
        */
@@ -986,11 +980,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The phone field's country codes and check (F.3), fetched only for a form that asks for a phone,
      once it comes near the screen or the field is touched; never with the page. The country opens
      on the visitor's region. */
-  const asksPhone =
-    variant === 'contact' ||
-    ((props.variant === undefined || props.variant === 'enquiry') &&
-      props.dress?.kind === 'card' &&
-      props.dress.phone === true);
+  /* Every form but the privacy request asks for a phone (owner, 2 Dec 2026;
+     decisions/2026-12-02-sales-and-careers-form-fields): optional on a sales form, required on an
+     application. The contact set has its own, required, in its rows. */
+  const asksPhone = (props.formType ?? 'sales') !== 'privacy';
   const [phoneKit, setPhoneKit] = useState<PhoneKit | undefined>(undefined);
   const [phoneRegion, setPhoneRegion] = useState<string | undefined>(undefined);
   function wantPhoneKit() {
@@ -1426,7 +1419,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const urlRequired =
     (props.variant === undefined || props.variant === 'enquiry') && props.urlRequired === true;
   const urlField = FIELD.url(urlLabel);
+  /* The phone on every set but the contact set (whose rows carry their own) and the privacy
+     request: optional on a sales form, required on an application
+     (decisions/2026-12-02-sales-and-careers-form-fields). */
+  const phone: FieldSpec | undefined =
+    variant === 'contact' || !asksPhone
+      ? undefined
+      : { ...FIELD.phone, optional: (props.formType ?? 'sales') !== 'careers' };
   type Row = readonly FieldSpec[] | 'url';
+  const phoneRow: Row[] = phone ? [[phone]] : [];
   const rows: Row[] =
     variant === 'contact'
       ? [
@@ -1435,13 +1436,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
           [FIELD.message],
         ]
       : variant === 'compact'
-        ? [[FIELD.name('name'), FIELD.email('email')], [work]]
+        ? [[FIELD.name('name'), FIELD.email('email')], ...phoneRow, [work]]
         : asksWork
-          ? [[FIELD.email('email')], [work], 'url']
-          : [[FIELD.email('email')], 'url'];
-
-  /* The card's optional phone (`dress.phone`): the shared field, not required. */
-  const optionalPhone: FieldSpec = { ...FIELD.phone, optional: true };
+          ? [[FIELD.email('email')], ...phoneRow, [work], 'url']
+          : [[FIELD.email('email')], ...phoneRow, 'url'];
 
   /* The dress, when the enquiry set wears one (see EnquiryDress). */
   const dress =
@@ -1453,18 +1451,18 @@ export function EnquiryForm(props: EnquiryFormProps) {
      message comes before its details. */
   const validated: readonly FieldSpec[] =
     dress?.kind === 'choice'
-      ? [FIELD.name('name'), FIELD.email('email'), work]
+      ? [FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : []), work]
       : dress?.kind === 'card' && (dress.name || dress.order === 'work-first')
         ? [
             ...(dress.name ? [FIELD.name('name')] : []),
             ...(dress.order === 'work-first' && asksWork ? [work] : []),
             FIELD.email('email'),
-            ...(dress.phone ? [optionalPhone] : []),
+            ...(phone ? [phone] : []),
             ...(dress.order !== 'work-first' && asksWork ? [work] : []),
             ...(urlRequired ? [urlField] : []),
           ]
         : dress?.kind === 'message'
-          ? [work, FIELD.name('name'), FIELD.email('email')]
+          ? [work, FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : [])]
           : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
 
   /** The link field's control, wherever it is drawn: `https://` shown before the value, a pasted or
@@ -2284,6 +2282,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
                     look: 'fill',
                   })}
                 </Layout>
+                {phone
+                  ? renderField(phone, { visibleLabel: true, placeholder: null, look: 'fill' })
+                  : null}
                 {renderField(work, {
                   visibleLabel: true,
                   placeholder: pickedPrompt ?? dress.prompt ?? work.label,
@@ -2390,8 +2391,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 placeholder: null,
                 look: 'fill',
               })}
-              {dress.phone
-                ? renderField(optionalPhone, {
+              {phone
+                ? renderField(phone, {
                     visibleLabel: true,
                     placeholder: null,
                     look: 'fill',
@@ -2492,7 +2493,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 composer is the full column (768–1023) or the wide panel (1440); one per row in
                 the island’s narrower form track between, where three would leave each ~85. The
                 email cell is the widest (4 : 5 : 4): its cue is the longest. */}
-            <Layout columns={{ base: 1, md: [4, 5, 4], lg: 1, xl: [4, 5, 4] }}>
+            <Layout
+              columns={
+                phone
+                  ? { base: 1, md: 2, lg: 1, xl: 2 }
+                  : { base: 1, md: [4, 5, 4], lg: 1, xl: [4, 5, 4] }
+              }
+            >
               <div className={styles.composerCell}>
                 <Layout rowGap="inline">
                   <span className={styles.composerKey} aria-hidden="true">
@@ -2509,6 +2516,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   {renderField(email, { placeholder: 'you@company.com', look: 'bare' })}
                 </Layout>
               </div>
+              {phone ? (
+                <div className={styles.composerCell}>
+                  <Layout rowGap="inline">
+                    <span className={styles.composerKey} aria-hidden="true">
+                      {phone.optional ? 'Phone · optional' : 'Phone'}
+                    </span>
+                    {renderField(phone, { placeholder: 'Phone', look: 'bare' })}
+                  </Layout>
+                </div>
+              ) : null}
               <div className={styles.composerCell}>
                 <Layout rowGap="inline">
                   <span className={styles.composerKey} aria-hidden="true">

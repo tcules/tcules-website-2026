@@ -765,8 +765,7 @@ export default function EnquiryFormSpecimenPage() {
               <p className={s.specNote}>
                 The contact hero&rsquo;s form: its head, then which engagement to explore (
                 <code>intent</code>, four chips opening on &ldquo;Not sure yet&rdquo;; the send
-                takes the picked one&rsquo;s words), the name, the address, the optional phone (
-                <code>phone</code>), the question and the optional link, then the send with the
+                takes the picked one&rsquo;s words), the name, the address, the optional phone (every sales form asks for one), the question and the optional link, then the send with the
                 reply promise beside it and the NDA note on its own hairline.
               </p>
             </Layout>
@@ -803,7 +802,6 @@ export default function EnquiryFormSpecimenPage() {
                     { value: 'unsure', label: 'Not sure yet', submit: 'Send' },
                   ],
                 },
-                phone: true,
                 reply: 'We reply within one business day to set a time.',
                 note: 'Need an NDA first? Say so and we’ll set one up.',
               }}
