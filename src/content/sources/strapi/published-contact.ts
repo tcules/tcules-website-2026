@@ -15,6 +15,7 @@ import {
   CONTACT_BANDS_BEFORE_STAND_IN,
   CONTACT_FORM_HEAD_STAND_IN,
   CONTACT_HOURS_NOTE_STAND_IN,
+  CONTACT_ASK_STAND_IN,
   CONTACT_PROOF_STAND_IN,
 } from './contact-stand-in';
 import { CONTACT_QUERY } from './published-contact-query';
@@ -83,7 +84,15 @@ function mapSection(
         return [];
       }
       const body = text(channel.body);
-      return [{ kind: channel.kind, title, href: link.href, action: link.label, ...(body ? { body } : {}) }];
+      return [
+        {
+          kind: channel.kind,
+          title,
+          href: link.href,
+          action: link.label,
+          ...(body ? { body } : {}),
+        },
+      ];
     });
     return { ...head, type: 'channels', channels };
   }
@@ -122,7 +131,7 @@ export function mapContact(page: ContactRecord | null): ContactPageModel | null 
     ),
     ...CONTACT_BANDS_AFTER_STAND_IN,
   ];
-  return { hero, proof: CONTACT_PROOF_STAND_IN, sections };
+  return { hero, proof: CONTACT_PROOF_STAND_IN, ask: CONTACT_ASK_STAND_IN, sections };
 }
 
 export const getPublishedContact = cache(async () => {

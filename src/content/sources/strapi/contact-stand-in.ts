@@ -1,5 +1,9 @@
 import { CASE_STUDY_SLUGS, ROUTES, caseStudyPath } from '@/lib/routes';
-import type { ContactSection, ContactProof } from '@/templates/CorpusPage/published-contact-model';
+import type {
+  ContactAsk,
+  ContactSection,
+  ContactProof,
+} from '@/templates/CorpusPage/published-contact-model';
 
 import { CLUTCH_RATING } from '../fixtures/ratings';
 
@@ -20,7 +24,11 @@ import { CLUTCH_RATING } from '../fixtures/ratings';
 
 export const CONTACT_PROOF_STAND_IN: ContactProof = {
   note: 'Every project starts with a call with the senior product designer who would lead your work.',
-  rating: { score: CLUTCH_RATING.score, platform: CLUTCH_RATING.platform, href: CLUTCH_RATING.href },
+  rating: {
+    score: CLUTCH_RATING.score,
+    platform: CLUTCH_RATING.platform,
+    href: CLUTCH_RATING.href,
+  },
 };
 
 /** The form's own head, the board's words (owner, 1 Dec 2026). In Strapi: the Contact CTA's heading
@@ -28,6 +36,23 @@ export const CONTACT_PROOF_STAND_IN: ContactProof = {
 export const CONTACT_FORM_HEAD_STAND_IN = {
   heading: 'Tell us about your project',
   lead: 'Anything from an idea to a product with years behind it.',
+};
+
+/**
+ * Contact's engagement question and the line for everything else (owner, 2 Dec 2026;
+ * decisions/2026-12-02-contact-is-a-sales-form). The values are the CMS's intent values; the words are
+ * a first draft Jatin edits once the CMS holds them (the form's CMS provisions, at ship time).
+ */
+export const CONTACT_ASK_STAND_IN: ContactAsk = {
+  question: 'What would you like to explore?',
+  engagements: [
+    { value: 'review', label: 'A free product review', submit: 'Book a free product review' },
+    { value: 'capacity', label: 'Design capacity', submit: 'Add design capacity' },
+    { value: 'quote', label: 'A fixed-price quote', submit: 'Ask for a quote' },
+    { value: 'unsure', label: 'Not sure yet', submit: 'Send' },
+  ],
+  initial: 'unsure',
+  elsewhere: 'Something else? Write to',
 };
 
 export const CONTACT_HOURS_NOTE_STAND_IN =

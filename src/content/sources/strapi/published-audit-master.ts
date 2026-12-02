@@ -45,10 +45,8 @@ type CmsAuditCards = Extract<CmsSharedSection, { __typename: 'ComponentSharedSer
   }>;
 };
 
-type CmsAuditMasterSection = Exclude<
-  CmsSharedSection,
-  { __typename: 'ComponentSharedServiceCard' }
-> | CmsAuditCards;
+type CmsAuditMasterSection =
+  Exclude<CmsSharedSection, { __typename: 'ComponentSharedServiceCard' }> | CmsAuditCards;
 
 type CmsAuditMaster = {
   documentId: string;
@@ -78,7 +76,9 @@ function auditTile(
   }
   const relatedHref = related?.slug ? auditPath(related.slug) : undefined;
   if (relatedHref && related?.routePath && related.routePath !== relatedHref)
-    warn(`${key} tile ${tile.id}: Audit ${related.documentId} reports route ${related.routePath}`);
+    warn(
+      `${key} tile ${tile.id}: Audit ${related.documentId} reports route ${related.routePath}`,
+    );
   const authoredHref = actionHref(tile.href);
   if (relatedHref && authoredHref && authoredHref !== relatedHref)
     warn(`${key} tile ${tile.id} links ${authoredHref}, but its Audit is ${relatedHref}`);

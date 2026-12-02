@@ -40,7 +40,6 @@ function paragraphs(candidate: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-
 function normaliseSlug(candidate: string | null | undefined): string {
   return value(candidate).replace(/^\/+|\/+$/gu, '');
 }

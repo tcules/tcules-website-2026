@@ -3,7 +3,20 @@
    CMS — every live article re-published on 28–30 Oct 2026 — so it is never the piece's date; the
    authored line is (all 102 live articles carry one, 30 Oct 2026). */
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+];
 
 /**
  * The body's date-and-reading-time line ("2 May ‘25 ⸱ 11 Min Read", or "8 Min Read" alone) split into
@@ -40,7 +53,9 @@ const text = (candidate: string | null | undefined) =>
  * whose title (and description) is the date-and-reading-time line. Undefined when there is none, so a
  * card is undated rather than dated by `publishedAt`.
  */
-export function authoredDate(blocks: readonly DateLineBlock[] | null | undefined): string | undefined {
+export function authoredDate(
+  blocks: readonly DateLineBlock[] | null | undefined,
+): string | undefined {
   const line = (blocks ?? []).find(
     (block) =>
       block.__typename === 'ComponentBlogAndCasestudiesIframe' &&

@@ -412,7 +412,8 @@ export const getPublishedResource = cache(async (slug: string, revalidate?: numb
     kind,
     eyebrow: text(record.eyebrow) ?? text(record.resourceType?.name),
     body,
-    event: kind === 'event' && (eventDate || place) ? { startsAt: eventDate, place } : undefined,
+    event:
+      kind === 'event' && (eventDate || place) ? { startsAt: eventDate, place } : undefined,
     bannerImage: media,
     heroVideo: videoId ? { type: 'youtube' as const, id: videoId, title } : undefined,
     thumbnail: image(record.thumbnail?.image),

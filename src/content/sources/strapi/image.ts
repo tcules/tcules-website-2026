@@ -153,7 +153,8 @@ const motionMemo = new Map<string, Promise<boolean>>();
  * which is how every image rendered before this check existed.
  */
 export function isAnimated(src: string): Promise<boolean> {
-  if (!/\.(webp|gif)$/i.test(new URL(src, 'https://x.invalid').pathname)) return Promise.resolve(false);
+  if (!/\.(webp|gif)$/i.test(new URL(src, 'https://x.invalid').pathname))
+    return Promise.resolve(false);
   let pending = motionMemo.get(src);
   if (!pending) {
     pending = fetch(src, {
@@ -164,7 +165,8 @@ export function isAnimated(src: string): Promise<boolean> {
       .then(async (response) => {
         if (!response.ok) return false;
         const head = new Uint8Array(await response.arrayBuffer()).subarray(0, 1024);
-        const ascii = (from: number, to: number) => String.fromCharCode(...head.subarray(from, to));
+        const ascii = (from: number, to: number) =>
+          String.fromCharCode(...head.subarray(from, to));
         if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP')
           return ascii(12, 16) === 'VP8X' && ((head[20] ?? 0) & 0x02) !== 0;
         if (ascii(0, 3) === 'GIF') return ascii(0, head.length).includes('NETSCAPE2.0');

@@ -39,26 +39,29 @@ type CmsPrivacyRequest = {
 };
 
 /** The privacy request close, or null when it is switched off or missing the copy it needs. */
-export const getPublishedPrivacyRequest = cache(async (): Promise<PrivacyRequestClose | null> => {
-  const { privacyRequest } = await publicGraphql<{ privacyRequest: CmsPrivacyRequest | null }>(
-    PRIVACY_REQUEST_QUERY,
-    'PrivacyRequest',
-  );
-  const close = privacyRequest?.close;
-  if (!close || close.isEnabled === false) return null;
-  const heading = text(close.heading);
-  const submitLabel = text(close.form?.submitLabel);
-  const successHeading = text(close.form?.successHeading);
-  const successBody = text(close.form?.successBody);
-  if (!heading || !submitLabel || !successHeading || !successBody) {
-    console.warn('[privacy-request] the close is missing its heading, submit or success copy');
-    return null;
-  }
-  return {
-    heading,
-    lead: text(close.description),
-    island: close.island === 'blue' ? 'blue' : 'ink',
-    submitLabel,
-    success: { heading: successHeading, body: successBody },
-  };
-});
+export const getPublishedPrivacyRequest = cache(
+  async (): Promise<PrivacyRequestClose | null> => {
+    const { privacyRequest } = await publicGraphql<{
+      privacyRequest: CmsPrivacyRequest | null;
+    }>(PRIVACY_REQUEST_QUERY, 'PrivacyRequest');
+    const close = privacyRequest?.close;
+    if (!close || close.isEnabled === false) return null;
+    const heading = text(close.heading);
+    const submitLabel = text(close.form?.submitLabel);
+    const successHeading = text(close.form?.successHeading);
+    const successBody = text(close.form?.successBody);
+    if (!heading || !submitLabel || !successHeading || !successBody) {
+      console.warn(
+        '[privacy-request] the close is missing its heading, submit or success copy',
+      );
+      return null;
+    }
+    return {
+      heading,
+      lead: text(close.description),
+      island: close.island === 'blue' ? 'blue' : 'ink',
+      submitLabel,
+      success: { heading: successHeading, body: successBody },
+    };
+  },
+);

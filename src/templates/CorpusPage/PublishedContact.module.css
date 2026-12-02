@@ -45,3 +45,15 @@
   font: var(--text-body-sm);
   color: var(--cpg-ink-muted);
 }
+
+/* "Something else? Write to hello@…" under the careers route: centred with the copy until the form
+   sits beside it, then at the column's start (the careers row's own justify, as text alignment). */
+.elsewhere {
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .elsewhere {
+    text-align: start;
+  }
+}

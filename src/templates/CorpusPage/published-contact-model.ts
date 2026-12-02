@@ -31,8 +31,29 @@ export type ContactSection =
 /** The hero's proof under its copy: the call sentence on a hairline, the platform score under it. */
 export type ContactProof = { note: string; rating: Omit<HomeRating, 'detail' | 'mark'> };
 
+/** One engagement Contact's form offers (decisions/2026-12-02-contact-is-a-sales-form). */
+export type ContactEngagement = {
+  value: 'review' | 'capacity' | 'quote' | 'unsure';
+  label: string;
+  /** The send button's words while it is picked. */
+  submit: string;
+};
+
+/**
+ * What the form asks first and what sits beside it for everything else (owner, 2 Dec 2026): the
+ * engagement question, the answer it opens on, and the "Something else?" line before the address.
+ */
+export type ContactAsk = {
+  question: string;
+  engagements: ContactEngagement[];
+  initial: ContactEngagement['value'];
+  /** The words before the general address: "Something else? Write to". */
+  elsewhere: string;
+};
+
 export type ContactPageModel = {
   hero: HomeHero;
   proof?: ContactProof;
+  ask?: ContactAsk;
   sections: ContactSection[];
 };

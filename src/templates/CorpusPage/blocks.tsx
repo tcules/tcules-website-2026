@@ -367,11 +367,12 @@ export function QuoteGroupBand({
   const ratingBlock = band.blocks.find((block) => ratingOf(block) !== undefined);
   const rating = ratingBlock ? ratingOf(ratingBlock) : undefined;
   const wall = quotes.length >= WALL_FROM;
-  const footer = rating && !wall ? (
-    <Cluster colGap="tight" rowGap="tight" align="center" justify="center">
-      <ScoreBadge rating={rating} />
-    </Cluster>
-  ) : undefined;
+  const footer =
+    rating && !wall ? (
+      <Cluster colGap="tight" rowGap="tight" align="center" justify="center">
+        <ScoreBadge rating={rating} />
+      </Cluster>
+    ) : undefined;
   return (
     <ContentSection
       {...head(band)}
@@ -998,7 +999,8 @@ export function EnquiryBand({
   /* The success view repeats what the island promised would happen next. */
   const treatment = {
     dress,
-    nextSteps: island.nextSteps ?? (application && afterSend.length > 0 ? afterSend : undefined),
+    nextSteps:
+      island.nextSteps ?? (application && afterSend.length > 0 ? afterSend : undefined),
     ...(application ? { application } : {}),
     ...(ask
       ? { submitLabel: ask.labelText }

@@ -34,7 +34,6 @@ function joinCopy(parts: Array<string | undefined>, separator = ' '): string {
     .join(separator);
 }
 
-
 function labelledItemSummary(item: StrapiToolLabelledItem): string {
   const label = value(item.label);
   const title = value(item.title);

@@ -268,7 +268,17 @@ export type EnquiryNextStep = { label: string; detail?: string };
  *   echo    the words the reply line says the pick back with, where they differ from the label:
  *           a stage "A prototype" echoes as "a prototype" mid-sentence. Absent, the label.
  */
-export type EnquiryChoice = { value: string; label: string; prompt?: string; echo?: string };
+export type EnquiryChoice = {
+  value: string;
+  label: string;
+  prompt?: string;
+  echo?: string;
+  /**
+   * The send button's words while this answer is picked (the engagement choice on Contact, owner
+   * 2 Dec 2026: the form's button follows the offer chosen). Absent, the form's own label.
+   */
+  submit?: string;
+};
 
 /**
  * A chip group: the question it answers, a quiet aside after it ("Pick any", "Optional"), and its
@@ -334,6 +344,21 @@ export type EnquiryDress =
        * chip group is. The CALLER's copy.
        */
       role?: EnquiryChoiceGroup;
+      /**
+       * Which engagement the reader wants to explore, as the card's FIRST question: a required
+       * pick-one chip group posting `intent` (owner, 2 Dec 2026;
+       * decisions/2026-12-02-contact-is-a-sales-form). It opens on `initial`, so a reader who skips
+       * it sends that answer, and the send button takes the picked answer's `submit` words. Contact
+       * only: everywhere else the button pressed sets the intent
+       * (decisions/2026-12-02-intent-comes-from-the-button).
+       */
+      intent?: EnquiryChoiceGroup & { initial: string };
+      /**
+       * An optional phone field after the address (owner, 2 Dec 2026;
+       * decisions/2026-12-02-sales-and-careers-form-fields): the country code beside the number.
+       * Checked on send only when filled.
+       */
+      phone?: boolean;
       /**
        * The board's order for the contact form (19 Nov 2026): the question before the address
        * ("What are you working on?", then "Work email"). Absent, the address first.
@@ -672,6 +697,8 @@ type FieldSpec = {
   };
   /** The message when a send finds the field empty. */
   empty: string;
+  /** Not required: a send checks it only when it holds something, and its label says "Optional". */
+  optional?: boolean;
 };
 
 /* What each kind of field asks of a phone's keyboard (F.3): names and companies capitalise words,
@@ -959,7 +986,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The phone field's country codes and check (F.3), fetched only for a form that asks for a phone,
      once it comes near the screen or the field is touched; never with the page. The country opens
      on the visitor's region. */
-  const asksPhone = variant === 'contact';
+  const asksPhone =
+    variant === 'contact' ||
+    ((props.variant === undefined || props.variant === 'enquiry') &&
+      props.dress?.kind === 'card' &&
+      props.dress.phone === true);
   const [phoneKit, setPhoneKit] = useState<PhoneKit | undefined>(undefined);
   const [phoneRegion, setPhoneRegion] = useState<string | undefined>(undefined);
   function wantPhoneKit() {
@@ -999,7 +1030,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     control: HTMLInputElement | HTMLTextAreaElement,
   ): string {
     const digits = control.value.replace(/\D/g, '');
-    if (digits === '') return spec.empty;
+    if (digits === '') return spec.optional ? '' : spec.empty;
     if (phoneKit && !phoneRegion) return 'Choose your country code';
     if (phoneKit && phoneRegion)
       return phoneKit.check(digits, phoneRegion).valid ? '' : 'Enter a valid phone number';
@@ -1104,6 +1135,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
       : undefined;
   const roleOptions = roleGroup?.options ?? [];
   const [roleValue, setRoleValue] = useState<string | undefined>(roleOptions[0]?.value);
+  /* The engagement picked on Contact's form (the card's `intent`): it words the send button. */
+  const intentGroup =
+    (props.variant === undefined || props.variant === 'enquiry') && props.dress?.kind === 'card'
+      ? props.dress.intent
+      : undefined;
+  const [intentValue, setIntentValue] = useState<string | undefined>(intentGroup?.initial);
   useEffect(() => {
     if (!hasRoleGroup) return;
     function pick(event: MouseEvent) {
@@ -1403,6 +1440,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
           ? [[FIELD.email('email')], [work], 'url']
           : [[FIELD.email('email')], 'url'];
 
+  /* The card's optional phone (`dress.phone`): the shared field, not required. */
+  const optionalPhone: FieldSpec = { ...FIELD.phone, optional: true };
+
   /* The dress, when the enquiry set wears one (see EnquiryDress). */
   const dress =
     props.variant === undefined || props.variant === 'enquiry' ? props.dress : undefined;
@@ -1419,6 +1459,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
             ...(dress.name ? [FIELD.name('name')] : []),
             ...(dress.order === 'work-first' && asksWork ? [work] : []),
             FIELD.email('email'),
+            ...(dress.phone ? [optionalPhone] : []),
             ...(dress.order !== 'work-first' && asksWork ? [work] : []),
             ...(urlRequired ? [urlField] : []),
           ]
@@ -1464,7 +1505,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
          passes its own example instead, or `null` for none (the card). */
       placeholder:
         dressed.placeholder === null ? undefined : (dressed.placeholder ?? spec.label),
-      required: true,
+      required: !spec.optional,
       disabled: submitting,
       appearance: dressed.look ?? appearance,
       scale: props.fieldScale ?? 'md',
@@ -1506,6 +1547,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         key={spec.key}
         id={id}
         label={spec.label}
+        optional={spec.optional}
         visibleLabel={dressed.visibleLabel}
         fill={dressed.fill}
         validation={{ id: messageId, message: messages[spec.key] }}
@@ -1628,7 +1670,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
    */
   function renderChoiceGroup(
     group: EnquiryChoiceGroup,
-    kind: 'needs' | 'stage' | 'role' | 'start',
+    kind: 'needs' | 'stage' | 'role' | 'start' | 'intent',
     { shown = true, describedBy }: { shown?: boolean; describedBy?: string } = {},
   ) {
     const type = kind === 'needs' ? 'checkbox' : 'radio';
@@ -1642,8 +1684,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
             value={option.value}
             tick={<Icon name="chrome-check" />}
             disabled={submitting}
+            {...(kind === 'intent' ? { checked: intentValue === option.value } : {})}
             onChange={(event) => {
               const { checked, value } = event.currentTarget;
+              if (kind === 'intent') {
+                if (checked) setIntentValue(value);
+                return;
+              }
               if (kind === 'role' || kind === 'start') return;
               if (kind === 'stage') {
                 if (checked) setStageValue(value);
@@ -1969,6 +2016,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         : '';
 
   const submitLabel =
+    intentGroup?.options.find((option) => option.value === intentValue)?.submit?.trim() ||
     props.submitLabel?.trim() ||
     (variant === 'audit'
       ? 'Request free audit'
@@ -2314,6 +2362,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
           <Layout rowGap="block">
             {formHead}
             <Layout rowGap="text">
+              {dress.intent ? renderChoiceGroup(dress.intent, 'intent') : null}
               {dress.role ? (
                 <FieldGroup id={idFor('role')} label={dress.role.question} visibleLabel>
                   <Input
@@ -2343,6 +2392,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 placeholder: null,
                 look: 'fill',
               })}
+              {dress.phone
+                ? renderField(optionalPhone, {
+                    visibleLabel: true,
+                    placeholder: null,
+                    look: 'fill',
+                  })
+                : null}
               {dress.order === 'work-first' ? null : cardWork}
               {urlRequired
                 ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })

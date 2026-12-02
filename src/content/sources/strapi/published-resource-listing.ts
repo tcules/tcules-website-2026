@@ -241,11 +241,15 @@ function ctaCopy(cta: CmsCta) {
   const act = ctaAction(cta);
   const picture = insightImage(cta.media);
   const quote = ctaQuote(cta.ctaQuote, `CTA ${cta.id}`);
-  const points = rows(cta.points).flatMap((p) => (text(p.text) ? [{ label: text(p.text)! }] : []));
+  const points = rows(cta.points).flatMap((p) =>
+    text(p.text) ? [{ label: text(p.text)! }] : [],
+  );
   const reply = text(cta.form?.replyLabel);
   const rawUrlLabel = cta.form?.urlLabel;
   const urlLabel = formUrlLabels.find(
-    (label) => label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/_$/, '') === rawUrlLabel || label === rawUrlLabel,
+    (label) =>
+      label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/_$/, '') === rawUrlLabel ||
+      label === rawUrlLabel,
   );
   return {
     id: text(cta.anchorId) ?? `insights-cta-${cta.id}`,

@@ -311,8 +311,13 @@ export type ContactFormSubmission = {
   /** What the submission is (docs/specs/EnquiryForms.md § 5): it words the team's email and the
       sender's acknowledgement. Absent means sales. */
   formType?: 'sales' | 'careers' | 'privacy';
+  /** Which engagement a sales enquiry is about (decisions/2026-12-02-intent-comes-from-the-button):
+      chosen on Contact, set by the button pressed elsewhere. Absent, none was recorded. */
+  intent?: 'review' | 'capacity' | 'quote' | 'unsure';
   /** The form, page and button it came from: the CMS's bounded attribution keys only. */
-  submissionContext?: Partial<Record<'originRoute' | 'placement' | 'ctaId' | 'entryRoute', string>>;
+  submissionContext?: Partial<
+    Record<'originRoute' | 'placement' | 'ctaId' | 'entryRoute', string>
+  >;
 };
 
 export type ContactSubmissionResult = {

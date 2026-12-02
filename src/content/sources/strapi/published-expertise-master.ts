@@ -21,10 +21,7 @@ import { mapSharedSection, type CmsSharedSection } from './published-service';
 import { publicGraphql } from './public-graphql';
 
 type CmsExpertiseMasterSection =
-  | CmsSharedSection
-  | CmsExpertiseDirectory
-  | CmsQuestionRoleLedger
-  | CmsAutonomyLadder;
+  CmsSharedSection | CmsExpertiseDirectory | CmsQuestionRoleLedger | CmsAutonomyLadder;
 
 type CmsExpertiseMaster = {
   documentId: string;

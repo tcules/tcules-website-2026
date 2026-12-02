@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Cluster, Icon, Layout, Prose, RatingBadge } from '@/components';
+import { cx } from '@/lib/cx';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
 import {
   ContentSection,
@@ -11,6 +12,7 @@ import {
 } from '@/patterns';
 
 import type {
+  ContactAsk,
   ContactChannel,
   ContactPageModel,
   ContactProof,
@@ -38,7 +40,7 @@ function linkButton(label: string, href: string) {
  * same form (it registers itself as the page form, F.5) and job applicants are led to Careers in the
  * copy before it. The board's start chips stay out (decisions/2026-11-27-enquiries-carry-no-intent).
  */
-function HeroForm({ section }: { section: Cta }) {
+function HeroForm({ section, ask }: { section: Cta; ask?: ContactAsk }) {
   const { form, id = 'enquiry', heading, lead, footnote } = section;
   if (!form) return null;
   return (
@@ -69,6 +71,21 @@ function HeroForm({ section }: { section: Cta }) {
              email, what you're working on, then the optional link. */
           name: true,
           emailLabel: 'Work email',
+          /* Which engagement first, opening on "Not sure yet", and an optional phone after the
+             address (owner, 2 Dec 2026; decisions/2026-12-02-contact-is-a-sales-form,
+             2026-12-02-sales-and-careers-form-fields). The button follows the pick. */
+          intent: ask
+            ? {
+                question: ask.question,
+                initial: ask.initial,
+                options: ask.engagements.map(({ value, label, submit }) => ({
+                  value,
+                  label,
+                  submit,
+                })),
+              }
+            : undefined,
+          phone: true,
           reply: form.reply ?? form.caption,
           note: footnote,
         }}
@@ -106,17 +123,35 @@ function HeroProof({ proof }: { proof: ContactProof }) {
  * line with no rule at the foot of the copy column, level with the form's bottom edge from 1024
  * (PageHero `copyFoot`); it centres with the copy once the form drops under it.
  */
-function CareersRoute({ careers }: { careers: ContactChannel }) {
+function CareersRoute({
+  careers,
+  elsewhere,
+}: {
+  careers?: ContactChannel;
+  elsewhere?: { words: string; email: ContactChannel };
+}) {
+  const address = elsewhere?.email.href.replace(/^mailto:/u, '');
   return (
-    <Cluster
-      colGap="text"
-      rowGap="tight"
-      align="center"
-      justify={{ base: 'center', lg: 'start' }}
-    >
-      <p className={styles.careersLabel}>{careers.title}</p>
-      {linkButton(careers.action, careers.href)}
-    </Cluster>
+    <Layout rowGap="text">
+      {careers ? (
+        <Cluster
+          colGap="text"
+          rowGap="tight"
+          align="center"
+          justify={{ base: 'center', lg: 'start' }}
+        >
+          <p className={styles.careersLabel}>{careers.title}</p>
+          {linkButton(careers.action, careers.href)}
+        </Cluster>
+      ) : null}
+      {/* Everything that is neither a project nor an application: a person's inbox, not a form
+          (owner, 2 Dec 2026; decisions/2026-12-02-contact-is-a-sales-form). */}
+      {elsewhere && address ? (
+        <p className={cx(styles.careersLabel, styles.elsewhere)}>
+          {elsewhere.words} <a href={elsewhere.email.href}>{address}</a>
+        </p>
+      ) : null}
+    </Layout>
   );
 }
 
@@ -223,7 +258,7 @@ function Band({ section, surface }: { section: ContactSection; surface: Surface 
  * grounds that alternate from tint under the paper hero, so two tints never meet.
  */
 export function PublishedContact({ page }: { page: ContactPageModel }) {
-  const { hero, proof, sections } = page;
+  const { hero, proof, ask, sections } = page;
   /* The first form CTA is the hero's form; any other CTA renders as its own band. */
   const enquiry = sections.find(
     (section): section is Cta => section.type === 'cta' && section.variant === 'form',
@@ -231,6 +266,10 @@ export function PublishedContact({ page }: { page: ContactPageModel }) {
   const careers = sections
     .flatMap((section) => (section.type === 'channels' ? section.channels : []))
     .find((channel) => channel.kind === 'careers');
+  const email = sections
+    .flatMap((section) => (section.type === 'channels' ? section.channels : []))
+    .find((channel) => channel.kind === 'email' && channel.href.startsWith('mailto:'));
+  const elsewhere = ask && email ? { words: ask.elsewhere, email } : undefined;
   const bands = sections.filter((section) => section !== enquiry && section.type !== 'links');
   return (
     <>
@@ -241,7 +280,7 @@ export function PublishedContact({ page }: { page: ContactPageModel }) {
           arrangement: enquiry ? 'beside' : (hero.arrangement ?? 'centred'),
           stats: enquiry ? [] : hero.stats,
         }}
-        panel={enquiry ? <HeroForm section={enquiry} /> : undefined}
+        panel={enquiry ? <HeroForm section={enquiry} ask={ask} /> : undefined}
         aside={
           enquiry
             ? {
@@ -250,7 +289,10 @@ export function PublishedContact({ page }: { page: ContactPageModel }) {
                 titleSize: 'h1',
                 align: 'center-narrow',
                 note: proof ? <HeroProof proof={proof} /> : undefined,
-                copyFoot: careers ? <CareersRoute careers={careers} /> : undefined,
+                copyFoot:
+                  careers || elsewhere ? (
+                    <CareersRoute careers={careers} elsewhere={elsewhere} />
+                  ) : undefined,
                 /* The pixel grid behind the form, fading before the band's edges (owner, 2 Dec
                    2026: canvas A2). */
                 texture: 'panel',

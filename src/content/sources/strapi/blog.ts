@@ -34,7 +34,6 @@ function value(candidate: string | null | undefined): string {
   return typeof candidate === 'string' ? candidate.trim() : '';
 }
 
-
 function normaliseSlug(candidate: string | null | undefined): string {
   return value(candidate)
     .split('/')
@@ -181,7 +180,8 @@ function inlineSvgImage(code: string): { image: BlogImage; caption?: string } | 
     .map(Number);
   const width = viewBox?.[2];
   const height = viewBox?.[3];
-  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) return undefined;
+  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height))
+    return undefined;
 
   const cleaned = svg
     .replace(/<script\b[\s\S]*?<\/script>/giu, '')

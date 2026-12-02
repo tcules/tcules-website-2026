@@ -223,8 +223,8 @@ function AskSpecimen() {
           <h2>Asks lead to the form</h2>
           <p>
             Press an ask: the page scrolls to the form below and puts focus on it. The button
-            pressed is sent with the enquiry as <code>cta_id</code>. The privacy close after it is
-            the legal pages&rsquo; form.
+            pressed is sent with the enquiry as <code>cta_id</code>. The privacy close after it
+            is the legal pages&rsquo; form.
           </p>
           <Cluster colGap="block" rowGap="text" align="center">
             <Button as="a" href="#enquiry">
@@ -268,7 +268,10 @@ function AskSpecimen() {
           lead: 'Ask what personal data Tcules holds about you, or ask us to correct or delete it. We reply by email.',
           island: 'ink',
           submitLabel: 'Send',
-          success: { heading: 'Request received', body: 'We’ll reply to the email you gave us.' },
+          success: {
+            heading: 'Request received',
+            body: 'We’ll reply to the email you gave us.',
+          },
         }}
       />
     </>
@@ -527,8 +530,8 @@ export default function EnquiryFormSpecimenPage() {
           <Layout rowGap="tight" className={s.spec}>
             <p className={s.specTitle}>Paper ground · dress “card” · no island</p>
             <p className={s.specNote}>
-              /contact’s hero form (Jatin’s “9 · Contact” board, without its start chips: enquiries
-              carry no intent, 27 Nov 2026): the question before the address (`order:
+              /contact’s hero form (Jatin’s “9 · Contact” board, without its start chips:
+              enquiries carry no intent, 27 Nov 2026): the question before the address (`order:
               &apos;work-first&apos;`), the optional link, and the foot: the send with its
               promise, the NDA note under it. No panel and no heading of its own; it sits on the
               band’s ground.
@@ -603,10 +606,10 @@ export default function EnquiryFormSpecimenPage() {
           <p>
             Enquiry posts <code>origin_route</code>, <code>placement</code>, <code>family</code>
             , <code>service_or_audit</code>, <code>referrer</code>, and <code>campaign</code>.
-            Every form adds <code>form_type</code>, and <code>cta_id</code> when an ask led to it;
-            compact posts the enquiry context with{' '}
-            <code>name</code> in place of <code>url</code>. Empty referrer and campaign values
-            remain present rather than being dropped.
+            Every form adds <code>form_type</code>, and <code>cta_id</code> when an ask led to
+            it; compact posts the enquiry context with <code>name</code> in place of{' '}
+            <code>url</code>. Empty referrer and campaign values remain present rather than
+            being dropped.
           </p>
         </Layout>
       </Section>
@@ -747,11 +750,10 @@ export default function EnquiryFormSpecimenPage() {
             a <code>block</code> over the fields. In the box the reply promise sits beside the
             send wherever the row leaves it 12rem, wrapping to two lines; narrower, the send
             spans the box (below 768) or the promise takes the line under it, and the NDA note
-            is always the last line. Not an Island: an island is a step in
-            ground with no edge, this is an edge with no step in ground. The /contact hero
-            carries it beside the copy (Jatin&rsquo;s &ldquo;9 · Contact&rdquo; board frames
-            that form the same way). Send it empty: the errors and the success view stay inside
-            the box.
+            is always the last line. Not an Island: an island is a step in ground with no edge,
+            this is an edge with no step in ground. The /contact hero carries it beside the copy
+            (Jatin&rsquo;s &ldquo;9 · Contact&rdquo; board frames that form the same way). Send
+            it empty: the errors and the success view stay inside the box.
           </p>
         </Layout>
       </Section>
@@ -761,9 +763,11 @@ export default function EnquiryFormSpecimenPage() {
             <Layout rowGap="tight" className={s.spec}>
               <p className={s.specTitle}>{`${surface} · frame “outline” · dress “card”`}</p>
               <p className={s.specNote}>
-                The contact hero&rsquo;s form: its head, the question before the address, the
-                optional link, the send with the reply promise under it and the NDA note on its
-                own hairline.
+                The contact hero&rsquo;s form: its head, then which engagement to explore (
+                <code>intent</code>, four chips opening on &ldquo;Not sure yet&rdquo;; the send
+                takes the picked one&rsquo;s words), the name, the address, the optional phone (
+                <code>phone</code>), the question and the optional link, then the send with the
+                reply promise beside it and the NDA note on its own hairline.
               </p>
             </Layout>
             <EnquiryForm
@@ -779,8 +783,27 @@ export default function EnquiryFormSpecimenPage() {
               workLabel="What are you working on?"
               dress={{
                 kind: 'card',
-                order: 'work-first',
+                name: true,
                 emailLabel: 'Work email',
+                intent: {
+                  question: 'What would you like to explore?',
+                  initial: 'unsure',
+                  options: [
+                    {
+                      value: 'review',
+                      label: 'A free product review',
+                      submit: 'Book a free product review',
+                    },
+                    {
+                      value: 'capacity',
+                      label: 'Design capacity',
+                      submit: 'Add design capacity',
+                    },
+                    { value: 'quote', label: 'A fixed-price quote', submit: 'Ask for a quote' },
+                    { value: 'unsure', label: 'Not sure yet', submit: 'Send' },
+                  ],
+                },
+                phone: true,
                 reply: 'We reply within one business day to set a time.',
                 note: 'Need an NDA first? Say so and we’ll set one up.',
               }}

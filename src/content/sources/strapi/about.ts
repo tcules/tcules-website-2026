@@ -26,7 +26,6 @@ function value(candidate: string | null | undefined): string {
   return typeof candidate === 'string' ? candidate.trim() : '';
 }
 
-
 function mapImage(
   file: StrapiAboutFile | null | undefined,
   graphqlUrl: string,
