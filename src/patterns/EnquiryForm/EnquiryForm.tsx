@@ -1091,6 +1091,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         (control.type === 'checkbox' || control.type === 'radio')
       ) {
         control.checked = values.includes(control.value);
+        if (control.checked && control.name === 'intent') setIntentValue(control.value);
         if (control.checked && control.name === 'needs') restoredNeeds.push(control.value);
         if (control.checked && control.name === 'stage') restoredStage = control.value;
       } else if (control !== document.activeElement && control.value !== (values[0] ?? '')) {
@@ -1099,6 +1100,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
     setPicked(restoredNeeds);
     setStageValue(restoredStage);
+    /* The phone's code travels with its number (the page form and the phone's sheet share both). */
+    const region = draft?.phone_country?.[0];
+    if (region) setPhoneRegion(region);
   }
 
   useEffect(() => {
@@ -1151,8 +1155,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasRoleGroup]);
 
-  function saveDraft(form: HTMLFormElement) {
+  function saveDraft(form: HTMLFormElement, region = phoneRegion) {
     const draft: Draft = {};
+    /* The phone's code is a hidden field, which the loop skips: it is kept on its own, so the other
+       placement shows the number under the code it was typed for. */
+    if (region && form.querySelector<HTMLInputElement>('input[type="tel"]')?.value)
+      draft.phone_country = [region];
     for (const control of Array.from(form.elements)) {
       if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement))
         continue;
@@ -1490,6 +1498,28 @@ export function EnquiryForm(props: EnquiryFormProps) {
    * place among the digits, so a space the format adds never moves it.
    */
   function showPhone(control: HTMLInputElement, region = phoneRegion, caretAt?: number) {
+    /* An international number, typed, pasted or filled in by the browser ("+44 7826 136879", or
+       "0044 …" with the international prefix): once it is whole, its country sets the code and the
+       field keeps the national number. Until then it stays as typed, with its plus. */
+    const raw = control.value.trim();
+    const all = raw.replace(/\D/g, '');
+    const plus = raw.startsWith('+');
+    if (phoneKit && (plus || all.startsWith('00'))) {
+      const international = `+${plus ? all : all.slice(2)}`;
+      const split = phoneKit.split(international);
+      if (split && phoneKit.check(split.national, split.region).valid) {
+        setPhoneRegion(split.region);
+        control.value = split.national;
+        showPhone(control, split.region, split.national.length);
+        if (control.form) saveDraft(control.form, split.region);
+        return;
+      }
+      if (plus) {
+        const kept = `+${all.slice(0, 15)}`;
+        if (kept !== control.value) control.value = kept;
+        return;
+      }
+    }
     const caret = caretAt ?? control.selectionStart ?? control.value.length;
     const before = control.value.slice(0, caret).replace(/\D/g, '').length;
     const typed = control.value.replace(/\D/g, '');
@@ -1607,6 +1637,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
                     /* The number re-set in the new country's format. */
                     showPhone(control, region, control.value.length);
                     clearIfFixed(control);
+                    if (control.form) saveDraft(control.form, region);
                   }
                 }}
                 /* A code picked, changed or not, the number is next: focus moves into it (owner,

@@ -83,7 +83,7 @@
   --inp-option-inset: var(--space-8); /* optical: with the list inset, the trigger's 12 */
   /* optical: a label that wraps to two lines keeps air above and below it */
   --inp-option-inset-block: var(--space-8);
-  --inp-option-radius: var(--radius-4);
+  --inp-option-radius: var(--radius-8); /* the hovered option's ground (owner, 2 Dec 2026: 8) */
   /* A searchable list (F.3) is wider than a short trigger ("+44"): wide enough for most country names
      on one line, still inside a 358 phone column from the field's start. */
   --inp-list-search-min-inline: 288px;
