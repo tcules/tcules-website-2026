@@ -118,13 +118,14 @@ PR per step, in this order.
 
 ### P1 · Design first (mocks, owner review, then build)
 
-- [ ] **F.4** Sent, and send another: one experience for the page form, the bottom sheet and any later
+- [x] **F.4** Sent, and send another: one experience for the page form, the bottom sheet and any later
       dialog. The sent message, the "You've already sent this, send another?" prompt on a later visit, the
       CTA showing the form was sent, and "How did you hear about us?" after sending, brought back from
-      `design/enquiry-popup`.
-- [ ] **F.5** Phone: a bottom sheet opens on every CTA, whether or not the page has a form, linked to the
+      `design/enquiry-popup`. Built (#355). The CTA does not show the form was sent: the state is a quiet
+      tag on the form only (decisions/2026-12-02-form-status-is-a-quiet-tag).
+- [x] **F.5** Phone: a bottom sheet opens on every CTA, whether or not the page has a form, linked to the
       page's form when it has one. The submit button stays in a footer; the sheet fits the space above the
-      keyboard and the field being typed in stays in view.
+      keyboard and the field being typed in stays in view. Built (#355; decisions/2026-12-02-phone-sheet-foot).
 - [ ] **F.6** Laptop: CTAs scroll to the page's form, as now. Jatin decides whether a dialog replaces that.
       If yes, it opens on every CTA, form on the page or not, linked to the page's form exactly as the
       bottom sheet is, and arrives as a switch on top of F.1 and F.4.
