@@ -132,9 +132,14 @@ PR per step, in this order.
 - [ ] **F.7** Careers application experience, designed from scratch. Assumed fields until Jatin gives the
       real ones: CV, portfolio link, phone, two or three qualifying questions, the role. How the role is
       chosen (chips, a dropdown or something else) is decided in this design. Jatin decides the fields.
-- [ ] **F.8** Contact page: port the overhaul's design. Its hero form is the page form the bottom sheet
+- [x] **F.8** Contact page: port the overhaul's design. Its hero form is the page form the bottom sheet
       links to. Job applicants are led to Careers: a clear route on the page before the form, and
-      Contact's form is sales only, so applications stop arriving as "New client inquiry".
+      Contact's form is sales only, so applications stop arriving as "New client inquiry". Built on
+      `design/contact-page`: the engagement question (decisions/2026-12-02-contact-is-a-sales-form,
+      still proposed), the hero's texture behind the form, the phone on every form, and the phone
+      field redesign. The bands the CMS cannot hold yet, the form head and the engagement copy are
+      stand-ins (`content/sources/strapi/contact-stand-in.ts`) until /ship-section; the CMS takes
+      `intent` with F.9 (held back in `strapi/client-contact.ts` until then).
 - [ ] **F.9** Emails per form type (CMS `client-contact-emails.ts`). Internal notifications with their own
       subject, labels and fields for sales, careers and privacy (today a careers application arrives as
       "New client inquiry", with client labels, the role as a slug, the portfolio twice and three "Not
