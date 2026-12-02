@@ -22,7 +22,7 @@ this note keeps what was asked and what was decided side by side.
 | 8 | Sales fields: company name, optional website, work email (how to check it is one?), phone (critical for sales). | No company name. Optional phone. Any email accepted, Gmail included; the team email shows name and email only. | sales-and-careers-form-fields |
 | 9 | Careers: phone, CV upload, portfolio with a View portfolio button. | Phone required on careers (none on privacy). View portfolio and View CV buttons. CV upload waits on private storage (F.10). | sales-and-careers-form-fields, team-email-reads-at-a-glance |
 | 10 | The "Ask for a quote" and capacity buttons open a form whose copy still says "Book a free product review". | A dynamic form section whose copy follows the button pressed, relevant in the first pass, edited by Jatin later. The button's intent is recorded. | intent-comes-from-the-button |
-| 11 | Contact's form says "Book a free product review", but people contact for many reasons. | Contact is a sales form with four engagement choices (review, capacity, quote, Not sure yet), required, one pre-selected; Careers has its route; "Something else? Write to hello@tcules.com"; no general form. | contact-is-a-sales-form (proposed) |
+| 11 | Contact's form says "Book a free product review", but people contact for many reasons. | Contact is a sales form with four engagement choices (review, capacity, quote, Not sure yet), required, opening on Not sure yet; Careers has its route; "Something else? Write to hello@tcules.com"; no general form. | contact-is-a-sales-form (proposed) |
 
 ## Other decisions in the same session
 
@@ -33,13 +33,14 @@ this note keeps what was asked and what was decided side by side.
   dropped after testing): form-emails-boxed-and-light.
 - **Dates** read "Wednesday 2 December 2026": dates-weekday-day-month-year (logged on design/bottom-sheet with F.4).
 
+## Settled afterwards
+
+- **Contact opens on "Not sure yet"** (Devagya, 2 Dec: "yes not sure yet is my call").
+- **Contact stays reachable from buttons on pages that have no form of their own**, until every page has
+  one (Devagya, 2 Dec). 2026-11-25-asks-go-to-the-page-form stands.
+
 ## Still open
 
-- **Which Contact option starts selected.** Devagya asked for one pre-selected; Claude recommended "Not sure
-  yet". Not yet confirmed.
-- **"No one can reach the Contact page from a button."** Devagya said this on 2 Dec. The proposed ruling
-  2026-11-25-asks-go-to-the-page-form still sends a button on a page with no form of its own to `/contact`.
-  One of the two needs to give.
 - **CVs** (F.10). The site's only storage bucket is public, so CVs need a private bucket or an email attachment.
   Retention and the privacy policy are Jatin's call.
 
