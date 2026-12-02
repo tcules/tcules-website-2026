@@ -28,12 +28,6 @@ export type TextureProps = {
    * (left; the site is LTR). Omitted edges do not fade.
    */
   fade?: { top?: number; bottom?: number; start?: number };
-  /**
-   * Multiplies the spec's alphas, capped at 1. The spec's strength (1) is the default and the rule;
-   * 2 is the textured Contact hero's, seen and picked there at 2 (owner, 2 Dec 2026), and is not to
-   * be reached for elsewhere without the owner.
-   */
-  strength?: 1 | 2;
 };
 
 /**
@@ -77,7 +71,7 @@ const useSvgId = (prefix: string) => `${prefix}${useId().replace(/[^a-zA-Z0-9_-]
  *
  * Decorative only — hidden from assistive tech, and it takes no pointer events.
  */
-export function Texture({ children, className, fade, strength = 1 }: TextureProps) {
+export function Texture({ children, className, fade }: TextureProps) {
   const pattern = useSvgId('tex-grid-');
   const mask = useSvgId('tex-mask-');
   const fadeV = useSvgId('tex-fade-v-');
@@ -107,7 +101,7 @@ export function Texture({ children, className, fade, strength = 1 }: TextureProp
               y={c.y}
               width={c.width}
               height={c.height}
-              fillOpacity={Math.min(1, c.alpha * strength)}
+              fillOpacity={c.alpha}
             />
           ))}
         </pattern>

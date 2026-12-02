@@ -595,8 +595,7 @@ type PageHeroBaseProps = {
    * sits behind the panel instead. One feathered ellipse centred near the end edge runs off it at
    * full strength, fades toward the copy, and fades to nothing before the band's top and bottom so
    * no band edge cuts it; the panel's own ground stops it at the panel's edge. Below 1024, where the
-   * panel drops under the copy, the field sits behind the panel in the band's lower half. Drawn at
-   * the grid's strength 2, as it was picked.
+   * panel drops under the copy, the field sits behind the panel in the band's lower half.
    */
   texture?: boolean | 'panel';
   /** A one-line announcement above the hero (showcase pages only). See `HeroAnnouncement`. */
@@ -1697,7 +1696,7 @@ export function PageHero({
         <>
           <Texture
             className={styles.fade}
-            strength={2}
+
             fade={{ top: 0.16, bottom: 0.16, start: 0.4 }}
           >
             <TextureShape
@@ -1711,7 +1710,7 @@ export function PageHero({
           </Texture>
           <Texture
             className={styles.fadeCorner}
-            strength={2}
+
             fade={{ top: 0.45, bottom: 0.1, start: 0.08 }}
           >
             <TextureShape

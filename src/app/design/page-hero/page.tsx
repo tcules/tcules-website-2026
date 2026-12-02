@@ -1744,7 +1744,7 @@ export default async function PageHeroSpecimenPage() {
         />
         <Note
           title="23g · arrangement=beside · texture=panel"
-          note="Owner, 2 Dec 2026 (/contact, canvas A2): the pixel grid at strength 2 through one feathered ellipse behind the panel. It runs off the end edge at full strength, fades toward the copy, and fades to nothing before the band's top and bottom, so no band edge cuts it. Below 1024 it sits behind the panel in the band's lower half. The panel's own ground stops it at the panel's edge (EnquiryForm's outline box is filled with its band's ground)."
+          note="Owner, 2 Dec 2026 (/contact, canvas A2): the pixel grid at its spec strength through one feathered ellipse behind the panel. It runs off the end edge at full strength, fades toward the copy, and fades to nothing before the band's top and bottom, so no band edge cuts it. Below 1024 it sits behind the panel in the band's lower half. The panel's own ground stops it at the panel's edge (EnquiryForm's outline box is filled with its band's ground)."
         />
       </div>
 
