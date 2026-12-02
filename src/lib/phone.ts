@@ -35,11 +35,18 @@ export type PhoneKit = {
   check: (national: string, region: string) => PhoneCheck;
   /**
    * The most digits a number in the country can take as typed: its longest valid national number,
-   * plus its trunk prefix where it has one, since people type the 0 of 07911 out of habit (owner,
+   * plus its trunk prefix when the digits start with it, since people type the 0 of 07911 out of
+   * habit (owner,
    * 2 Dec 2026: a cap on what can be typed; a flat 10 would refuse real numbers in China, Germany
    * and India).
    */
-  maxDigits: (region: string) => number | undefined;
+  maxDigits: (region: string, digits?: string) => number | undefined;
+  /**
+   * Digits as the country writes them, as they are typed (owner, 2 Dec 2026: "region based number
+   * formatting"): "(415) 555-0123", "07911 123456", "98123 45678". Display only; what is sent is
+   * the digits.
+   */
+  format: (digits: string, region: string) => string;
   /** A pasted international number ("+44 7911 123456"): its country and its national digits. */
   split: (pasted: string) => { region: string; national: string } | undefined;
 };
@@ -72,7 +79,11 @@ export function loadPhoneKit(): Promise<PhoneKit> {
     const metadata = new lib.Metadata();
     return {
       countries: [...first, ...rest],
-      maxDigits(region) {
+      format(digits, region) {
+        if (!digits || !lib.isSupportedCountry(region)) return digits;
+        return new lib.AsYouType(region).input(digits);
+      },
+      maxDigits(region, digits = '') {
         if (!lib.isSupportedCountry(region)) return undefined;
         metadata.selectNumberingPlan(region as never);
         /* nationalPrefix() is in the library but not in its types. */
@@ -81,7 +92,8 @@ export function loadPhoneKit(): Promise<PhoneKit> {
           | undefined;
         const lengths = plan?.possibleLengths() ?? [];
         if (lengths.length === 0) return undefined;
-        return Math.max(...lengths) + (plan?.nationalPrefix()?.length ?? 0);
+        const prefix = plan?.nationalPrefix() ?? '';
+        return Math.max(...lengths) + (prefix && digits.startsWith(prefix) ? prefix.length : 0);
       },
       check(national, region) {
         const number = lib.parsePhoneNumberFromString(national, region as never);

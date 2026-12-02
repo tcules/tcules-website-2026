@@ -1483,6 +1483,29 @@ export function EnquiryForm(props: EnquiryFormProps) {
   };
 
   /** One validating field, from its spec. The only place a FieldGroup + Input pair is written. */
+  /**
+   * The phone's value as the chosen country writes it (owner, 2 Dec 2026): digits only, capped at
+   * the country's longest number AFTER spaces and dashes go (so a pasted "07911 123 456" keeps every
+   * digit; 15, E.164's most, before the codes load), then formatted as typed. The caret keeps its
+   * place among the digits, so a space the format adds never moves it.
+   */
+  function showPhone(control: HTMLInputElement, region = phoneRegion, caretAt?: number) {
+    const caret = caretAt ?? control.selectionStart ?? control.value.length;
+    const before = control.value.slice(0, caret).replace(/\D/g, '').length;
+    const typed = control.value.replace(/\D/g, '');
+    const max = (phoneKit && region ? phoneKit.maxDigits(region, typed) : undefined) ?? 15;
+    const digits = typed.slice(0, max);
+    const shown = phoneKit && region ? phoneKit.format(digits, region) : digits;
+    if (shown === control.value && caretAt === undefined) return;
+    control.value = shown;
+    if (document.activeElement !== control) return;
+    let at = 0;
+    for (let seen = 0; at < shown.length && seen < before; at += 1) {
+      if (/\d/.test(shown[at] ?? '')) seen += 1;
+    }
+    control.setSelectionRange(at, at);
+  }
+
   function renderField(
     spec: FieldSpec,
     dressed: {
@@ -1580,7 +1603,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 onValueChange={(region) => {
                   setPhoneRegion(region);
                   const control = document.getElementById(id);
-                  if (control instanceof HTMLInputElement) clearIfFixed(control);
+                  if (control instanceof HTMLInputElement) {
+                    /* The number re-set in the new country's format. */
+                    showPhone(control, region, control.value.length);
+                    clearIfFixed(control);
+                  }
                 }}
                 /* A code picked, changed or not, the number is next: focus moves into it (owner,
                    2 Dec 2026). */
@@ -1607,18 +1634,34 @@ export function EnquiryForm(props: EnquiryFormProps) {
               event.preventDefault();
               setPhoneRegion(split.region);
               event.currentTarget.value = split.national;
+              showPhone(event.currentTarget, split.region, split.national.length);
               clearIfFixed(event.currentTarget);
               if (event.currentTarget.form) saveDraft(event.currentTarget.form);
             }}
+            onKeyDown={(event) => {
+              /* Backspace just after a space or bracket the format drew, or Delete just before
+                 one, takes the digit beyond it: the separator is the format's, not the reader's. */
+              const control = event.currentTarget;
+              const { selectionStart: start, selectionEnd: end, value } = control;
+              if (start === null || start !== end) return;
+              const back = event.key === 'Backspace';
+              if (!back && event.key !== 'Delete') return;
+              const next = back ? start - 1 : start;
+              if (next < 0 || next >= value.length || /\d/.test(value[next] ?? '')) return;
+              let digit = next;
+              while (digit >= 0 && digit < value.length && !/\d/.test(value[digit] ?? '')) {
+                digit += back ? -1 : 1;
+              }
+              if (digit < 0 || digit >= value.length) return;
+              event.preventDefault();
+              control.value = value.slice(0, digit) + value.slice(digit + 1);
+              showPhone(control, phoneRegion, back ? digit : start);
+              clearIfFixed(control);
+              if (control.form) saveDraft(control.form);
+            }}
             onInput={(event) => {
               const control = event.currentTarget;
-              /* Digits only, and no more than the chosen country's numbers take (owner, 2 Dec
-                 2026), cut AFTER the spaces and dashes go, so a pasted "07911 123 456" keeps every
-                 digit. 15 is the most any number has (E.164) before the codes load. */
-              const max =
-                (phoneKit && phoneRegion ? phoneKit.maxDigits(phoneRegion) : undefined) ?? 15;
-              const digits = control.value.replace(/\D/g, '').slice(0, max);
-              if (digits !== control.value) control.value = digits;
+              showPhone(control);
               clearIfFixed(control);
             }}
           />
