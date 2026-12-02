@@ -50,6 +50,12 @@ export type SelectControlProps = {
    * `label` names the filter field, `empty` is said when nothing matches.
    */
   search?: { label: string; placeholder?: string; empty: string };
+  /**
+   * Opens the list when the keyboard brings focus to the trigger (owner, 2 Dec 2026: "tabbing into
+   * the country code selector should automatically open it"). Not on a pointer press, which opens
+   * it by its click, and not when focus returns to the trigger after a pick or Escape.
+   */
+  openOnFocus?: boolean;
   className: string;
   'aria-describedby'?: string;
   'aria-label'?: string;
@@ -107,6 +113,7 @@ export function SelectControl({
   indicator,
   check,
   search,
+  openOnFocus = false,
   className,
   'aria-describedby': describedBy,
   'aria-label': ariaLabel,
@@ -144,10 +151,16 @@ export function SelectControl({
     setActive(Math.max(0, Math.min(options.length - 1, at)));
     setOpen(true);
   }
+  /* Set while the list hands focus back to its trigger, so `openOnFocus` does not reopen it. */
+  const returning = useRef(false);
   function hide(refocus = true) {
     setOpen(false);
     setQuery('');
-    if (refocus) triggerRef.current?.focus({ preventScroll: true });
+    if (refocus) {
+      returning.current = true;
+      triggerRef.current?.focus({ preventScroll: true });
+      returning.current = false;
+    }
   }
   /* The list closes and focus returns to the trigger BEFORE the caller hears the new value, so a
      caller may move focus on (the phone's code hands it to the number) inside the same press, which
@@ -346,6 +359,12 @@ export function SelectControl({
         )}
         onClick={() => (open ? hide() : show(chosenInAll >= 0 ? chosenInAll : 0))}
         onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          if (!openOnFocus || open || returning.current) return;
+          /* Keyboard focus only: a pointer press focuses without :focus-visible, then clicks. */
+          if (!event.currentTarget.matches(':focus-visible')) return;
+          show(chosenInAll >= 0 ? chosenInAll : 0);
+        }}
       >
         <span className={styles.selectValue}>{label ?? placeholder ?? ''}</span>
         {indicator ? (

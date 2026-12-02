@@ -1572,6 +1572,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               <Input
                 as="select"
                 appearance="segment"
+                openOnFocus
                 name="phone_country"
                 aria-label="Country code"
                 options={phoneKit?.countries ?? []}
