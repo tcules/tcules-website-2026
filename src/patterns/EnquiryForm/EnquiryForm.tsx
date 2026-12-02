@@ -1599,6 +1599,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               />
             }
             onFocus={wantPhoneKit}
+
             onPaste={(event) => {
               /* A pasted international number sets the country and keeps the rest. */
               const pasted = event.clipboardData.getData('text');
@@ -1612,7 +1613,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
             }}
             onInput={(event) => {
               const control = event.currentTarget;
-              const digits = control.value.replace(/\D/g, '');
+              /* Digits only, and no more than the chosen country's numbers take (owner, 2 Dec
+                 2026), cut AFTER the spaces and dashes go, so a pasted "07911 123 456" keeps every
+                 digit. 15 is the most any number has (E.164) before the codes load. */
+              const max =
+                (phoneKit && phoneRegion ? phoneKit.maxDigits(phoneRegion) : undefined) ?? 15;
+              const digits = control.value.replace(/\D/g, '').slice(0, max);
               if (digits !== control.value) control.value = digits;
               clearIfFixed(control);
             }}

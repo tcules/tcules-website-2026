@@ -33,6 +33,13 @@ export type PhoneKit = {
   countries: CountryOption[];
   /** A number as typed, in the chosen country: valid, and how it is sent ("+44 7911 123456"). */
   check: (national: string, region: string) => PhoneCheck;
+  /**
+   * The most digits a number in the country can take as typed: its longest valid national number,
+   * plus its trunk prefix where it has one, since people type the 0 of 07911 out of habit (owner,
+   * 2 Dec 2026: a cap on what can be typed; a flat 10 would refuse real numbers in China, Germany
+   * and India).
+   */
+  maxDigits: (region: string) => number | undefined;
   /** A pasted international number ("+44 7911 123456"): its country and its national digits. */
   split: (pasted: string) => { region: string; national: string } | undefined;
 };
@@ -62,8 +69,20 @@ export function loadPhoneKit(): Promise<PhoneKit> {
     const rest = countries.filter((country) => !POPULAR.includes(country.value));
     const last = first.at(-1);
     if (last) last.endsGroup = true;
+    const metadata = new lib.Metadata();
     return {
       countries: [...first, ...rest],
+      maxDigits(region) {
+        if (!lib.isSupportedCountry(region)) return undefined;
+        metadata.selectNumberingPlan(region as never);
+        /* nationalPrefix() is in the library but not in its types. */
+        const plan = metadata.numberingPlan as
+          | (typeof metadata.numberingPlan & { nationalPrefix(): string | undefined })
+          | undefined;
+        const lengths = plan?.possibleLengths() ?? [];
+        if (lengths.length === 0) return undefined;
+        return Math.max(...lengths) + (plan?.nationalPrefix()?.length ?? 0);
+      },
       check(national, region) {
         const number = lib.parsePhoneNumberFromString(national, region as never);
         return number?.isValid()
