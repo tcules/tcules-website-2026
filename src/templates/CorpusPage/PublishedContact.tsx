@@ -251,6 +251,9 @@ export function PublishedContact({ page }: { page: ContactPageModel }) {
                 align: 'center-narrow',
                 note: proof ? <HeroProof proof={proof} /> : undefined,
                 copyFoot: careers ? <CareersRoute careers={careers} /> : undefined,
+                /* The pixel grid behind the form, fading before the band's edges (owner, 2 Dec
+                   2026: canvas A2). */
+                texture: 'panel',
               }
             : undefined
         }

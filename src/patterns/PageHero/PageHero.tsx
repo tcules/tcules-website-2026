@@ -590,8 +590,15 @@ type PageHeroBaseProps = {
    * the stepped `foot` and `field` recipes were retired; a hard-edged block reads as an object
    * competing with the copy, not as rhythm). Refused with a development warning there, and on any
    * ground but paper (§ 6.2).
+   *
+   * `'panel'` (owner, 2 Dec 2026, /contact, canvas A2): with a `panel` beside the copy, the field
+   * sits behind the panel instead. One feathered ellipse centred near the end edge runs off it at
+   * full strength, fades toward the copy, and fades to nothing before the band's top and bottom so
+   * no band edge cuts it; the panel's own ground stops it at the panel's edge. Below 1024, where the
+   * panel drops under the copy, the field sits behind the panel in the band's lower half. Drawn at
+   * the grid's strength 2, as it was picked.
    */
-  texture?: boolean;
+  texture?: boolean | 'panel';
   /** A one-line announcement above the hero (showcase pages only). See `HeroAnnouncement`. */
   announcement?: HeroAnnouncement;
   /**
@@ -1685,7 +1692,39 @@ export function PageHero({
                         : 'hero-stacked'
       }
     >
-      {faded ? (
+      {faded && texture === 'panel' ? (
+        /* panel: canvas A2's field, the same recipe in TextureShape's (Figma) blur units. */
+        <>
+          <Texture
+            className={styles.fade}
+            strength={2}
+            fade={{ top: 0.16, bottom: 0.16, start: 0.4 }}
+          >
+            <TextureShape
+              kind="ellipse"
+              top="4%"
+              right="-20%"
+              width="68%"
+              height="92%"
+              blur={220}
+            />
+          </Texture>
+          <Texture
+            className={styles.fadeCorner}
+            strength={2}
+            fade={{ top: 0.45, bottom: 0.1, start: 0.08 }}
+          >
+            <TextureShape
+              kind="ellipse"
+              top="46%"
+              right="-48%"
+              width="140%"
+              height="52%"
+              blur={120}
+            />
+          </Texture>
+        </>
+      ) : faded ? (
         /* end-fade: Statement's recipe, a direct child of Section so the field is the band's
            padding box. Run from −50% to 150% of the band's height, so the blur's vertical falloff
            is clipped and the grid holds full strength along the end edge. From 1024 only. */

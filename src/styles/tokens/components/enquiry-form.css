@@ -123,6 +123,7 @@
   --enq-composer-edge-focus: var(--color-brandeis-500);
   --enq-divider: var(--color-neutral-200);
   --enq-outline-rule: var(--color-neutral-300); /* decoration: the box's edge, a step over the divider */
+  --enq-outline-ground: var(--color-paper); /* the band's own ground, so the box is opaque over a texture field */
 }
 
 [data-surface='tint'] {
@@ -155,6 +156,7 @@
     --color-neutral-200
   ); /* decoration; the paper step, quieter on the deeper ground (owner, 19 Nov 2026) */
   --enq-outline-rule: var(--color-neutral-300); /* decoration */
+  --enq-outline-ground: var(--color-paper-deep); /* the band's own ground, so the box is opaque over a texture field */
 }
 
 [data-surface='ink'] {
@@ -185,6 +187,7 @@
   --enq-composer-edge-focus: var(--color-brandeis-300);
   --enq-divider: var(--color-neutral-700);
   --enq-outline-rule: var(--color-neutral-700); /* decoration */
+  --enq-outline-ground: var(--color-neutral-950); /* the band's own ground, so the box is opaque over a texture field */
 }
 
 [data-surface='blue'] {
@@ -214,4 +217,5 @@
   --enq-composer-edge-focus: var(--color-white);
   --enq-divider: var(--color-brandeis-300);
   --enq-outline-rule: var(--color-brandeis-300); /* decoration */
+  --enq-outline-ground: var(--color-brandeis-500); /* the band's own ground, so the box is opaque over a texture field */
 }

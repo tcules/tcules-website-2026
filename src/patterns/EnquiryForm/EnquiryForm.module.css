@@ -32,15 +32,17 @@
   max-inline-size: var(--enq-form-measure);
 }
 
-/* `frame="outline"` (owner, 19 Nov 2026, /contact): a hairline box on the band's own ground. No fill
-   and no shadow, so the surface the form reads is still its band's, and every --enq-* and control
-   token inside resolves as it does unframed. The inset is the box's own air against its edge (the
+/* `frame="outline"` (owner, 19 Nov 2026, /contact): a hairline box on the band's own ground. Filled
+   with that same ground and no shadow, so the surface the form reads is still its band's, every
+   --enq-* and control token inside resolves as it does unframed, and a texture field behind the box
+   stops at its edge (the textured Contact hero, owner 2 Dec 2026). The inset is the box's own air against its edge (the
    island form's values, duplicated by value: token rule 6). */
 .outline {
   padding-block: var(--enq-outline-inset-block);
   padding-inline: var(--enq-outline-inset-inline);
   border: var(--enq-divider-width) solid var(--enq-outline-rule);
   border-radius: var(--enq-outline-radius);
+  background-color: var(--enq-outline-ground);
 }
 
 /* The form's own head (`head`, owner 19 Nov 2026, /contact): an h2 at h4 scale (a form's card, not a

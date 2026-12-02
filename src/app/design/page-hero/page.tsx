@@ -1726,6 +1726,28 @@ export default async function PageHeroSpecimenPage() {
         />
       </div>
 
+      {/* ── 23g · texture="panel" (the contact hero's field behind the form) ────────── */}
+      <div>
+        <PageHero
+          arrangement="beside"
+          align="center-narrow"
+          eyebrow="Contact"
+          title="Contact Tcules about the product you're building or changing"
+          titleSize="h1"
+          body={[PARAS[0] ?? '']}
+          texture="panel"
+          panel={
+            <Box tall accent>
+              panel · the caller&apos;s form
+            </Box>
+          }
+        />
+        <Note
+          title="23g · arrangement=beside · texture=panel"
+          note="Owner, 2 Dec 2026 (/contact, canvas A2): the pixel grid at strength 2 through one feathered ellipse behind the panel. It runs off the end edge at full strength, fades toward the copy, and fades to nothing before the band's top and bottom, so no band edge cuts it. Below 1024 it sits behind the panel in the band's lower half. The panel's own ground stops it at the panel's edge (EnquiryForm's outline box is filled with its band's ground)."
+        />
+      </div>
+
       {/* ── 23d · The aside note on a hairline (the contact hero) ───────────────── */}
       {(['paper', 'tint', 'ink', 'blue'] as const).map((surface) => (
         <div key={`23d-${surface}`}>

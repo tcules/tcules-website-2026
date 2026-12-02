@@ -19,6 +19,21 @@ export type TextureProps = {
    */
   children: ReactNode;
   className?: string;
+  /**
+   * Fades the whole field out toward its edges, multiplied over the shapes: each value is the
+   * fraction of the field, from that edge, over which the grid rises from nothing to the shapes'
+   * own strength. For a field that must end inside its band however the band reflows, where a
+   * blurred shape alone would reach the band's edge and be cut there in a straight line (owner,
+   * 1 Dec 2026: "the hard edge on the texture makes me cringe"). `start` is the inline start
+   * (left; the site is LTR). Omitted edges do not fade.
+   */
+  fade?: { top?: number; bottom?: number; start?: number };
+  /**
+   * Multiplies the spec's alphas, capped at 1. The spec's strength (1) is the default and the rule;
+   * 2 is the textured Contact hero's, seen and picked there at 2 (owner, 2 Dec 2026), and is not to
+   * be reached for elsewhere without the owner.
+   */
+  strength?: 1 | 2;
 };
 
 /**
@@ -62,9 +77,19 @@ const useSvgId = (prefix: string) => `${prefix}${useId().replace(/[^a-zA-Z0-9_-]
  *
  * Decorative only — hidden from assistive tech, and it takes no pointer events.
  */
-export function Texture({ children, className }: TextureProps) {
+export function Texture({ children, className, fade, strength = 1 }: TextureProps) {
   const pattern = useSvgId('tex-grid-');
   const mask = useSvgId('tex-mask-');
+  const fadeV = useSvgId('tex-fade-v-');
+  const fadeH = useSvgId('tex-fade-h-');
+  const vertical = fade !== undefined && (fade.top !== undefined || fade.bottom !== undefined);
+  const horizontal = fade?.start !== undefined;
+
+  let field = (
+    <rect width="100%" height="100%" fill={`url(#${pattern})`} mask={`url(#${mask})`} />
+  );
+  if (horizontal) field = <g mask={`url(#${fadeH}-m)`}>{field}</g>;
+  if (vertical) field = <g mask={`url(#${fadeV}-m)`}>{field}</g>;
 
   return (
     <svg aria-hidden="true" focusable="false" className={cx(styles.texture, className)}>
@@ -82,15 +107,53 @@ export function Texture({ children, className }: TextureProps) {
               y={c.y}
               width={c.width}
               height={c.height}
-              fillOpacity={c.alpha}
+              fillOpacity={Math.min(1, c.alpha * strength)}
             />
           ))}
         </pattern>
         <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
           {children}
         </mask>
+        {vertical ? (
+          <>
+            <linearGradient id={fadeV} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="white" stopOpacity={fade?.top ? 0 : 1} />
+              <stop offset={fade?.top ?? 0} stopColor="white" />
+              <stop offset={1 - (fade?.bottom ?? 0)} stopColor="white" />
+              <stop offset="1" stopColor="white" stopOpacity={fade?.bottom ? 0 : 1} />
+            </linearGradient>
+            <mask
+              id={`${fadeV}-m`}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+            >
+              <rect width="100%" height="100%" fill={`url(#${fadeV})`} />
+            </mask>
+          </>
+        ) : null}
+        {horizontal ? (
+          <>
+            <linearGradient id={fadeH} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="white" stopOpacity={0} />
+              <stop offset={fade?.start ?? 0} stopColor="white" />
+            </linearGradient>
+            <mask
+              id={`${fadeH}-m`}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+            >
+              <rect width="100%" height="100%" fill={`url(#${fadeH})`} />
+            </mask>
+          </>
+        ) : null}
       </defs>
-      <rect width="100%" height="100%" fill={`url(#${pattern})`} mask={`url(#${mask})`} />
+      {field}
     </svg>
   );
 }
