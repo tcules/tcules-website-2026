@@ -157,7 +157,7 @@ export type {
   CtaContact,
 } from './CtaSection';
 
-export { EnquiryForm } from './EnquiryForm';
+export { EnquiryForm, usePageForm } from './EnquiryForm';
 export type {
   AuditUrlLabel,
   EnquiryChoice,
@@ -405,6 +405,9 @@ export {
 } from './Gateway';
 
 /* Product-design round 6 (11 Oct 2026, page-mapping § 23): four bands designed for their job. */
+/* BottomSheet — a sheet up from a phone's bottom edge over the dimmed page (F.5). */
+export { BottomSheet, type BottomSheetProps } from './BottomSheet';
+
 /* OfferSheet — what the buyer gets, as one offer, the client's words anchored beside it. */
 export {
   OfferSheet,

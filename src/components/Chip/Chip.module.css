@@ -27,8 +27,7 @@
   margin: 0;
   opacity: 0;
   cursor: inherit;
-  /* Above the face: the hover lift's transform makes the face its own layer, which would
-     otherwise paint over the input and take the pointer from it. */
+  /* Above the face, so the face never takes the pointer from it. */
   z-index: 1;
 }
 
@@ -45,9 +44,12 @@
   color: var(--chip-fg);
   font: var(--chip-text);
   text-wrap: balance;
-  /* Transform only: the hover is a move, and a fill that faded in would read as a hover ground
-     (owner, 19 Oct 2026). Checking swaps the colours at once; the tick's scale is the motion. */
-  transition: transform var(--chip-transition-duration) var(--chip-transition-easing);
+  /* Hover is a colour, not a move (owner, 19 Nov 2026: "I don't like that they move on hover; a
+     subtle colour change instead"): an unpicked chip takes a pale tint and its rule firms, on the
+     chip's one curve. Checking swaps the colours at once; the tick's scale is the motion. */
+  transition:
+    background-color var(--chip-transition-duration) var(--chip-transition-easing),
+    border-color var(--chip-transition-duration) var(--chip-transition-easing);
 }
 
 /* The tick takes no width at rest, so an unpicked label is centred in its pill; checked, it opens
@@ -69,11 +71,14 @@
   min-inline-size: 0;
 }
 
-.chip:hover .input:not(:disabled) + .face {
-  transform: translateY(var(--chip-lift));
+.chip:not(.index):hover .input:not(:disabled, :checked) + .face {
+  border-color: var(--chip-rule-hover);
+  background-color: var(--chip-bg-hover);
 }
 
 .input:checked + .face {
+  /* Checking swaps the colours at once: the hover's colour curve is for the pointer, not the pick. */
+  transition: none;
   column-gap: var(--chip-tick-gap);
   border-color: var(--chip-rule-checked);
   background: var(--chip-bg-checked);
@@ -145,7 +150,6 @@
 }
 
 .index:hover .input:not(:disabled) + .face {
-  transform: none;
   color: var(--chip-index-fg-checked);
 }
 

@@ -120,6 +120,254 @@
   color: var(--enq-success-ink);
 }
 
+/* The sales sent view (F.4). It takes the height the form had (`--enq-sent-block`, measured the
+   moment before the swap), so the card never changes size; with nothing measured (opened sent) it
+   is its content's height. Centred: the drawing, the heading and its line, then the question. */
+.sent {
+  /* Runtime values the component sets inline over these rests: the form's measured height, and the
+     drawing's fitted height. */
+  --enq-sent-block: auto;
+  --enq-sent-art-fit: var(--enq-sent-art-block);
+
+  inline-size: 100%;
+  min-inline-size: var(--enq-form-min-inline);
+  min-block-size: var(--enq-sent-block);
+  color: var(--enq-success-ink);
+  text-align: center;
+  animation: enq-sent-in var(--enq-sent-duration) var(--enq-transition-easing) both;
+}
+
+.sentStack {
+  min-block-size: inherit;
+}
+
+/* The drawing's height is its own unless the view has to fit a shorter form, when the component
+   sets `--enq-sent-art-fit`; the width follows from the drawing's ratio. */
+.sentArt {
+  display: block;
+  block-size: var(--enq-sent-art-fit);
+  aspect-ratio: var(--enq-sent-art-ratio);
+}
+
+.sentArt[hidden] {
+  display: none;
+}
+
+.sentHeading {
+  font: var(--text-h3);
+  letter-spacing: var(--text-h3-tracking);
+  text-wrap: var(--text-title-wrap);
+}
+
+.sentBody {
+  color: var(--enq-hint-ink);
+  font: var(--text-body);
+  text-wrap: var(--text-running-wrap);
+}
+
+/* The question sits under a hairline across the view. The inset is the question's own from the
+   hairline, not outer spacing. Scoped under .sent so it outranks the fieldset reset in .group. */
+.sent .sentAsk {
+  padding-block-start: var(--gap-text);
+  border-block-start: var(--enq-divider-width) solid var(--enq-divider);
+}
+
+/* "Into the tray" (SentTray): an illustration, so its colours are its own, inside the drawing, as
+   in the illustration files. This module only sizes it and plays it: the card waits, slides along
+   the path into the tray, and the check pops up over it, once, as the view arrives. */
+.tray {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.traySlide {
+  animation: enq-tray-slide var(--enq-sent-tray-duration) var(--enq-sent-tray-easing) both;
+}
+
+.trayPop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: enq-tray-pop var(--enq-sent-tray-duration) linear both;
+}
+
+@keyframes enq-tray-slide {
+  0%,
+  19% {
+    transform: translate(var(--enq-sent-tray-from-x), var(--enq-sent-tray-from-y));
+  }
+  73%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes enq-tray-pop {
+  0%,
+  74% {
+    transform: scale(0);
+  }
+  90% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The sheet's foot (F.5): it stays at the bottom of the sheet while the fields scroll under it, on
+   the sheet's own ground so nothing shows through. Its ground and its hairline run edge to edge
+   across the sheet (owner, 1 Dec 2026): a border image painted past its sides by --enq-sheet-bleed,
+   which the sheet clips, while its content keeps the sheet's inset. The image replaces .dressFoot's
+   hairline with the same rule, drawn across the full width. */
+.sheetFoot {
+  position: sticky;
+  inset-block-end: 0;
+  background-color: var(--enq-sheet-ground);
+  border-image: linear-gradient(
+      var(--enq-divider) 0 var(--enq-divider-width),
+      var(--enq-sheet-ground) 0
+    )
+    fill 0 / 0 / 0 var(--enq-sheet-bleed);
+  transition: filter var(--enq-transition-duration) var(--enq-transition-easing);
+}
+
+/* The sheet's foot and the sent view's last row carry the sheet's bottom inset themselves (the sheet
+   is `flushEnd`), so the button keeps air under it when a keyboard is up (owner, 30 Nov 2026), and
+   the phone's safe area at the very bottom. */
+.sheetFoot,
+.sheetEnd {
+  padding-block-end: calc(var(--enq-sheet-end) + var(--enq-sheet-safe));
+}
+
+/* While the form runs on under the foot, a soft shadow above the foot's hairline says there is more
+   to scroll to; none once it is scrolled to its end (owner, 30 Nov 2026). The sheet says which
+   (BottomSheet's `data-more-below`). A drop shadow, so it follows the ground across the full width. */
+:global(dialog[data-more-below]) .sheetFoot {
+  filter: var(--enq-sheet-foot-shadow);
+}
+
+/* A control scrolled into view (the next field after a keyboard's Next, a field tapped behind the
+   keyboard, the first error on a send) brings its whole field with it: its label and air above, air
+   below, and its message when it has one; in the sheet it also keeps clear of the foot. The field's
+   edge, not the control's, meets the screen's (owner, 1 Dec 2026). A scroll the reader makes is
+   theirs: nothing pulls a field back into view. */
+.field :is(input, textarea, select) {
+  scroll-margin-block: calc(var(--enq-field-head) + var(--gap-text)) var(--gap-text);
+}
+
+.field :is(input, textarea, select)[aria-invalid='true'] {
+  scroll-margin-block-end: calc(var(--enq-field-message) + var(--gap-text));
+}
+
+.inSheet .field :is(input, textarea, select) {
+  scroll-margin-block-end: calc(var(--enq-sheet-foot-block) + var(--gap-text));
+}
+
+.inSheet .field :is(input, textarea, select)[aria-invalid='true'] {
+  scroll-margin-block-end: calc(
+    var(--enq-sheet-foot-block) + var(--enq-field-message) + var(--gap-text)
+  );
+}
+
+/* Sending (F.4): the submit keeps its resting width, the resting label held invisibly under the
+   spinner and "Sending" so the button does not resize. */
+.sending {
+  position: relative;
+}
+
+.sendingKeep {
+  visibility: hidden;
+}
+
+.sendingNow {
+  position: absolute;
+  inset: 0;
+}
+
+.spinner {
+  inline-size: var(--enq-spinner-size);
+  block-size: var(--enq-spinner-size);
+  border: var(--enq-spinner-width) solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: enq-spin var(--enq-spinner-duration) linear infinite;
+}
+
+@keyframes enq-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes enq-sent-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A sales form held invisible, at its full height, while a remembered send's card is on its way
+   (the head script's mark, cleared by the form before paint). Visibility, not display, so the card
+   still measures the form's height. */
+:global(html[data-sales-sent]) .form[data-form-type='sales'] {
+  visibility: hidden;
+}
+
+/* The question's timer (F.4): a line over the hairline above the question, shrinking back towards
+   its start over the question's time (`--enq-ask-for`, set by the component from ASK_FOR, so the
+   drawn time and the real one are one number). A plain countdown runs backwards, right to left
+   (owner, 30 Nov 2026); the slider's bar empties towards its next slide, which this has none of.
+   With reduced motion it does not move: the line stays full until the question gives way. */
+.sentTimed {
+  --enq-ask-for: 0ms;
+
+  position: relative;
+}
+
+.sentTimer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(-1 * var(--enq-divider-width));
+  block-size: var(--enq-sent-timer-width);
+  background: var(--enq-sent-timer-ink);
+  transform-origin: left center;
+  animation: enq-ask-timer var(--enq-ask-for) linear both;
+}
+
+@keyframes enq-ask-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* The question giving way to "Send another" on the sent view: the same plain fade the view
+   arrived with. */
+.sentSwap {
+  animation: enq-sent-in var(--enq-sent-duration) var(--enq-transition-easing) both;
+}
+
+/* The already-sent card draws the tray at rest. */
+.trayStill .traySlide,
+.trayStill .trayPop {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sentTimer {
+    animation: none;
+  }
+
+  .sent,
+  .sentSwap,
+  .traySlide,
+  .trayPop {
+    animation: none;
+  }
+}
+
 /* The success mark: the check at 24 in the accent. It was neutral ink, and the one glyph in the
    form that says "done" read as black and white. */
 .successMark {

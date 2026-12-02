@@ -1,7 +1,14 @@
 'use client';
 
-import type { FocusEvent, FormEvent, ReactNode } from 'react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import type { CSSProperties, FocusEvent, FormEvent, ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import {
   Button,
@@ -17,6 +24,8 @@ import { conversionFor, type FormType, pressedCtaRecently, track } from '@/lib/a
 import { submitProtectedForm } from '@/lib/client-contact-submit';
 import { cx } from '@/lib/cx';
 import { suggestEmail } from '@/lib/email-suggest';
+import { FORMS_MOCKED, mockSubmit } from '@/lib/form-mock';
+import { HEARD_ABOUT } from '@/lib/heard-about';
 import { loadPhoneKit, type PhoneKit } from '@/lib/phone';
 import { guessRegion } from '@/lib/phone-region';
 import {
@@ -26,13 +35,16 @@ import {
   markSent,
   readDraft,
   subscribeDraft,
+  useSent,
   writeDraft,
 } from '@/lib/form-store';
 import { PRESS_EVENT, type PressEventDetail, readEntry } from '@/lib/enquiry-entry';
 import { ENQUIRY_ROLE_ATTRIBUTE } from '@/lib/enquiry-pick';
-import { ROUTES } from '@/lib/routes';
+import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
+import { registerPageForm } from './page-form';
+import { SentTray } from './SentTray';
 
 /* The plain noun first; the two longer labels stay for the placements whose page asks a different
    question of the link. See § Field labels on FieldGroup. */
@@ -70,6 +82,65 @@ export type EnquiryContextBase = {
   campaign: string;
 };
 
+/* Journey 2's dates, in the site's British English: "27 Nov" on the card and the tag, "Monday 30
+   November" for the reply. Read in the browser only, so the server never formats them. */
+/* Written out by hand rather than by Intl, whose en-GB output gains a comma after the weekday in
+   some browsers: the site's British form, day before month, no comma ("Tuesday 1 December"). */
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_MONTH = {
+  format: (at: number) => {
+    const day = new Date(at);
+    return `${day.getDate()} ${(MONTHS[day.getMonth()] ?? '').slice(0, 3)}`;
+  },
+};
+const LONG_DAY = {
+  format: (at: number) => {
+    const day = new Date(at);
+    return `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+  },
+};
+
+/**
+ * Fit a sent or already-sent view to the form's height (F.4): its drawing gives up height first,
+ * down to its floor, so a shorter form keeps its card's size. Below its floor the drawing steps out;
+ * only if the words alone still do not fit does the view run taller.
+ */
+function fitSentArt(view: HTMLElement, art: HTMLElement, block: number) {
+  view.style.setProperty('--enq-sent-block', `${block}px`);
+  const style = getComputedStyle(view);
+  const full = parseFloat(style.getPropertyValue('--enq-sent-art-block'));
+  const floor = parseFloat(style.getPropertyValue('--enq-sent-art-floor'));
+  view.style.removeProperty('--enq-sent-art-fit');
+  art.hidden = false;
+  const rest = view.scrollHeight - art.offsetHeight;
+  const room = Math.min(full, block - rest);
+  art.hidden = room < floor;
+  view.style.setProperty('--enq-sent-art-fit', `${Math.max(floor, room)}px`);
+}
+
+/** How long the sent view asks "How did you hear about us?" (owner, 30 Nov 2026): one timer. When
+    it ends the picks are recorded, once, and the question gives way. A reader who leaves sooner has
+    their picks recorded as they go. */
+const ASK_FOR = 20_000;
+
+/** How long a phone's keyboard takes to rise after a field takes focus, before the field is brought
+    fully into view in the room left above it. */
+const KEYBOARD_SETTLE = 300;
+
 type SharedProps = {
   action: string;
   /**
@@ -78,6 +149,23 @@ type SharedProps = {
    * decides the conversion: only a sales submission is a lead.
    */
   formType?: FormType;
+  /**
+   * Opens on the sent view, as if this form had just been sent (F.4): the specimen's state, and the
+   * way a later visit will show a send the browser remembers (Journey 2, once designed). Nothing is
+   * posted from it, the follow-up answers included.
+   */
+  showSent?: boolean;
+  /**
+   * Drawn inside the phone's bottom sheet (F.5, the locked bottom-sheet boards): the reply line over a
+   * full-width send in a foot that stays at the sheet's foot while the fields scroll, and the sent
+   * view and the already-sent card at their own height (the sheet may change height; the page's card
+   * may not). A sheet's form never registers as the page's form.
+   */
+  inSheet?: boolean;
+  /** "Done" on the sent view and the already-sent card: closes what holds the form (the sheet). */
+  onDone?: () => void;
+  /** Told when a send starts and when it ends, so a sheet can hold itself open while it goes. */
+  onSendingChange?: (sending: boolean) => void;
   onSubmitted?: () => void;
   /**
    * How wide the form sets (cmp-form fix round, 6 Oct 2026). ONE policy for every variant: the form
@@ -463,7 +551,7 @@ function FieldGroup({
        message, the control's row taking the height (`fillFirst`). The control is a grid item at the
        default stretch, so it fills its row. */
     return (
-      <Layout rowGap="tight" fillLast>
+      <Layout rowGap="tight" fillLast className={styles.field}>
         {labelRow}
         <Layout rowGap={message || suggestion ? 'tight' : undefined} fillFirst>
           {children}
@@ -477,7 +565,10 @@ function FieldGroup({
        message row is mounted (it is the live region) and must cost nothing, so with no message the
        group states no row gap and the empty row is zero tall. A visible label always opens a
        `tight` above its control. */
-    <Layout rowGap={message || visibleLabel || suggestion ? 'tight' : undefined}>
+    <Layout
+      rowGap={message || visibleLabel || suggestion ? 'tight' : undefined}
+      className={styles.field}
+    >
       {visibleLabel ? (
         labelRow
       ) : (
@@ -501,7 +592,8 @@ function FieldGroup({
 function messageFor(spec: FieldSpec, control: HTMLInputElement | HTMLTextAreaElement): string {
   if (control.value.trim() === '') return spec.empty;
   if (spec.type === 'url') return validLink(control.value) ? '' : 'Enter a valid link';
-  if (control instanceof HTMLInputElement && control.validity.typeMismatch) return 'Enter a valid email';
+  if (control instanceof HTMLInputElement && control.validity.typeMismatch)
+    return 'Enter a valid email';
   return '';
 }
 
@@ -552,7 +644,12 @@ type FieldSpec = {
    addresses never capitalise or correct, free text writes sentences with spelling help. */
 const KEYS = {
   name: { autoCapitalize: 'words', spellCheck: false, enterKeyHint: 'next' },
-  address: { inputMode: 'email', autoCapitalize: 'off', spellCheck: false, enterKeyHint: 'next' },
+  address: {
+    inputMode: 'email',
+    autoCapitalize: 'off',
+    spellCheck: false,
+    enterKeyHint: 'next',
+  },
   link: { inputMode: 'url', autoCapitalize: 'off', spellCheck: false, enterKeyHint: 'next' },
   prose: { autoCapitalize: 'sentences', spellCheck: true },
 } as const satisfies Record<string, FieldSpec['keys']>;
@@ -650,7 +747,21 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const turnstile = useRef<TurnstileWidgetHandle>(null);
   const [verificationError, setVerificationError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
-  const [lifecycle, setLifecycle] = useState<Lifecycle>('idle');
+  /* In the sheet, the foot's height, so a field scrolled into view keeps clear of it (the
+     stylesheet's .inSheet .field). */
+  const sheetFootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    const foot = sheetFootRef.current;
+    if (!props.inSheet || !form || !foot || typeof ResizeObserver === 'undefined') return;
+    const measure = () =>
+      form.style.setProperty('--enq-sheet-foot-block', `${Math.ceil(foot.offsetHeight)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(foot);
+    return () => observer.disconnect();
+  });
+  const [lifecycle, setLifecycle] = useState<Lifecycle>(props.showSent ? 'success' : 'idle');
   const [messages, setMessages] = useState<FieldMessages>(EMPTY_MESSAGES);
   /* The email field's suggestion for a mistyped domain (F.3), offered when the reader leaves the
      field: help, not an error, so it is the one thing a form says before a send
@@ -661,12 +772,56 @@ export function EnquiryForm(props: EnquiryFormProps) {
      order the needs were checked, so the latest pick's prompt wins. */
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [stageValue, setStageValue] = useState('');
+  /* The sent view keeps the form's height (F.4: no state changes the card's height), so the form is
+     measured the moment before it is replaced. */
+  const [sentBlock, setSentBlock] = useState(0);
+  /* The enquiry just sent and its one-time key: the sent view's answers join it (F.4). */
+  const sentEnquiry = useRef<{ documentId: string; token: string } | undefined>(undefined);
+  const sentArt = useRef<HTMLSpanElement>(null);
+  /* The sent view's question has had its time (ASK_FOR) and given way to "Send another". */
+  const [askDone, setAskDone] = useState(false);
+  /* Whether the sent view asks its question: only when the answers have an enquiry to join. */
+  const [asksHeard, setAsksHeard] = useState(false);
+  /* The answers wait for the question's timer (ASK_FOR): the latest set replaces anything still
+     waiting, and goes when the timer ends, or at once when the page is left. A beacon outlives the page; where it is refused, a keepalive fetch does the same job. Best
+     effort: the enquiry has already gone, so a lost answer is silent. */
+  const followUpWaiting = useRef<FormData | null>(null);
+  const followUpFlush = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    function flush() {
+      const body = followUpWaiting.current;
+      if (!body) return;
+      followUpWaiting.current = null;
+      if (FORMS_MOCKED) {
+        console.info(
+          '[forms mock] follow-up',
+          Object.fromEntries(body),
+          body.getAll('heard_about'),
+        );
+        return;
+      }
+      if (navigator.sendBeacon?.(ENDPOINTS.enquiryFollowUp, body)) return;
+      void fetch(ENDPOINTS.enquiryFollowUp, { method: 'POST', body, keepalive: true }).catch(
+        () => undefined,
+      );
+    }
+    window.addEventListener('pagehide', flush);
+    followUpFlush.current = flush;
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
 
   const variant = props.variant ?? 'enquiry';
   const onSubmitted = props.onSubmitted;
   const urlLabel = props.urlLabel ?? (variant === 'audit' ? 'Site to audit' : 'Website');
   const appearance = props.fields === 'line' ? 'line' : 'box';
   const submitting = lifecycle === 'submitting';
+  const onSendingChange = props.onSendingChange;
+  useEffect(() => {
+    onSendingChange?.(submitting);
+  }, [submitting, onSendingChange]);
   const invalidCount = Object.values(messages).filter(Boolean).length;
   const bounds = props.width === 'measure' ? styles.measure : styles.track;
 
@@ -674,6 +829,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
 
   /* The journey's analytics (spec § 6): names and IDs only, never what is typed. */
   const formType: FormType = props.formType ?? 'sales';
+  /* The page's sales form registers itself for the phone's bottom sheet to draw the same form (F.5).
+     Once per mount: a page's form does not change its props while the page is open. */
+  useEffect(() => {
+    if (formType !== 'sales' || props.inSheet || props.showSent) return;
+    return registerPageForm(props);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const placement = props.variant === 'contact' ? 'contact' : props.context.placement;
   const startedTracked = useRef(false);
 
@@ -721,6 +883,25 @@ export function EnquiryForm(props: EnquiryFormProps) {
     observer.observe(form);
     return () => observer.disconnect();
   }, [formType]);
+  /* A field moved into on the page (a keyboard's Next, a tap) comes fully into view once the
+     keyboard is up: its label and air above, kept by its scroll margin (the stylesheet's .field).
+     Already in view, it does not move. The sheet does the same for what it holds. */
+  function revealField(event: FocusEvent<HTMLFormElement>) {
+    const control = event.target;
+    if (props.inSheet) return;
+    if (
+      !(
+        control instanceof HTMLInputElement ||
+        control instanceof HTMLTextAreaElement ||
+        control instanceof HTMLSelectElement
+      ) ||
+      control.type === 'hidden'
+    )
+      return;
+    window.setTimeout(() => {
+      if (document.activeElement === control) control.scrollIntoView({ block: 'nearest' });
+    }, KEYBOARD_SETTLE);
+  }
   function trackStart(event: FocusEvent<HTMLFormElement>) {
     if (startedTracked.current) return;
     const control = event.target;
@@ -776,11 +957,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return () => observer.disconnect();
   }, [asksPhone]);
   /** The phone field's message: empty, not a number in the chosen country, or none. */
-  function phoneMessage(spec: FieldSpec, control: HTMLInputElement | HTMLTextAreaElement): string {
+  function phoneMessage(
+    spec: FieldSpec,
+    control: HTMLInputElement | HTMLTextAreaElement,
+  ): string {
     const digits = control.value.replace(/\D/g, '');
     if (digits === '') return spec.empty;
     if (phoneKit && !phoneRegion) return 'Choose your country code';
-    if (phoneKit && phoneRegion) return phoneKit.check(digits, phoneRegion).valid ? '' : 'Enter a valid phone number';
+    if (phoneKit && phoneRegion)
+      return phoneKit.check(digits, phoneRegion).valid ? '' : 'Enter a valid phone number';
     return digits.length >= 6 && digits.length <= 15 ? '' : 'Enter a valid phone number';
   }
   /** A field's message on send: the phone has its own check, every other field the shared one. */
@@ -795,6 +980,27 @@ export function EnquiryForm(props: EnquiryFormProps) {
      placement of a form of this type on the page shares it, so the page's form and the phone's sheet
      are one form, typing included. Hidden context is never part of it, it is the placement's. */
   const draftKey = formType;
+
+  const rememberedSales = useSent('sales');
+  const remembered = formType === 'sales' && !props.showSent ? rememberedSales : undefined;
+  const [pressedAgain, setPressedAgain] = useState(0);
+  const writingAgain = Boolean(remembered && pressedAgain === remembered.sentAt);
+  const showAlready =
+    Boolean(remembered) &&
+    !writingAgain &&
+    lifecycle !== 'success' &&
+    lifecycle !== 'submitting';
+  /* The head script's mark (lib/form-store SENT_EARLY_SCRIPT) holds a sales form invisible until
+     the browser's answer is in; this is the commit where it is, so the mark goes before paint. */
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  useLayoutEffect(() => {
+    if (hydrated && formType === 'sales')
+      document.documentElement.removeAttribute('data-sales-sent');
+  }, [hydrated, formType]);
 
   /** Put a draft's values into this placement's controls, leaving the one being typed in alone. */
   function applyDraft(form: HTMLFormElement, draft: Draft | undefined) {
@@ -828,7 +1034,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return subscribeDraft(draftKey, instanceId, (next) => {
       if (formRef.current) applyDraft(formRef.current, next);
     });
-  }, [draftKey, instanceId]);
+    // The form mounts again when the already-sent card gives way to it.
+  }, [draftKey, instanceId, showAlready]);
 
   /* A link elsewhere on the page that names a role (`ENQUIRY_ROLE_ATTRIBUTE`, /careers' open roles):
      following it picks that chip here, so a reader who found their role does not pick it twice. The
@@ -882,13 +1089,97 @@ export function EnquiryForm(props: EnquiryFormProps) {
   }
 
   useEffect(() => {
-    if (lifecycle !== 'success') return;
-    successRef.current?.focus();
+    /* Opened sent (showSent), nothing was just sent: no focus move and no callback. */
+    if (lifecycle !== 'success' || submissionCount.current === 0) return;
+    /* No scroll: the sent view takes the form's place, so the reader is already looking at it. */
+    successRef.current?.focus({ preventScroll: true });
     if (!submittedCallbackFired.current) {
       submittedCallbackFired.current = true;
       onSubmitted?.();
     }
   }, [lifecycle, onSubmitted]);
+
+  /* The sent view fits the form's height (F.4): the drawing gives up height first, down to its
+     floor, so a shorter form (the contact set, a phone's wrapped chips) keeps its card's size. Below
+     its floor the drawing steps out altogether; only if the words and the question alone still do
+     not fit does the view run taller. Refitted on resize. */
+  useLayoutEffect(() => {
+    const view = successRef.current;
+    const art = sentArt.current;
+    if (lifecycle !== 'success' || !sentBlock || !view || !art) return;
+    const fit = () => fitSentArt(view, art, sentBlock);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [lifecycle, sentBlock, askDone]);
+
+  /* The question's one timer on the sent view (sales): when it ends, the picks are recorded and the
+     question gives way. */
+  useEffect(() => {
+    if (lifecycle !== 'success' || formType !== 'sales' || askDone) return;
+    const timer = window.setTimeout(() => {
+      followUpFlush.current();
+      setAskDone(true);
+    }, ASK_FOR);
+    return () => window.clearTimeout(timer);
+  }, [lifecycle, formType, askDone]);
+
+  /* Journey 2 (F.4): a sales enquiry this browser still remembers as sent opens on the
+     already-sent card (board 1 on the canvas) instead of the empty form. "Send another enquiry"
+     brings the form back, its name and email filled from the send, with a quiet tag beside the
+     button saying when the last one went (board 2). It always starts on the card: a refresh or
+     another page shows the card again (owner, 30 Nov 2026). */
+  /* The form's height at rest, kept up to date while it shows, so the card keeps it when the
+     already-sent card takes its place. */
+  const restingBlockRef = useRef(0);
+  const alreadyRef = useRef<HTMLDivElement>(null);
+  const alreadyArt = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (formRef.current) restingBlockRef.current = formRef.current.offsetHeight;
+  });
+  useLayoutEffect(() => {
+    const view = alreadyRef.current;
+    const art = alreadyArt.current;
+    const block = restingBlockRef.current;
+    if (!showAlready || props.inSheet || !view || !art || !block) return;
+    const fit = () => fitSentArt(view, art, block);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+    // A sheet never holds a height, so its flag needs no dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAlready]);
+  function sendAnother() {
+    /* From the sent view too: its answers go, and the form comes back as the send-again form. */
+    followUpFlush.current();
+    setAskDone(false);
+    if (lifecycle === 'success') setLifecycle('idle');
+    if (remembered) setPressedAgain(remembered.sentAt);
+  }
+  /* The name and email of the remembered send go into the form as a draft (once, if nothing is typed
+     yet), and focus lands on the first field still empty, so a keyboard reader writes on at once. */
+  const contactName = remembered?.contact?.name ?? '';
+  const contactEmail = remembered?.contact?.email ?? '';
+  useEffect(() => {
+    if (!writingAgain || readDraft(draftKey) || (!contactName && !contactEmail)) return;
+    writeDraft(
+      draftKey,
+      {
+        ...(contactName ? { name: [contactName] } : {}),
+        ...(contactEmail ? { email: [contactEmail] } : {}),
+      },
+      'again',
+    );
+  }, [writingAgain, contactName, contactEmail, draftKey]);
+  useEffect(() => {
+    if (!pressedAgain) return;
+    const empty = Array.from(
+      formRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        'input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea',
+      ) ?? [],
+    ).find((control) => control.value === '');
+    empty?.focus({ preventScroll: true });
+  }, [pressedAgain]);
 
   function setMessage(field: keyof FieldMessages, message: string) {
     setMessages((current) => ({ ...current, [field]: message }));
@@ -933,6 +1224,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
       firstInvalid.focus();
       return;
     }
+    /* The form's height at rest, before Sending, for the sent view to keep (F.4). */
+    const restingBlock = form.offsetHeight;
 
     (submitter instanceof HTMLElement ? submitter : fallbackSubmitter)?.focus();
 
@@ -940,7 +1233,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
     body.set('destination_page', window.location.pathname);
     /* The link as a full address: the field shows `https://` and holds the rest (F.3). */
     const link = body.get('url');
-    if (typeof link === 'string' && link !== '') body.set('url', normaliseUrl(stripScheme(link)));
+    if (typeof link === 'string' && link !== '')
+      body.set('url', normaliseUrl(stripScheme(link)));
     /* The phone as one international number, the country folded in ("+44 7911 123456"). */
     const phone = body.get('clientContact');
     if (typeof phone === 'string' && phone !== '') {
@@ -960,25 +1254,48 @@ export function EnquiryForm(props: EnquiryFormProps) {
     setLifecycle('submitting');
 
     try {
-      const token = await turnstile.current?.requestToken().catch((error: Error) => {
-        setVerificationError(error.message);
-        return undefined;
-      });
+      /* The local review switch (lib/form-mock): no Turnstile, no CMS, the states played. */
+      const token = FORMS_MOCKED
+        ? 'mock'
+        : await turnstile.current?.requestToken().catch((error: Error) => {
+            setVerificationError(error.message);
+            return undefined;
+          });
       if (!token) {
         setLifecycle('error');
         return;
       }
-      const response = await submitProtectedForm(
-        body,
-        variant === 'contact' ? 'contact' : 'enquiry',
-        token,
-        { lead: formType === 'sales' },
-      );
+      const response: Awaited<ReturnType<typeof mockSubmit>> = FORMS_MOCKED
+        ? await mockSubmit(body)
+        : await submitProtectedForm(
+            body,
+            variant === 'contact' ? 'contact' : 'enquiry',
+            token,
+            {
+              lead: formType === 'sales',
+            },
+          );
       if (response.ok) {
         /* Sent: the draft goes for every placement, and the browser remembers the send for the
            type's own time (lib/form-sent). Privacy requests are not remembered. */
         clearDraft(draftKey);
-        if (formType === 'sales' || formType === 'careers') markSent(formType);
+        sentEnquiry.current = response.followUp;
+        setAsksHeard(Boolean(response.followUp));
+        /* A sheet changes height to fit; only the page's card keeps the form's (F.4, F.5). */
+        setSentBlock(props.inSheet ? 0 : restingBlock);
+        /* A specimen's form (it posts to the design endpoint) is never remembered as a send, so
+           opening /design pages does not put the visitor's own browser into Journey 2. */
+        const specimen = props.action.startsWith(ENDPOINTS.enquiryDesign);
+        if ((formType === 'sales' || formType === 'careers') && !specimen) {
+          const field = (name: string) => {
+            const value = body.get(name);
+            return typeof value === 'string' ? value : undefined;
+          };
+          markSent(
+            formType,
+            formType === 'sales' ? { name: field('name'), email: field('email') } : undefined,
+          );
+        }
       }
       /* Counted once per submission (F.1), however many placements of the form are on the page. */
       if (response.ok && firstOnPage(`submission_accepted:${submissionId}`)) {
@@ -1053,9 +1370,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
             ...(asksWork ? [work] : []),
             ...(urlRequired ? [urlField] : []),
           ]
-      : dress?.kind === 'message'
-        ? [work, FIELD.name('name'), FIELD.email('email')]
-        : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
+        : dress?.kind === 'message'
+          ? [work, FIELD.name('name'), FIELD.email('email')]
+          : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
 
   /** The link field's control, wherever it is drawn: `https://` shown before the value, a pasted or
       typed scheme taken off, the right keyboard (F.3). */
@@ -1166,7 +1483,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 if (control instanceof HTMLInputElement) clearIfFixed(control);
               }}
               placeholder="Code"
-              search={{ label: 'Find your country', placeholder: 'Country or code', empty: 'No country matches' }}
+              search={{
+                label: 'Find your country',
+                placeholder: 'Country or code',
+                empty: 'No country matches',
+              }}
               appearance={shared.appearance}
               scale={shared.scale === 'lg' ? 'lg' : 'md'}
               disabled={submitting}
@@ -1343,6 +1664,148 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
   }
 
+  /* "Something new to tell us?" and the way to write again: the already-sent card's foot, and the
+     sent view's once its question has had its time. */
+  /* "Done", in a sheet: it closes the sheet, under a hairline at the view's foot (the locked sent
+     sheet). */
+  const doneFoot = props.onDone ? (
+    <div className={cx(styles.sentAsk, props.inSheet && styles.sheetEnd)}>
+      <Button
+        type="button"
+        emphasis="solid"
+        tone="primary"
+        size="md"
+        block="until-md"
+        onClick={props.onDone}
+      >
+        Done
+      </Button>
+    </div>
+  ) : null;
+
+  const sendAnotherFoot = (
+    <div className={cx(styles.sentAsk, askDone && styles.sentSwap)}>
+      <Layout rowGap="text" justifyItems="center">
+        <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
+          <span className={styles.labelVisible}>Something new to tell us?</span>
+          <span className={styles.labelAside}>It reaches us as a new enquiry.</span>
+        </Cluster>
+        <Button type="button" emphasis="outline" tone="primary" size="md" onClick={sendAnother}>
+          Send another enquiry
+        </Button>
+      </Layout>
+    </div>
+  );
+
+  /* The sales sent view (F.4, "Sent · Into the tray" on the Enquiry Sent State canvas, picked 30 Nov
+     2026): the drawing of the card sliding into the tray, "Enquiry received" and when we reply,
+     centred in the space above the one optional question, "How did you hear about us?", whose picks
+     join the enquiry just sent. It keeps the form's height, so the card never changes size, and its
+     copy is the screen's own: plain, no thanks, no name, no steps (owner, 27 Nov 2026). */
+  if (lifecycle === 'success' && formType === 'sales') {
+    const asks = asksHeard || props.showSent;
+    const heardId = idFor('heard');
+    return (
+      <div
+        className={cx(styles.sent, bounds)}
+        role="status"
+        aria-live="polite"
+        tabIndex={-1}
+        ref={successRef}
+        style={
+          sentBlock ? ({ '--enq-sent-block': `${sentBlock}px` } as CSSProperties) : undefined
+        }
+      >
+        <Layout rowGap="block" fillFirst align="center" className={styles.sentStack}>
+          <Layout rowGap="block" justifyItems="center">
+            <span className={styles.sentArt} ref={sentArt}>
+              <SentTray />
+            </span>
+            <Layout rowGap="tight" justifyItems="center">
+              <h3 className={styles.sentHeading}>Enquiry received</h3>
+              <p className={styles.sentBody}>
+                We&rsquo;ll get back to you within one business day.
+              </p>
+            </Layout>
+          </Layout>
+          {askDone ? (
+            sendAnotherFoot
+          ) : asks ? (
+            <fieldset
+              className={cx(styles.group, styles.sentAsk, styles.sentTimed)}
+              aria-labelledby={heardId}
+              style={{ '--enq-ask-for': `${ASK_FOR}ms` } as CSSProperties}
+            >
+              {/* The question's timer, shown (owner, 30 Nov 2026): a blue line along the hairline
+                  above it, shrinking back right to left over ASK_FOR, a plain countdown. When it is empty the picks go and the question gives way. */}
+              <span className={styles.sentTimer} aria-hidden="true" />
+              <Layout rowGap="text" justifyItems="center">
+                <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
+                  <span id={heardId} className={styles.labelVisible}>
+                    How did you hear about us?
+                  </span>
+                  <span className={styles.labelAside}>Optional, pick any</span>
+                </Cluster>
+                <Cluster colGap="tight" rowGap="tight" justify="center">
+                  {HEARD_ABOUT.map((option) => (
+                    <Chip
+                      key={option.value}
+                      type="checkbox"
+                      name="heard_about"
+                      value={option.value}
+                      tick={<Icon name="chrome-check" />}
+                      onChange={(event) => {
+                        const enquiry = sentEnquiry.current;
+                        if (!enquiry) return;
+                        const group = event.currentTarget.closest('fieldset');
+                        const body = new FormData();
+                        body.set('documentId', enquiry.documentId);
+                        body.set('token', enquiry.token);
+                        for (const input of Array.from(
+                          group?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
+                        ))
+                          body.append('heard_about', input.value);
+                        /* Held until the question's timer ends, or the reader leaves. */
+                        followUpWaiting.current = body;
+                      }}
+                    >
+                      {option.label}
+                    </Chip>
+                  ))}
+                </Cluster>
+              </Layout>
+            </fieldset>
+          ) : null}
+          {doneFoot}
+        </Layout>
+      </div>
+    );
+  }
+
+  if (showAlready && remembered) {
+    return (
+      <div className={cx(styles.sent, bounds)} ref={alreadyRef}>
+        <Layout rowGap="block" fillFirst align="center" className={styles.sentStack}>
+          <Layout rowGap="block" justifyItems="center">
+            <span className={styles.sentArt} ref={alreadyArt}>
+              <SentTray still />
+            </span>
+            <Layout rowGap="tight" justifyItems="center">
+              <h3 className={styles.sentHeading}>
+                Enquiry received on {DAY_MONTH.format(remembered.sentAt)}
+              </h3>
+              <p className={styles.sentBody}>
+                We&rsquo;ll get back to you by the end of {LONG_DAY.format(remembered.until)}.
+              </p>
+            </Layout>
+          </Layout>
+          {sendAnotherFoot}
+          {doneFoot}
+        </Layout>
+      </div>
+    );
+  }
+
   if (lifecycle === 'success') {
     const steps = props.nextSteps ?? [];
     return (
@@ -1422,18 +1885,23 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
   }
 
+  /* Sending is told by the button alone (F.4, the locked Sending state, 27 Nov 2026): a spinner and
+     "Sending" in the submit, at its resting width, while the line beside or under it keeps its
+     promise. The live region still announces the send, in words only a screen reader hears. */
+  const announce = submitting
+    ? variant === 'contact'
+      ? 'Sending your message.'
+      : 'Sending your enquiry.'
+    : '';
+  const heard = announce ? <span className={styles.hidden}>{announce}</span> : null;
   const status =
-    lifecycle === 'submitting'
-      ? variant === 'contact'
-        ? 'Sending your message.'
-        : 'Sending your enquiry.'
-      : lifecycle === 'error'
-        ? verificationError || 'That did not send. Your answers are still here — try again.'
-        : lifecycle === 'invalid' && invalidCount > 0
-          ? invalidCount === 1
-            ? 'One answer needs a look before this can send'
-            : `${invalidCount} answers need a look before this can send`
-          : '';
+    lifecycle === 'error'
+      ? verificationError || 'That did not send. Your answers are still here — try again.'
+      : lifecycle === 'invalid' && invalidCount > 0
+        ? invalidCount === 1
+          ? 'One answer needs a look before this can send'
+          : `${invalidCount} answers need a look before this can send`
+        : '';
 
   const submitLabel =
     props.submitLabel?.trim() ||
@@ -1457,7 +1925,25 @@ export function EnquiryForm(props: EnquiryFormProps) {
       block="until-md"
       busy={submitting}
     >
-      {submitLabel}
+      {submitting ? (
+        <span className={styles.sending}>
+          <span className={styles.sendingKeep} aria-hidden="true">
+            {submitLabel}
+          </span>
+          <Cluster
+            nowrap
+            colGap="tight"
+            align="center"
+            justify="center"
+            className={styles.sendingNow}
+          >
+            <span className={styles.spinner} aria-hidden="true" />
+            Sending
+          </Cluster>
+        </span>
+      ) : (
+        submitLabel
+      )}
     </Button>
   );
 
@@ -1493,6 +1979,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         aria-live="polite"
       >
         {status || caption}
+        {heard}
       </p>
     </Cluster>
   );
@@ -1563,14 +2050,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
     const formAttrs = {
       'data-hs-do-not-collect': 'true',
       'data-form-type': formType,
-      className: cx(styles.form, bounds),
+      className: cx(styles.form, bounds, props.inSheet && styles.inSheet),
       action: props.action,
       method: 'post',
       noValidate: true,
       'aria-label': props.label ?? 'Send an enquiry',
       'aria-busy': submitting || undefined,
       onSubmit: handleSubmit,
-      onFocus: trackStart,
+      onFocus: (event: FocusEvent<HTMLFormElement>) => {
+        trackStart(event);
+        revealField(event);
+      },
       onInput: (event: FormEvent<HTMLFormElement>) => saveDraft(event.currentTarget),
       ref: formRef,
     } as const;
@@ -1599,6 +2089,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         aria-live="polite"
       >
         {status || restLine}
+        {heard}
       </p>
     );
     const email = FIELD.email('email');
@@ -1743,6 +2234,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               <span className={styles.dressReplyText}>{dress.reply}</span>
             </Cluster>
           ) : null}
+          {heard}
         </div>
       );
       const after = dress.writeTo || dress.note;
@@ -1779,7 +2271,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 look: 'fill',
               })}
               {asksWork
-                ? renderField(work, { visibleLabel: true, placeholder: null, look: 'fill' })
+                ? renderField(work, {
+                    visibleLabel: true,
+                    placeholder: null,
+                    look: 'fill',
+                  })
                 : null}
               {urlRequired
                 ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
@@ -1788,16 +2284,28 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   ? null
                   : renderDressedUrl('fill', true)}
             </Layout>
-            <div className={styles.dressFoot}>
-              <Layout rowGap="text">
-                <Cluster colGap="block" rowGap="text" align="center">
-                  {submitButton}
-                  {scheduleLink}
+            {props.inSheet ? (
+              /* The sheet's foot (the locked sheet): the reply line over the full-width send. It
+                 stays at the sheet's foot while the fields scroll under it. */
+              <div className={cx(styles.dressFoot, styles.sheetFoot)} ref={sheetFootRef}>
+                <Layout rowGap="text">
                   {reply}
-                </Cluster>
-                {after ? <p className={styles.dressLine}>{restLine}</p> : null}
-              </Layout>
-            </div>
+                  {submitButton}
+                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
+                </Layout>
+              </div>
+            ) : (
+              <div className={styles.dressFoot}>
+                <Layout rowGap="text">
+                  <Cluster colGap="block" rowGap="text" align="center">
+                    {submitButton}
+                    {scheduleLink}
+                    {reply}
+                  </Cluster>
+                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
+                </Layout>
+              </div>
+            )}
           </Layout>
           <TurnstileWidget ref={turnstile} />
           {hiddenContext}
@@ -1885,7 +2393,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         </Layout>
         <TurnstileWidget ref={turnstile} />
         {hiddenContext}
-          {submissionContext}
+        {submissionContext}
       </form>
     );
   }
@@ -1908,7 +2416,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
       }
       aria-busy={submitting || undefined}
       onSubmit={handleSubmit}
-      onFocus={trackStart}
+      onFocus={(event) => {
+        trackStart(event);
+        revealField(event);
+      }}
       onInput={(event) => saveDraft(event.currentTarget)}
       ref={formRef}
     >
@@ -1917,15 +2428,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
           sit a `block` below that group, so the submit reads as the end of the form and not as one
           more field. A message, when there is one, opens its own `tight` under its field. */}
       <Layout rowGap="block">
-        <Layout rowGap="text">
-          {rows.map(renderRow)}
-        </Layout>
+        <Layout rowGap="text">{rows.map(renderRow)}</Layout>
         {actions}
       </Layout>
 
       <TurnstileWidget ref={turnstile} />
       {hiddenContext}
-          {submissionContext}
+      {submissionContext}
     </form>
   );
 }

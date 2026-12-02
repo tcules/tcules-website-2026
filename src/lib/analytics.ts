@@ -17,7 +17,8 @@ type EventParams = {
     cta_id: string;
     placement: string;
     page: string;
-    destination: 'inline' | 'contact';
+    /* `sheet`: the phone's enquiry sheet opened (F.5). */
+    destination: 'inline' | 'contact' | 'sheet';
     band?: string;
   };
   form_view: { form_type: FormType; page: string; trigger: 'cta' | 'scroll' };

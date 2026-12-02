@@ -606,6 +606,21 @@ export default function EnquiryFormSpecimenPage() {
         surface="tint"
       />
       <CtaSection
+        eyebrow="State · sent (sales)"
+        heading="Enquiry received, and one optional question"
+        body={[
+          'F.4: the sales form opens here on its sent view (showSent). After a real send it keeps the form’s height; the chips’ picks join the enquiry. Here nothing is posted.',
+        ]}
+        form={
+          <EnquiryForm
+            action={ENDPOINTS.enquiryDesign}
+            context={CONTEXT}
+            urlLabel="Product website"
+            showSent
+          />
+        }
+      />
+      <CtaSection
         eyebrow="State · success"
         heading="The completed form becomes a next step"
         body={['This endpoint succeeds; focus moves to the replacement status region.']}

@@ -134,7 +134,11 @@ export function Input({
        wrapper takes the field's hover, focus, invalid and disabled states from it. */
     return (
       <span
-        className={cx(controlClassName, styles.affixed, inputProps.disabled && styles.affixedDisabled)}
+        className={cx(
+          controlClassName,
+          styles.affixed,
+          inputProps.disabled && styles.affixedDisabled,
+        )}
       >
         <span className={styles.affix} aria-hidden="true">
           {affix}

@@ -1,4 +1,5 @@
 export { EnquiryForm } from './EnquiryForm';
+export { usePageForm } from './page-form';
 export type {
   AuditUrlLabel,
   EnquiryChoice,

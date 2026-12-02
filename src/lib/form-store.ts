@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
-import { parseSent, sentRecord, type SentFormType, type SentRecord, type SentState } from './form-sent';
+import {
+  parseSent,
+  sentRecord,
+  type SentContact,
+  type SentFormType,
+  type SentRecord,
+  type SentState,
+} from './form-sent';
+import { SENT_KEY } from './form-sent-key';
 import { readStorage, writeStorage } from './storage';
 
 /*
@@ -23,7 +31,6 @@ import { readStorage, writeStorage } from './storage';
    Sent
    --------------------------------------------------------------------------------------------- */
 
-const SENT_KEY = 'tcules:forms:sent';
 const sentListeners = new Set<() => void>();
 /* The state as last read, so a render reads one stable object until something changes. Storage
    blocked: the same state lives here for the page's lifetime. */
@@ -37,7 +44,8 @@ function nextExpiry(state: SentState): number | undefined {
 
 function refreshSent(raw = readStorage('local', SENT_KEY)) {
   const now = Date.now();
-  sentState = raw === null && sentRead ? parseSent(JSON.stringify(sentState), now) : parseSent(raw, now);
+  sentState =
+    raw === null && sentRead ? parseSent(JSON.stringify(sentState), now) : parseSent(raw, now);
   sentRead = true;
 }
 
@@ -52,17 +60,10 @@ function saveSent(next: SentState) {
   emitSent();
 }
 
-/** Record that a form of this type was sent just now. */
-export function markSent(type: SentFormType, now = Date.now()) {
+/** Record that a form of this type was sent just now, and (sales) who sent it. */
+export function markSent(type: SentFormType, contact?: SentContact, now = Date.now()) {
   if (!sentRead) refreshSent();
-  saveSent({ ...sentState, [type]: sentRecord(type, now) });
-}
-
-/** Forget that a form of this type was sent: the reader chose to send another. */
-export function clearSent(type: SentFormType) {
-  if (!sentRead) refreshSent();
-  const { [type]: _dropped, ...rest } = sentState;
-  saveSent(rest);
+  saveSent({ ...sentState, [type]: sentRecord(type, now, contact) });
 }
 
 function subscribeSent(listener: () => void) {

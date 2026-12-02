@@ -1,0 +1,133 @@
+/* BottomSheet — the sheet's place in the top layer at a phone's bottom edge, its ground, top radius,
+   insets, grab mark and backdrop, its move in and out, and its height following what it holds. Every
+   value is --bsh-*. What it holds arranges itself. */
+
+/* The sheet: across the screen at its foot, standing on the keyboard when one is up, never taller
+   than the room above it (or its ceiling). Its height is what it holds (`--bsh-height`, measured), so
+   a change in what it holds can ease. The UA's margins, padding, border and max sizes are cleared:
+   the insets place it in the top layer, where no container exists to own a gap. */
+.sheet {
+  position: fixed;
+  inset: auto 0 var(--bsh-keyboard);
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: var(--bsh-height);
+  max-block-size: min(var(--bsh-ceiling), var(--bsh-room));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-start-start-radius: var(--bsh-radius);
+  border-start-end-radius: var(--bsh-radius);
+  background-color: var(--bsh-ground);
+  color: var(--bsh-ink);
+  /* The LEAVING values: down its whole height, solid, accelerating. `display` and `overlay` step at
+     the end (allow-discrete) so it stays in the top layer until it has gone. */
+  transform: translateY(100%);
+  transition:
+    transform var(--bsh-out-duration) var(--bsh-out-easing),
+    overlay var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete,
+    display var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete;
+}
+
+/* Open: in place, or as far down as the grab mark has been dragged. */
+.sheet[open] {
+  transform: translateY(var(--bsh-drag));
+  transition:
+    transform var(--bsh-in-duration) var(--bsh-in-easing),
+    overlay var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete,
+    display var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete;
+}
+
+/* Once shown, a change in what it holds eases its height. */
+.sheet[open][data-settled] {
+  transition:
+    transform var(--bsh-in-duration) var(--bsh-in-easing),
+    block-size var(--bsh-height-duration) var(--bsh-in-easing),
+    overlay var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete,
+    display var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete;
+}
+
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+/* The sheet itself is not a control: a ring round it would read as an edge. Its controls keep theirs. */
+.sheet:focus {
+  outline: none;
+}
+
+.sheet::backdrop {
+  opacity: 0;
+  background-color: var(--bsh-backdrop);
+  transition:
+    opacity var(--bsh-out-duration) var(--bsh-out-easing),
+    overlay var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete,
+    display var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--bsh-in-duration) var(--bsh-in-easing),
+    overlay var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete,
+    display var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete;
+}
+
+@starting-style {
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The page under an open sheet keeps its place, so closing returns the reader exactly where they
+   were. The one global rule here, scoped to this sheet being open. */
+:global(html):has(.sheet[open]) {
+  overflow: hidden;
+}
+
+/* What it holds scrolls inside it, so its rounded top clips the scroll and a part of the content can
+   stick to the sheet's foot. It fills the dialog's box: the dialog is the target of a press only on
+   its backdrop. */
+.scroll {
+  block-size: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The insets: 10 above the grab mark, 20 at the sides and the foot, and the phone's own safe area at
+   the very bottom. */
+.content {
+  padding-block: var(--bsh-inset-block-start)
+    calc(var(--bsh-inset-block-end) + var(--bsh-safe-block-end));
+  padding-inline: var(--bsh-inset-inline);
+}
+
+/* flushEnd: what it holds carries the bottom inset on its own foot. */
+.flushEnd {
+  padding-block-end: 0;
+}
+
+/* The grab mark's strip takes the swipe; the mark is centred in it as a word in a line. The space
+   under it is the strip's own inset. */
+.grab {
+  padding-block-end: var(--bsh-gap);
+  text-align: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle {
+  display: inline-block;
+  inline-size: var(--bsh-handle-inline);
+  block-size: var(--bsh-handle-block);
+  border-radius: var(--radius-full);
+  background-color: var(--bsh-handle);
+  vertical-align: middle;
+}
+
+.body {
+  min-inline-size: 0;
+}

@@ -199,7 +199,7 @@ export const idealServiceSlugs = Object.keys(IDEAL_SERVICE_STORIES);
 export function getIdealServiceStory(slug: string) {
   return IDEAL_SERVICE_STORIES[slug] ?? null;
 }
-export { createClientContact } from './sources/strapi/client-contact';
+export { answerClientContact, createClientContact } from './sources/strapi/client-contact';
 export const getExpertisePage = expertisesSource.getExpertisePage.bind(expertisesSource);
 export const getFutureInterfacesLabJoinPage =
   futureInterfacesLabJoinPagesSource.getFutureInterfacesLabJoinPage.bind(

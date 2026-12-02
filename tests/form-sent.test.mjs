@@ -39,3 +39,22 @@ test('anything this module did not write reads as nothing sent', () => {
   const future = JSON.stringify({ sales: { sentAt: now + 60_000, until: now + 120_000 } });
   assert.deepEqual(parseSent(future, now), {});
 });
+
+test('a sales send keeps its name and email, careers keeps neither', () => {
+  const now = at(2026, 11, 27);
+  assert.deepEqual(sentRecord('sales', now, { name: ' Maya ', email: 'm@n.io' }).contact, {
+    name: 'Maya',
+    email: 'm@n.io',
+  });
+  assert.equal(sentRecord('careers', now, { name: 'Maya', email: 'm@n.io' }).contact, undefined);
+  assert.equal(sentRecord('sales', now, { name: '  ' }).contact, undefined);
+});
+
+test('a stored contact that is not two short strings reads as none', () => {
+  const now = at(2026, 11, 27, 12);
+  const raw = JSON.stringify({
+    sales: { ...sentRecord('sales', at(2026, 11, 27)), contact: { name: 7, email: 'x'.repeat(300) } },
+  });
+  assert.equal(parseSent(raw, now).sales?.contact?.name, undefined);
+  assert.equal(parseSent(raw, now).sales?.contact?.email?.length, 254);
+});

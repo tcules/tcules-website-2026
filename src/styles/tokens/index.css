@@ -167,6 +167,7 @@
 @import 'components/teaser.css';
 @import 'components/bento.css';
 @import 'components/chat-thread.css';
+@import 'components/bottom-sheet.css';
 
 /* Newsreader is a variable optical-size face; without this it renders at the
    wrong optical grade for its size. It belongs to the type system, not a reset. */
