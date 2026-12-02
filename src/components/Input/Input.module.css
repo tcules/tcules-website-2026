@@ -477,9 +477,11 @@
   border-color: var(--inp-standard-rule-hover);
 }
 
+/* A led field rings whenever focus is anywhere in it, pointer and touch included (owner, 2 Dec 2026:
+   picked with the mouse, the code's button holds focus without :focus-visible, and a fill field's
+   focused ground is its band's, so with no ring the field vanished). */
 .control.affixed:has(.affixInput:focus-visible),
-.control.led:has(.segment:focus-visible),
-.control.led:has(.segment[aria-expanded='true']) {
+.control.led:focus-within {
   box-shadow:
     0 0 0 var(--inp-ring-offset) var(--inp-standard-ring-gap-color),
     0 0 0 calc(var(--inp-ring-offset) + var(--inp-ring-width)) var(--inp-standard-ring-color);

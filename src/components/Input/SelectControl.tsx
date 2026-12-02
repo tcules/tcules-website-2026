@@ -149,10 +149,13 @@ export function SelectControl({
     setQuery('');
     if (refocus) triggerRef.current?.focus({ preventScroll: true });
   }
+  /* The list closes and focus returns to the trigger BEFORE the caller hears the new value, so a
+     caller may move focus on (the phone's code hands it to the number) inside the same press, which
+     a touch keyboard needs to open. */
   function choose(index: number) {
     const option = shown[index];
-    if (option && option.value !== value) onValueChange(option.value);
     hide();
+    if (option && option.value !== value) onValueChange(option.value);
   }
 
   /* Open upward when the list would run past the bottom of the screen and there is more room above. */

@@ -1578,8 +1578,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 value={phoneRegion}
                 onValueChange={(region) => {
                   setPhoneRegion(region);
+                  /* The code chosen, the number is next: focus moves into it (owner, 2 Dec 2026). */
                   const control = document.getElementById(id);
-                  if (control instanceof HTMLInputElement) clearIfFixed(control);
+                  if (control instanceof HTMLInputElement) {
+                    clearIfFixed(control);
+                    control.focus();
+                  }
                 }}
                 placeholder="Code"
                 search={{
