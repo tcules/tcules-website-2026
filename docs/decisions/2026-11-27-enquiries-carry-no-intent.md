@@ -1,7 +1,7 @@
 ---
 title: Enquiries carry no intent; the page and the button pressed say what an enquiry is about
 date: 2026-11-27
-status: active
+status: superseded
 area: [forms]
 source: "Devagya, 26 Nov 2026, answers after the forms review with Jatin (docs/TRACKER.md F.2: \"Remove the intent picker: the page and the button pressed are already captured\"); \"Remove intent entirely\", 27 Nov 2026"
 supersedes: [2026-11-25-intent-picker-is-a-dropdown]
