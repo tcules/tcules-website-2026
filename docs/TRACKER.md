@@ -130,13 +130,14 @@ PR per step, in this order.
       If yes, it opens on every CTA, form on the page or not, linked to the page's form exactly as the
       bottom sheet is, and arrives as a switch on top of F.1 and F.4.
 - [ ] **F.7** Careers application experience, designed from scratch. Assumed fields until Jatin gives the
-      real ones: CV, portfolio link, phone, two or three qualifying questions, the role. How the role is
+      real ones: CV, portfolio link, two or three qualifying questions, the role. How the role is
       chosen (chips, a dropdown or something else) is decided in this design. Jatin decides the fields.
 - [x] **F.8** Contact page: port the overhaul's design. Its hero form is the page form the bottom sheet
       links to. Job applicants are led to Careers: a clear route on the page before the form, and
       Contact's form is sales only, so applications stop arriving as "New client inquiry". Built (#357): the engagement question (decisions/2026-12-02-contact-is-a-sales-form,
       still proposed), the hero's texture behind the form, the phone on every form, and the phone
-      field redesign. The bands the CMS cannot hold yet, the form head and the engagement copy are
+      field redesign. The phone came off every form on 3 Dec (Jatin; decisions/2026-12-03-forms-ask-no-phone):
+      the field stays built behind `asksPhone`. The bands the CMS cannot hold yet, the form head and the engagement copy are
       stand-ins (`content/sources/strapi/contact-stand-in.ts`) until /ship-section; the CMS takes
       `intent` with F.9 (held back in `strapi/client-contact.ts` until then).
 - [ ] **F.9** Emails per form type (CMS `client-contact-emails.ts`). Internal notifications with their own
@@ -147,16 +148,16 @@ PR per step, in this order.
       rulings and Rakesh's review are in docs/research/forms-review-2026-12-01.md and the 2026-12-02
       decisions. Next: build in the CMS (worktree tcules-cms-form-emails), then F.18 on the website.
 - [ ] **F.18** The website's half of the 2 Dec rulings (decisions/2026-12-02-intent-comes-from-the-button,
-      2026-12-02-sales-and-careers-form-fields):
+      2026-12-03-forms-ask-no-phone):
       - each button passes its intent (`review`, `capacity` or `quote`) with its `cta_id`; Contact's
         engagement question (F.8) sets it there, opening on `unsure`;
       - the form section's heading, lead and button follow the button pressed, without changing the
         section's height, and focus moves to the heading. The first copy is written to be relevant; Jatin
         edits it in the CMS;
-      - phone optional on sales, required on careers, none on privacy;
+      - no phone on any form (Jatin, 3 Dec: decisions/2026-12-03-forms-ask-no-phone, done in its own PR);
       - careers sends the page it was applied from;
-      - role, phone and intent go to the CMS as fields, never as text in the message ("Role:", "Proof of
-        work:"); HubSpot gets intent and phone.
+      - role and intent go to the CMS as fields, never as text in the message ("Role:", "Proof of
+        work:"); HubSpot gets intent.
 
       Needs the CMS fields from F.9 first. How a button declares its intent is decided in this step.
 

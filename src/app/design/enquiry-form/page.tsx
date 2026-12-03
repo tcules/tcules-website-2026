@@ -765,13 +765,22 @@ export default function EnquiryFormSpecimenPage() {
               <p className={s.specNote}>
                 The contact hero&rsquo;s form: its head, then which engagement to explore (
                 <code>intent</code>, four chips opening on &ldquo;Not sure yet&rdquo;; the send
-                takes the picked one&rsquo;s words), the name, the address, the optional phone (every sales form asks for one), the question and the optional link, then the send with the
+                takes the picked one&rsquo;s words), the name, the address, the question and the optional link, then the send with the
                 reply promise beside it and the NDA note on its own hairline.
+                {surface === 'paper' ? (
+                  <>
+                    {' '}
+                    This one sets <code>asksPhone</code>: no live form asks for a phone (Jatin, 3 Dec
+                    2026), and the field waits here, country code, formatting and all, for the day
+                    one does.
+                  </>
+                ) : null}
               </p>
             </Layout>
             <EnquiryForm
               action={`${ENDPOINTS.enquiryDesign}?outcome=success`}
               context={CONTEXT}
+              asksPhone={surface === 'paper'}
               frame="outline"
               head={{
                 title: 'Tell us about your project',
