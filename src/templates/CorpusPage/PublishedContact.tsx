@@ -71,9 +71,9 @@ function HeroForm({ section, ask }: { section: Cta; ask?: ContactAsk }) {
              email, what you're working on, then the optional link. */
           name: true,
           emailLabel: 'Work email',
-          /* Which engagement first, opening on "Not sure yet", and an optional phone after the
-             address (owner, 2 Dec 2026; decisions/2026-12-02-contact-is-a-sales-form,
-             2026-12-02-sales-and-careers-form-fields). The button follows the pick. */
+          /* Which engagement first, opening on "Not sure yet" (owner, 2 Dec 2026;
+             decisions/2026-12-02-contact-is-a-sales-form), and no phone (Jatin, 3 Dec 2026;
+             2026-12-03-forms-ask-no-phone). The button follows the pick. */
           intent: ask
             ? {
                 question: ask.question,

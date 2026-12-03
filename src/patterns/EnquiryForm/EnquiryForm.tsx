@@ -150,6 +150,14 @@ type SharedProps = {
    */
   formType?: FormType;
   /**
+   * Asks for a phone number: optional on a sales form, required on an application, never on the
+   * privacy request. Off by default: Jatin ruled no phone on the forms (3 Dec 2026;
+   * decisions/2026-12-03-forms-ask-no-phone). The field and its country-aware entry
+   * (decisions/2026-12-02-phone-field-reads-like-the-country) stay built behind this switch, shown on
+   * /design/enquiry-form, so turning it back on is one prop. The contact set carries its own.
+   */
+  asksPhone?: boolean;
+  /**
    * Opens on the sent view, as if this form had just been sent (F.4): the specimen's state, and the
    * way a later visit will show a send the browser remembers (Journey 2, once designed). Nothing is
    * posted from it, the follow-up answers included.
@@ -980,10 +988,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The phone field's country codes and check (F.3), fetched only for a form that asks for a phone,
      once it comes near the screen or the field is touched; never with the page. The country opens
      on the visitor's region. */
-  /* Every form but the privacy request asks for a phone (owner, 2 Dec 2026;
-     decisions/2026-12-02-sales-and-careers-form-fields): optional on a sales form, required on an
-     application. The contact set has its own, required, in its rows. */
-  const asksPhone = (props.formType ?? 'sales') !== 'privacy';
+  /* A phone only where the caller asks for one (`asksPhone`; Jatin, 3 Dec 2026,
+     decisions/2026-12-03-forms-ask-no-phone), never on the privacy request. The contact set has its
+     own, required, in its rows, so it loads the codes too. */
+  const asksPhone =
+    props.variant === 'contact' ||
+    (props.asksPhone === true && (props.formType ?? 'sales') !== 'privacy');
   const [phoneKit, setPhoneKit] = useState<PhoneKit | undefined>(undefined);
   const [phoneRegion, setPhoneRegion] = useState<string | undefined>(undefined);
   function wantPhoneKit() {
@@ -1427,9 +1437,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const urlRequired =
     (props.variant === undefined || props.variant === 'enquiry') && props.urlRequired === true;
   const urlField = FIELD.url(urlLabel);
-  /* The phone on every set but the contact set (whose rows carry their own) and the privacy
-     request: optional on a sales form, required on an application
-     (decisions/2026-12-02-sales-and-careers-form-fields). */
+  /* The phone where it is asked for (`asksPhone`), on every set but the contact set (whose rows
+     carry their own): optional on a sales form, required on an application
+     (decisions/2026-12-03-forms-ask-no-phone, for when it is on). */
   const phone: FieldSpec | undefined =
     variant === 'contact' || !asksPhone
       ? undefined
