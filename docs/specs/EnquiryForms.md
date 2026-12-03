@@ -174,6 +174,10 @@ queued before it arrived.
 
 A privacy request has events 3 to 5 and no 6: it is neither a lead nor an application.
 
+Outside the enquiry journey, the footer newsletter sends one event, `newsletter_signup`, with no
+parameters, once the site confirms the sign-up (added 3 Dec 2026). GA4's own form tracking counted this
+form until now; it goes off at F.17, and this event keeps sign-ups in the reports.
+
 `intent` is one of `review`, `capacity`, `quote` or `unsure` (decisions/2026-12-02-intent-comes-from-the-button),
 read from the form's control named `intent`: Contact's engagement question (F.8) now, the button pressed
 once F.18 lands. Where a form holds none, the parameter is left out. There is no `intent_change`.
@@ -197,9 +201,10 @@ needs none of them to keep counting leads, because `generate_lead` arrives under
 | `form_send_error` | Custom Event `form_send_error` | none | GA4 event tag `form_send_error` |
 | `generate_lead` | Custom Event `generate_lead` | GA4 event tag sending `form_submission` (`origin_route`, `placement`); Google Ads conversion `AW-11278509028` | the same two, the GA4 tag also sending `cta_id` and `intent` |
 | `application_submitted` | Custom Event `application_submitted` | none | GA4 event tag `application_submitted` |
+| `newsletter_signup` | Custom Event `newsletter_signup` | none (GA4's form interactions count the form's submit today) | GA4 event tag `newsletter_signup` |
 
-One GA4 event tag can carry all six of the new events: trigger on a Custom Event matching
-`^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted)$` as a regex,
+One GA4 event tag can carry all seven of the new events: trigger on a Custom Event matching
+`^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted|newsletter_signup)$` as a regex,
 event name `{{Event}}`, and every parameter above mapped from a Data Layer Variable (a missing one is
 simply not sent). The parameters to register in GA4 as event-scoped custom dimensions: `cta_id`,
 `placement`, `destination`, `form_type`, `trigger`, `intent`, `field_names`, `reason` and

@@ -1,6 +1,6 @@
 /**
- * The enquiry journey's analytics events (docs/specs/EnquiryForms.md § 6), pushed to the Tag Manager
- * data layer.
+ * The enquiry journey's analytics events, and the footer newsletter's sign-up
+ * (docs/specs/EnquiryForms.md § 6), pushed to the Tag Manager data layer.
  *
  * Every event carries names and IDs only: what a reader types stays in the form. The push happens on
  * every environment, so a staging review can read `window.dataLayer` in the console; Tag Manager
@@ -73,6 +73,9 @@ type EventParams = {
   generate_lead: AcceptedParams;
   /* A careers application received. Not a lead. */
   application_submitted: AcceptedParams;
+  /* The footer newsletter's sign-up, confirmed by the site. No parameters: GA4 records the page. It
+     stands in for GA4's own form tracking, which also counted this form and goes off at F.17. */
+  newsletter_signup: Record<string, never>;
 };
 
 type AcceptedParams = {

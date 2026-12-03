@@ -85,13 +85,13 @@ The tags read each value from the website's data layer through a Data Layer Vari
 Leaving the default value empty matters: an event that does not carry a value then sends nothing for it,
 rather than a placeholder that would show up in reports.
 
-### 3 · Tag Manager: one tag for the six new events
+### 3 · Tag Manager: one tag for the seven new events
 
 **The trigger**
 
 1. Click **Triggers**, then **New**.
 2. Click **Trigger Configuration** and choose **Custom Event**.
-3. **Event name:** `^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted)$`
+3. **Event name:** `^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted|newsletter_signup)$`
 4. Tick **Use regex matching**.
 5. **This trigger fires on:** All Custom Events.
 6. Name it `CE - Form events` and click **Save**.
@@ -122,6 +122,7 @@ rather than a placeholder that would show up in reports.
 7. Name the tag `GA4 - Form events` and click **Save**.
 
 Each event only uses some of these parameters. The rest are empty for that event and are not sent.
+`newsletter_signup`, the footer newsletter's sign-up, uses none of them.
 
 ### 4 · Tag Manager: two more parameters on the lead tag
 
@@ -194,7 +195,8 @@ Do these the same day the form system reaches production (the new-cms release of
 ### 6 · GA4: switch off the built-in form tracking
 
 GA4 has its own automatic form events, and they count a send even when the form refused it for missing
-fields. From F.17 the site's own events replace them.
+fields. From F.17 the site's own events replace them, the footer newsletter's included
+(`newsletter_signup`).
 
 1. **First check it is safe.** In GA4: **Admin**, then **Data display**, then **Key events**. If
    `form_submit` is listed there, stop and tell Devagya before going on: something counts it as a
