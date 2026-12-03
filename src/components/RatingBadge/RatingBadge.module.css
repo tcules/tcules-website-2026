@@ -30,6 +30,24 @@
   border-width: 0;
 }
 
+/* `frame="note"` (owner, 19 Nov 2026, /contact): the claim as a line of the page's words. No
+   outline and no inline padding, as `plain`; the sans at body-sm in sentence case (no mono, so no
+   case transform), in the note's ink; the stars a step smaller, the badge's `tight` (8) from the
+   words. The block padding stays, so the link's target is still taller than 24 (WCAG 2.5.8). */
+.note {
+  padding-inline: 0;
+  border-width: 0;
+  color: var(--rbadge-note-fg);
+  font: var(--rbadge-note-text);
+  letter-spacing: var(--rbadge-note-tracking);
+  text-transform: none;
+}
+
+.note .star svg {
+  inline-size: var(--rbadge-note-mark-size);
+  block-size: var(--rbadge-note-mark-size);
+}
+
 /* No pressed step, deliberately (tokens rule 3: a state token exists only if its value moves on at
    least one surface). The pill is a link that leaves the site in a new tab: the press IS the
    navigation, so there is no held state to show, and a pressed fg would equal the hover fg on all
@@ -57,6 +75,14 @@
   display: block;
   line-height: 0;
   color: var(--rbadge-star-fg);
+}
+
+/* `stars="five"`: the row of five, an `inline` (4) apart so the five read as one mark; the badge's
+   own `tight` (8) then parts the row from the score, as it parts the single star. */
+.stars {
+  display: inline-flex;
+  gap: var(--gap-inline);
+  align-items: center;
 }
 
 /* The text's box, trimmed to the capitals (1 Oct 2026, owner: the star sat low). `align-items:

@@ -2,8 +2,8 @@
    Tier 1 control (19 Oct 2026, the chip enquiry form; docs/specs/Chip.md). One choice in a set: a
    real checkbox or radio, visually hidden inside its label, drawn as a pill. At rest an EDGE AND NO
    GROUND, so a row of unpicked chips is a row of outlines; checked, a full FILL in the surface's
-   accent with the label reversed and a tick, so picked and unpicked differ in shape as well as in
-   colour.
+   accent with the label reversed, so picked and unpicked differ as an outline and a solid, not in
+   colour alone. No tick (owner, 2 Dec 2026).
 
    Not Tag's `filter`. A filter chip is a LINK that applies a query, mono uppercase by role; a chip is
    a form INPUT whose label is a sentence-case answer ("Product design", "A prototype"). A label that
@@ -30,10 +30,6 @@
   /* Optical: the block inset that only matters once a label wraps to two lines (a phone column);
      a one-line label is centred in the 34 floor and never reaches it. */
   --chip-padding-y: var(--space-4);
-  /* The tick to its label — the gap scale's own answer to "icon to label". Opened only when
-     checked: at rest the tick takes no width, so an unpicked label is centred in its pill. */
-  --chip-tick-gap: var(--gap-tight);
-  --chip-tick-size: var(--icon-size-14);
   --chip-text: var(--text-body-sm);
   --chip-radius: var(--radius-full);
   --chip-rule-width: var(--border-width-hairline);
@@ -102,7 +98,7 @@
 
 /* Ink: the label lifts and the edge firms by going lighter. The checked fill stays the accent blue,
    the approved mock's ink treatment: 2.77:1 against neutral-950 (2.37:1 on the 900 island), so on
-   ink the white label and the tick carry the checked state as well as the fill. */
+   ink the white label carries the checked state as well as the fill. */
 [data-surface='ink'] {
   --chip-fg: var(--color-neutral-100); /* 14.47:1 */
   --chip-rule: var(--color-neutral-600); /* 3.48:1 */

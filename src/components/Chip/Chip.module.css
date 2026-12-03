@@ -6,9 +6,8 @@
    and form semantics hold. State is read from the input with the sibling combinator
    (`.input:checked + .face`), never from a class React sets.
 
-   `display: inline-flex` on the label and the face is a CONTROL LAYING OUT ITS OWN INSIDE — the tick
-   and the label in one pill, as Button centres its glyph and label — not an arrangement of
-   siblings. The row of chips is the caller's Cluster. No margin anywhere. */
+   `display: inline-flex` on the label and the face is a CONTROL LAYING OUT ITS OWN INSIDE — the label
+   centred in its pill — not an arrangement of siblings. The row of chips is the caller's Cluster. No margin anywhere. */
 
 .chip {
   position: relative;
@@ -46,25 +45,11 @@
   text-wrap: balance;
   /* Hover is a colour, not a move (owner, 19 Nov 2026: "I don't like that they move on hover; a
      subtle colour change instead"): an unpicked chip takes a pale tint and its rule firms, on the
-     chip's one curve. Checking swaps the colours at once; the tick's scale is the motion. */
+     chip's one curve. Checking swaps the colours at once, with no tick (owner, 2 Dec 2026): the
+     fill is the pick, and nothing opens room in the pill, so a row never shifts. */
   transition:
     background-color var(--chip-transition-duration) var(--chip-transition-easing),
     border-color var(--chip-transition-duration) var(--chip-transition-easing);
-}
-
-/* The tick takes no width at rest, so an unpicked label is centred in its pill; checked, it opens
-   to its size and scales in. */
-.tick {
-  display: inline-flex;
-  flex: none;
-  inline-size: 0;
-  transform: scale(0);
-  transition: transform var(--chip-transition-duration) var(--chip-transition-easing);
-}
-
-.tick svg {
-  inline-size: var(--chip-tick-size);
-  block-size: var(--chip-tick-size);
 }
 
 .label {
@@ -79,15 +64,9 @@
 .input:checked + .face {
   /* Checking swaps the colours at once: the hover's colour curve is for the pointer, not the pick. */
   transition: none;
-  column-gap: var(--chip-tick-gap);
   border-color: var(--chip-rule-checked);
   background: var(--chip-bg-checked);
   color: var(--chip-fg-checked);
-}
-
-.input:checked + .face .tick {
-  inline-size: var(--chip-tick-size);
-  transform: scale(1);
 }
 
 .input:focus-visible + .face {
@@ -112,10 +91,10 @@
 }
 
 /* ── The index look: the rail's entry, one option per line (owner, 28 Oct 2026) ─────────────
-   The face loses its pill (no edge, no ground, no floor, no tick) and becomes the listing rail's
-   entry: the name, quiet at rest; picked, in the ink with the blue tick at its own start edge,
+   The face loses its pill (no edge, no ground, no floor) and becomes the listing rail's
+   entry: the name, quiet at rest; picked, in the ink with the blue marker at its own start edge,
    inside the entry's inset so nothing crosses the column's edge. The pointer darkens the name, as
-   it does on every rail entry. The tick grows from its centre, as the rail's does. */
+   it does on every rail entry. The marker grows from its centre, as the rail's does. */
 .index {
   display: flex;
 }
@@ -132,10 +111,6 @@
   letter-spacing: var(--chip-index-tracking);
   text-wrap: pretty;
   transition: color var(--chip-transition-duration) var(--chip-transition-easing);
-}
-
-.index .tick {
-  display: none;
 }
 
 .index .face::before {
@@ -177,8 +152,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .face,
-  .tick {
+  .face {
     transition-duration: var(--duration-instant);
   }
 }

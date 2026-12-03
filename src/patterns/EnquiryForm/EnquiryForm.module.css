@@ -32,6 +32,41 @@
   max-inline-size: var(--enq-form-measure);
 }
 
+/* `frame="outline"` (owner, 19 Nov 2026, /contact): a hairline box on the band's own ground. Filled
+   with that same ground and no shadow, so the surface the form reads is still its band's, every
+   --enq-* and control token inside resolves as it does unframed, and a texture field behind the box
+   stops at its edge (the textured Contact hero, owner 2 Dec 2026). The inset is the box's own air against its edge (the
+   island form's values, duplicated by value: token rule 6). */
+.outline {
+  padding-block: var(--enq-outline-inset-block);
+  padding-inline: var(--enq-outline-inset-inline);
+  border: var(--enq-divider-width) solid var(--enq-outline-rule);
+  border-radius: var(--enq-outline-radius);
+  background-color: var(--enq-outline-ground);
+}
+
+/* The form's own head (`head`, owner 19 Nov 2026, /contact): an h2 at h4 scale (a form's card, not a
+   band), in the label's ink, and its line in body at the caption ink. The Layout around them owns
+   the `tight` between and the `block` to the fields. */
+.headTitle {
+  color: var(--enq-label-ink);
+  font: var(--text-h4);
+  letter-spacing: var(--text-h4-tracking);
+}
+
+.headBody {
+  color: var(--enq-caption-ink);
+  font: var(--text-body);
+}
+
+/* The head's hairline (owner, 19 Nov 2026): the foot's rule, closing the head off from the fields.
+   The `block` under it is the head's own air inside its box; the Layout around owns the `block` to
+   the first field, so the rule sits with 24 either side. */
+.head {
+  padding-block-end: var(--gap-block);
+  border-block-end: var(--enq-divider-width) solid var(--enq-divider);
+}
+
 /* The field's label, visually hidden and still announced (r7-form, owner 7 Oct 2026): the
    placeholder is the visible cue, the label the accessible name. Not display:none or
    visibility:hidden, which remove it from the accessibility tree. The negative margin is not outer
@@ -452,6 +487,11 @@
 .dressLine {
   font: var(--text-caption);
   color: var(--enq-caption-ink);
+}
+
+.dressLineRuled {
+  padding-block-start: var(--gap-text);
+  border-block-start: var(--enq-divider-width) solid var(--enq-divider);
 }
 
 .dressLine a {

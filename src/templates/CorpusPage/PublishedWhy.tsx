@@ -72,10 +72,13 @@ function WhyBand({
       const ground = surface === 'tint' ? 'paper-deep' : 'paper';
       const first = s.entries[0]?.figure;
       const reference = s.id ? bandIllustration(ROUTES.whyTcules, s.id) : undefined;
-      const local = reference && s.entries.every((entry) => !entry.figure) ? reference : undefined;
+      const local =
+        reference && s.entries.every((entry) => !entry.figure) ? reference : undefined;
       // A shared CMS illustration belongs to the whole band, as in the reference layout.
       const shared =
-        reference && first && s.entries.length > 1 &&
+        reference &&
+        first &&
+        s.entries.length > 1 &&
         s.entries.every((entry) => entry.figure?.src === first.src)
           ? first
           : undefined;
@@ -92,10 +95,10 @@ function WhyBand({
             const landed = e.figure || bandFigure ? undefined : reasonFigure?.(e.title, ground);
             const figure: MediaImage | undefined = bandFigure
               ? undefined
-              : e.figure ??
+              : (e.figure ??
                 (landed
                   ? { ...landed, alt: '', kind: 'illustration' }
-                  : { ...placeholderIllustration(e.title), alt: '' });
+                  : { ...placeholderIllustration(e.title), alt: '' }));
             return {
               title: e.title,
               body: <span dangerouslySetInnerHTML={{ __html: e.html }} />,
@@ -157,9 +160,17 @@ function WhyBand({
             form={
               <EnquiryForm
                 variant="enquiry"
-                urlLabel={isInkClose(s) ? (s.form?.urlLabel ?? 'Product website') : 'Product or company URL'}
+                urlLabel={
+                  isInkClose(s)
+                    ? (s.form?.urlLabel ?? 'Product website')
+                    : 'Product or company URL'
+                }
                 action={ENDPOINTS.enquiry}
-                dress={{ kind: 'card', reply: f.reply , ...(isInkClose(s) ? INK_CLOSE_DRESS : {}) }}
+                dress={{
+                  kind: 'card',
+                  reply: f.reply,
+                  ...(isInkClose(s) ? INK_CLOSE_DRESS : {}),
+                }}
                 fieldScale="md"
                 submit="inline"
                 submitLabel={f.submitLabel}

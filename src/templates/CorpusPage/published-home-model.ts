@@ -208,7 +208,13 @@ export type HomeSection = SectionHead &
         type: 'stages';
         lead?: string;
         action?: HomeAction;
-        stages: { title: string; line?: string; body: string; link: HomeAction; scene?: SketchName }[];
+        stages: {
+          title: string;
+          line?: string;
+          body: string;
+          link: HomeAction;
+          scene?: SketchName;
+        }[];
         close?: { line?: string; action: HomeAction };
       }
     | {

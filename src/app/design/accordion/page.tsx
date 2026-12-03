@@ -1,4 +1,4 @@
-import { Chip, Cluster, Icon, Layout, Section, type SectionSurface } from '@/components';
+import { Chip, Cluster, Layout, Section, type SectionSurface } from '@/components';
 import { Accordion, type AccordionItem } from '@/patterns';
 
 import { Box, Specimen, specimenStyles as s } from '../_specimen/Specimen';
@@ -36,7 +36,11 @@ const SURFACE_ITEMS = CORE_ITEMS.slice(0, 3);
 /** sm: a rail's filter groups (the insights finder, 28 Oct 2026) — each body composed of index chips. */
 const FILTER_GROUPS = [
   { label: 'Type', options: ['Articles', 'Events', 'Videos', 'Guides'], picked: ['Events'] },
-  { label: 'Topic', options: ['Design systems', 'MVPs & prototypes', 'Product design'], picked: [] },
+  {
+    label: 'Topic',
+    options: ['Design systems', 'MVPs & prototypes', 'Product design'],
+    picked: [],
+  },
   { label: 'Stage', options: ['New products', 'Growth stage products'], picked: [] },
   { label: 'Industry', options: ['B2B SaaS', 'Fintech', 'Commerce', 'Edtech'], picked: [] },
 ] as const;
@@ -54,7 +58,6 @@ function filterItems(surface: string): AccordionItem[] {
             type="checkbox"
             name={`${surface}-${group.label.toLowerCase()}`}
             value={option}
-            tick={<Icon name="chrome-check" />}
             defaultChecked={(group.picked as readonly string[]).includes(option)}
           >
             {option}
@@ -152,9 +155,9 @@ export default function AccordionSpecimenPage() {
             <h2>1 · Identity and finish</h2>
             <p>
               Five native disclosures form one leading-and-ending rule ladder. There is no item
-              fill in any state, no surrounding box and no gap between records. Every rule is the
-              same hairline whether its item is open or closed — an open disclosure is already
-              self-evidently open, because the answer is on screen.
+              fill in any state, no surrounding box and no gap between records. Every rule is
+              the same hairline whether its item is open or closed — an open disclosure is
+              already self-evidently open, because the answer is on screen.
             </p>
           </Layout>
           <Accordion items={CORE_ITEMS} />
@@ -221,19 +224,34 @@ export default function AccordionSpecimenPage() {
             <h2>5 · States</h2>
             <p>
               The first row begins expanded and the second closed. Point, hold and Tab to
-              compare native rest, hover, keyboard focus, pressed and expanded treatments. Hover,
-              focus and open all resolve to one raised ink, so the set holds two ink values rather
-              than five; pressed is the only state that adds a second signal.
+              compare native rest, hover, keyboard focus, pressed and expanded treatments.
+              Hover, focus and open all resolve to one raised ink, so the set holds two ink
+              values rather than five; pressed is the only state that adds a second signal.
             </p>
           </Layout>
           <Accordion items={CORE_ITEMS.slice(0, 2)} />
           <Layout columns={{ base: 1, md: [1, 3] }} colGap="gutter" rowGap="tight">
             {[
-              ['rest', 'Question at --acc-question-ink, mark quieter at --acc-mark-ink, quiet ending rule.'],
-              ['hover', 'Only the chevron rises to --acc-mark-ink-hover; the question is already at full ink. No ground appears, on any surface.'],
-              ['focus', 'The chevron\'s raised ink plus a two-part keyboard-only ring — the ring is the only Brandeis in the component.'],
-              ['pressed', 'Not distinguished from hover: the hairline underline was removed (7 Oct 2026).'],
-              ['expanded', 'Up chevron at its raised ink, visible answer. The question sits --gap-text above its answer; the rule does not change.'],
+              [
+                'rest',
+                'Question at --acc-question-ink, mark quieter at --acc-mark-ink, quiet ending rule.',
+              ],
+              [
+                'hover',
+                'Only the chevron rises to --acc-mark-ink-hover; the question is already at full ink. No ground appears, on any surface.',
+              ],
+              [
+                'focus',
+                "The chevron's raised ink plus a two-part keyboard-only ring — the ring is the only Brandeis in the component.",
+              ],
+              [
+                'pressed',
+                'Not distinguished from hover: the hairline underline was removed (7 Oct 2026).',
+              ],
+              [
+                'expanded',
+                'Up chevron at its raised ink, visible answer. The question sits --gap-text above its answer; the rule does not change.',
+              ],
             ].map(([state, note]) => (
               <div key={state}>
                 <strong>{state}</strong>
@@ -249,10 +267,10 @@ export default function AccordionSpecimenPage() {
           <Layout rowGap="block">
             <h2>6 · Rich answer shapes</h2>
             <p>
-              Accordion supplies the answer&rsquo;s inset, its size and its ink: body-sm (14) under
-              the 20px question, one ink step quieter. Prose owns everything else — flow rhythm,
-              links, lists, and the fallbacks for an answer that arrives carrying an h4, a
-              blockquote or a table.
+              Accordion supplies the answer&rsquo;s inset, its size and its ink: body-sm (14)
+              under the 20px question, one ink step quieter. Prose owns everything else — flow
+              rhythm, links, lists, and the fallbacks for an answer that arrives carrying an h4,
+              a blockquote or a table.
             </p>
           </Layout>
           <Accordion
@@ -385,11 +403,11 @@ export default function AccordionSpecimenPage() {
             <h2>11 · Native semantics and focus order</h2>
             <p>
               The element map is <code>details → summary(h3 + mark) + Prose</code>. The question
-              is a heading inside the native summary, so 5–7 questions appear in the heading tree
-              and a screen-reader or voice-control user can jump to the set on a long page; the
-              summary keeps its own role, expanded state and accessible name regardless. Tab moves
-              from the first summary into its answer link, then to the next summary; Shift+Tab
-              reverses it. Escape, arrows, Home and End are deliberately unbound.
+              is a heading inside the native summary, so 5–7 questions appear in the heading
+              tree and a screen-reader or voice-control user can jump to the set on a long page;
+              the summary keeps its own role, expanded state and accessible name regardless. Tab
+              moves from the first summary into its answer link, then to the next summary;
+              Shift+Tab reverses it. Escape, arrows, Home and End are deliberately unbound.
             </p>
           </Layout>
           <Accordion
@@ -476,11 +494,12 @@ export default function AccordionSpecimenPage() {
               {index === 0 ? <h2>14 · sm · a rail&rsquo;s filter groups</h2> : null}
               <p className={s.specTitle}>size=&quot;sm&quot; · surface=&quot;{surface}&quot;</p>
               <p className={s.specNote}>
-                The insights finder&rsquo;s groups (owner, 28 Oct 2026): each head in the 12 mono
-                label voice and the chevron neutral (&ldquo;blue is too much for them&rdquo;), both
-                quiet and darkening on hover and open; insets one step down. Bodies are composed
-                (<code>content</code>): index chips, so the body takes no measure. Type opens (<code>open</code>), the
-                rest shut. Set in a rail-width track.
+                The insights finder&rsquo;s groups (owner, 28 Oct 2026): each head in the 12
+                mono label voice and the chevron neutral (&ldquo;blue is too much for
+                them&rdquo;), both quiet and darkening on hover and open; insets one step down.
+                Bodies are composed (<code>content</code>): index chips, so the body takes no
+                measure. Type opens (<code>open</code>), the rest shut. Set in a rail-width
+                track.
               </p>
             </Layout>
             <Layout columns={{ base: 1, md: [1, 3] }} colGap="column">
@@ -497,8 +516,8 @@ export default function AccordionSpecimenPage() {
             Point for hover, hold for pressed, Tab for the keyboard ring, and use Enter and
             Space to toggle. Watch the question AND its mark on each: there is no ground to look
             for, and a state that only moved the question would be the bug. Reload to verify the
-            first-valid initial state, narrow through exactly 767px, and enable reduced motion to
-            make the two ink transitions instant. None of these states has a prop, and answer
+            first-valid initial state, narrow through exactly 767px, and enable reduced motion
+            to make the two ink transitions instant. None of these states has a prop, and answer
             height never animates.
           </p>
         </Layout>

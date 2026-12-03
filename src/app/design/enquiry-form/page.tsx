@@ -35,7 +35,10 @@ const APPLICATION_STEPS = [
     detail:
       'Submit the form with your background, links to your proof-of-work and why you want to build in FIL.',
   },
-  { label: 'We review', detail: 'We assess applications for merit, fit and relevance to Tcules.' },
+  {
+    label: 'We review',
+    detail: 'We assess applications for merit, fit and relevance to Tcules.',
+  },
   {
     label: 'Shortlisting',
     detail: 'Shortlisted applicants go on to the practical round, followed by a final review.',
@@ -79,7 +82,6 @@ const DRESS = {
   },
 } as const satisfies Record<'card' | 'message', EnquiryDress>;
 
-
 const ISLAND_BODY = [
   'A sketch, a prototype or a product with years of history behind it. Start wherever you are.',
 ] as const;
@@ -103,7 +105,7 @@ const ISLAND_CASES: readonly IslandCase[] = [
     island: 'blue',
     dress: 'card',
     title: 'Blue island · dress “card” — what home carries',
-    note: 'dress={{ kind: “card”, reply?, writeTo?, note? }}. A structured card with no heading of its own and no placeholders (Jatin, 26 Oct 2026): VISIBLE labels over empty filled fields with “Optional” at the end of the link’s label row, and a foot under a hairline: the send with the reply promise beside it, led by a bolt in a disc (speed, not a tick), and optionally one line under, “or write to {writeTo} · {note}”. A send’s status replaces the promise in the same live region. Use it where the form is the band’s primary object and a visitor should see what each field is for: the home close.',
+    note: 'dress={{ kind: “card”, reply?, writeTo?, note? }}. A structured card with no heading of its own and no placeholders (Jatin, 26 Oct 2026): VISIBLE labels over empty filled fields with “Optional” at the end of the link’s label row, and a foot under a hairline: the send with the reply promise beside it, led by a bolt in a disc (speed, not a tick), and optionally one line under, “or write to {writeTo} · {note}”. A send’s status replaces the promise in the same live region. Use it where the form is the band’s primary object and a visitor should see what each field is for: the home close. `name: true` (owner, 18 Nov 2026) asks Name first, required, checked on send only; `emailLabel: “Work email”` takes the board’s words: the overhaul island, shown in /design/cta-section § 1e.',
   },
   {
     island: 'blue',
@@ -221,8 +223,8 @@ function AskSpecimen() {
           <h2>Asks lead to the form</h2>
           <p>
             Press an ask: the page scrolls to the form below and puts focus on it. The button
-            pressed is sent with the enquiry as <code>cta_id</code>. The privacy close after it is
-            the legal pages&rsquo; form.
+            pressed is sent with the enquiry as <code>cta_id</code>. The privacy close after it
+            is the legal pages&rsquo; form.
           </p>
           <Cluster colGap="block" rowGap="text" align="center">
             <Button as="a" href="#enquiry">
@@ -266,7 +268,10 @@ function AskSpecimen() {
           lead: 'Ask what personal data Tcules holds about you, or ask us to correct or delete it. We reply by email.',
           island: 'ink',
           submitLabel: 'Send',
-          success: { heading: 'Request received', body: 'We’ll reply to the email you gave us.' },
+          success: {
+            heading: 'Request received',
+            body: 'We’ll reply to the email you gave us.',
+          },
         }}
       />
     </>
@@ -288,10 +293,10 @@ export default function EnquiryFormSpecimenPage() {
             person&rsquo;s note, then a composer. A dress changes the presentation only; the
             fields, names, statuses and success view are the same form&rsquo;s. Errors land only
             on send: the submit sweep flags every failing field, says how many need a look and
-            moves focus to the first. Leaving a field never judges it, and editing a flagged field
-            only clears its error. The renderings here sit inside CtaSection; the kit&rsquo;s form
-            family shows the form beside a photograph, under a centred and a beside head, and in
-            the offer.
+            moves focus to the first. Leaving a field never judges it, and editing a flagged
+            field only clears its error. The renderings here sit inside CtaSection; the
+            kit&rsquo;s form family shows the form beside a photograph, under a centred and a
+            beside head, and in the offer.
           </p>
           <Cluster colGap="block" rowGap="tight">
             <Link href={ROUTES.designKitForm}>The form family in the UI kit</Link>
@@ -313,16 +318,15 @@ export default function EnquiryFormSpecimenPage() {
             <code>islandTexture=&quot;frame&quot;</code> (TextureFrame around the form) and{' '}
             <code>art</code>, the designer&rsquo;s desk drawing above the heading. The band is
             paper; the drawing, heading and lede are one group centred against the form, and the
-            form sits on a paper panel inside the island. Home carries the card on blue. Send any
-            of them empty to see send-only validation.
+            form sits on a paper panel inside the island. Home carries the card on blue. Send
+            any of them empty to see send-only validation.
           </p>
           <p>
             Two more on 19 Oct 2026, from the approved chip mock: the <strong>chip form</strong>{' '}
             (<code>dress kind=&quot;choice&quot;</code>, “split panel”) in the close&rsquo;s{' '}
             <code>islandArrangement=&quot;above&quot;</code>, and the{' '}
-            <strong>first message with chips</strong> (the message dress with{' '}
-            <code>needs</code>) in the close as it stands. Neither is on a page yet; home keeps the
-            card.
+            <strong>first message with chips</strong> (the message dress with <code>needs</code>
+            ) in the close as it stands. Neither is on a page yet; home keeps the card.
           </p>
         </Layout>
       </Section>
@@ -374,10 +378,10 @@ export default function EnquiryFormSpecimenPage() {
         <Layout rowGap="tight" className={s.spec}>
           <p className={s.specTitle}>Chips · split panel · sent empty</p>
           <p className={s.specNote}>
-            The same form, sent with nothing filled (rehearsed on load): name, email and the message
-            each get their message under the field, the reply line becomes the count of answers that
-            need a look, in the error ink, and focus moves to Name. The chips are optional and never
-            block a send. Editing a flagged field only clears its message.
+            The same form, sent with nothing filled (rehearsed on load): name, email and the
+            message each get their message under the field, the reply line becomes the count of
+            answers that need a look, in the error ink, and focus moves to Name. The chips are
+            optional and never block a send. Editing a flagged field only clears its message.
           </p>
         </Layout>
       </Section>
@@ -429,10 +433,11 @@ export default function EnquiryFormSpecimenPage() {
           <p className={s.specTitle}>Blue island · dress “card” · application wording</p>
           <p className={s.specNote}>
             The same card, worded for an application: urlLabel “Links to your proof-of-work”,
-            workLabel “Your background and why you want to build in FIL” (both the copy’s words, typed
-            unions), the band’s own ask as the submit, “or write to” the programme’s address and no reply
-            promise (none is authored). In the halves close with no drawing, the selection steps as the
-            island’s numbered points; the success view repeats them as next steps. Send it to see.
+            workLabel “Your background and why you want to build in FIL” (both the copy’s words,
+            typed unions), the band’s own ask as the submit, “or write to” the programme’s
+            address and no reply promise (none is authored). In the halves close with no
+            drawing, the selection steps as the island’s numbered points; the success view
+            repeats them as next steps. Send it to see.
           </p>
         </Layout>
       </Section>
@@ -464,16 +469,17 @@ export default function EnquiryFormSpecimenPage() {
         <Layout rowGap="tight" className={s.spec}>
           <p className={s.specTitle}>Blue island · dress “card” · role application</p>
           <p className={s.specNote}>
-            The card asking only what the copy asks for (“the role you want and a link to work that
-            shows your reasoning”): a pick-one chip group first (dress `role`, posts `role`: the open
-            roles, then “No matching role”), Email, and urlLabel “Link to the work”, required
-            (`urlRequired`: the copy asks for the link, so it carries no “Optional” and a send checks
-            it); workLabel `null` drops the free-text question. No “or write to” (the band’s own
-            sentence gives the address, live), no reply promise (none is authored). The submit “Send
-            application” is interface wording. With no steps the island keeps its drawing over the
-            words; the linkless “No matching role?” line is the footnote under the island
-            (close-footnote-under-island). A link on the page carrying `data-enquiry-role` picks its
-            chip when followed (/design/offer-sheet 8c writes them).
+            The card asking only what the copy asks for (“the role you want and a link to work
+            that shows your reasoning”): a pick-one chip group first (dress `role`, posts
+            `role`: the open roles, then “No matching role”), Email, and urlLabel “Link to the
+            work”, required (`urlRequired`: the copy asks for the link, so it carries no
+            “Optional” and a send checks it); workLabel `null` drops the free-text question. No
+            “or write to” (the band’s own sentence gives the address, live), no reply promise
+            (none is authored). The submit “Send application” is interface wording. With no
+            steps the island keeps its drawing over the words; the linkless “No matching role?”
+            line is the footnote under the island (close-footnote-under-island). A link on the
+            page carrying `data-enquiry-role` picks its chip when followed (/design/offer-sheet
+            8c writes them).
           </p>
         </Layout>
       </Section>
@@ -485,8 +491,8 @@ export default function EnquiryFormSpecimenPage() {
         heading="Apply for a role"
         body={[
           <>
-            Email <a href="mailto:hello@tcules.com">hello@tcules.com</a> with the role you want and a
-            link to work that shows your reasoning.
+            Email <a href="mailto:hello@tcules.com">hello@tcules.com</a> with the role you want
+            and a link to work that shows your reasoning.
           </>,
         ]}
         footnote="No matching role? If your work feels unusually relevant, write anyway. We will keep your work in mind and know where to find you when the right role opens."
@@ -516,6 +522,39 @@ export default function EnquiryFormSpecimenPage() {
           />
         }
       />
+
+      {/* The contact form on the page's ground (owner, 19 Nov 2026, /contact: "the form is just the
+          form; not in the island"). */}
+      <Section>
+        <Layout rowGap="block">
+          <Layout rowGap="tight" className={s.spec}>
+            <p className={s.specTitle}>Paper ground · dress “card” · no island</p>
+            <p className={s.specNote}>
+              /contact’s hero form (Jatin’s “9 · Contact” board, without its start chips:
+              enquiries carry no intent, 27 Nov 2026): the question before the address (`order:
+              &apos;work-first&apos;`), the optional link, and the foot: the send with its
+              promise, the NDA note under it. No panel and no heading of its own; it sits on the
+              band’s ground.
+            </p>
+          </Layout>
+          <EnquiryForm
+            action={`${ENDPOINTS.enquiryDesign}?outcome=success`}
+            context={{ ...CONTEXT, placement: 'contact-hero' }}
+            label="Tell us about your project"
+            workLabel="What are you working on?"
+            submitLabel="Book a free product review"
+            caption={null}
+            dress={{
+              kind: 'card',
+              order: 'work-first',
+              emailLabel: 'Work email',
+              reply: 'We reply within one business day to set a time.',
+              note: "Need an NDA first? Say so and we'll set one up.",
+            }}
+            fieldScale="md"
+          />
+        </Layout>
+      </Section>
 
       <CtaSection
         eyebrow="Variant · enquiry"
@@ -567,10 +606,10 @@ export default function EnquiryFormSpecimenPage() {
           <p>
             Enquiry posts <code>origin_route</code>, <code>placement</code>, <code>family</code>
             , <code>service_or_audit</code>, <code>referrer</code>, and <code>campaign</code>.
-            Every form adds <code>form_type</code>, and <code>cta_id</code> when an ask led to it;
-            compact posts the enquiry context with{' '}
-            <code>name</code> in place of <code>url</code>. Empty referrer and campaign values
-            remain present rather than being dropped.
+            Every form adds <code>form_type</code>, and <code>cta_id</code> when an ask led to
+            it; compact posts the enquiry context with <code>name</code> in place of{' '}
+            <code>url</code>. Empty referrer and campaign values remain present rather than
+            being dropped.
           </p>
         </Layout>
       </Section>
@@ -695,6 +734,80 @@ export default function EnquiryFormSpecimenPage() {
           }
           surface={surface}
         />
+      ))}
+
+      {/* The outline frame (owner, 19 Nov 2026, /contact: "form needs a bounding box, just not an
+          island"). Four surfaces, the contact hero's card dress. */}
+      <Section>
+        <Layout rowGap="block">
+          <h2>The outline frame</h2>
+          <p>
+            <code>frame=&quot;outline&quot;</code>: the form&rsquo;s own hairline box on its
+            band&rsquo;s ground, with no fill, no shadow and no surface of its own, at the 16
+            corner, a <code>block</code> (24) inside it on every side, 16 at the sides on a
+            phone (the island form&rsquo;s phone sides). With <code>head</code>, the form opens
+            on its own title (an h2 at h4 scale, which names the form) and a body line under it,
+            a <code>block</code> over the fields. In the box the reply promise sits beside the
+            send wherever the row leaves it 12rem, wrapping to two lines; narrower, the send
+            spans the box (below 768) or the promise takes the line under it, and the NDA note
+            is always the last line. Not an Island: an island is a step in ground with no edge,
+            this is an edge with no step in ground. The /contact hero carries it beside the copy
+            (Jatin&rsquo;s &ldquo;9 · Contact&rdquo; board frames that form the same way). Send
+            it empty: the errors and the success view stay inside the box.
+          </p>
+        </Layout>
+      </Section>
+      {(['paper', 'tint', 'ink', 'blue'] as const).map((surface) => (
+        <Section key={`outline-${surface}`} surface={surface}>
+          <Layout columns={{ lg: [5, 7] }} colGap="section" rowGap="stack">
+            <Layout rowGap="tight" className={s.spec}>
+              <p className={s.specTitle}>{`${surface} · frame “outline” · dress “card”`}</p>
+              <p className={s.specNote}>
+                The contact hero&rsquo;s form: its head, then which engagement to explore (
+                <code>intent</code>, four chips opening on &ldquo;Not sure yet&rdquo;; the send
+                takes the picked one&rsquo;s words), the name, the address, the optional phone (every sales form asks for one), the question and the optional link, then the send with the
+                reply promise beside it and the NDA note on its own hairline.
+              </p>
+            </Layout>
+            <EnquiryForm
+              action={`${ENDPOINTS.enquiryDesign}?outcome=success`}
+              context={CONTEXT}
+              frame="outline"
+              head={{
+                title: 'Tell us about your project',
+                body: 'Anything from an idea to a product with years behind it.',
+              }}
+              caption={null}
+              submitLabel="Book a free product review"
+              workLabel="What are you working on?"
+              dress={{
+                kind: 'card',
+                name: true,
+                emailLabel: 'Work email',
+                intent: {
+                  question: 'What would you like to explore?',
+                  initial: 'unsure',
+                  options: [
+                    {
+                      value: 'review',
+                      label: 'A free product review',
+                      submit: 'Book a free product review',
+                    },
+                    {
+                      value: 'capacity',
+                      label: 'Design capacity',
+                      submit: 'Add design capacity',
+                    },
+                    { value: 'quote', label: 'A fixed-price quote', submit: 'Ask for a quote' },
+                    { value: 'unsure', label: 'Not sure yet', submit: 'Send' },
+                  ],
+                },
+                reply: 'We reply within one business day to set a time.',
+                note: 'Need an NDA first? Say so and we’ll set one up.',
+              }}
+            />
+          </Layout>
+        </Section>
       ))}
 
       <Section surface="ink">

@@ -145,7 +145,8 @@ function placeOnward(planned: OfferUnit[]): void {
   planned.forEach((unit, index) => {
     const next = planned[index + 1];
     if (!next || next.band === unit.band) return;
-    if (ISLAND_KINDS.has(unit.kind) || ISLAND_KINDS.has(next.kind) || unit.kind === 'faq') return;
+    if (ISLAND_KINDS.has(unit.kind) || ISLAND_KINDS.has(next.kind) || unit.kind === 'faq')
+      return;
     if (endsInAsk(unit.band)) return;
     const line = onwardLine(unit.band);
     if (line) unit.onward = line;
@@ -422,7 +423,8 @@ export const BAND_KINDS: Readonly<Record<string, OfferKind | ShapeRule>> = {
   proof: 'cases',
   /* A worked example that carries a table is a page of the report (the audits, 3 Nov 2026 copy); one
      told as bold-led story rows stays the case spread. */
-  'worked-example': (band) => (band.blocks.some((b) => b.type === 'table') ? 'example' : 'record'),
+  'worked-example': (band) =>
+    band.blocks.some((b) => b.type === 'table') ? 'example' : 'record',
   engagement: 'tiles',
   approach: 'principles',
   /* ── G24 · home's own bands (HomePage composes them; this is the shared fallback) ── */
@@ -506,7 +508,11 @@ export function kindOf(band: CorpusBand): OfferKind {
  * `deliverables` (or `gap-map`, the readiness review's), which render the same four parts (owner,
  * 2 Nov 2026). One answer, read by the planner, the sheet parser and the renderer.
  */
-const WHAT_YOU_GET_IDS: ReadonlySet<string> = new Set(['what-you-get', 'deliverables', 'gap-map']);
+const WHAT_YOU_GET_IDS: ReadonlySet<string> = new Set([
+  'what-you-get',
+  'deliverables',
+  'gap-map',
+]);
 export const isWhatYouGet = (band: CorpusBand): boolean => WHAT_YOU_GET_IDS.has(band.id);
 
 /** The shape fallback: the rules OfferPage applied before the id table, still right for an unnamed band. */

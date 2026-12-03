@@ -269,12 +269,7 @@ function WhoUsesBand({ page, band: b, caseRefs }: AboutBandProps) {
     <>
       {/* The heading and lead in the start half, the five audiences reading down the end half, a ruled row each and no glyph (owner, 1 Nov 2026): head | body, never heading | lead.
           A ruled row stands alone on its line, never in a grid. */}
-      <ContentSection
-        {...head(b)}
-        data-band="M"
-        lead={lead}
-        arrangement="beside"
-      >
+      <ContentSection {...head(b)} data-band="M" lead={lead} arrangement="beside">
         {list ? (
           <Layout as="ul" rowGap="none">
             {list.items.map((runs, index) => (

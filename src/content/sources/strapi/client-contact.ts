@@ -1,4 +1,8 @@
-import type { ContactFollowUp, ContactFormSubmission, ContactSubmissionResult } from '../../types';
+import type {
+  ContactFollowUp,
+  ContactFormSubmission,
+  ContactSubmissionResult,
+} from '../../types';
 import { publicGraphqlUrl } from './public-graphql';
 
 const CREATE_CLIENT_CONTACT = `
@@ -18,6 +22,18 @@ const ANSWER_CLIENT_CONTACT = `
   }
 `;
 
+/**
+ * The submission as the CMS's input type takes it today. `intent` is held back until the CMS has the
+ * field (F.9 in docs/TRACKER.md, tcules-cms-2026): GraphQL refuses an input key it does not know, so
+ * sending it now would fail every enquiry. When the field lands, delete this and send the submission
+ * whole.
+ */
+function cmsFields(submission: ContactFormSubmission) {
+  const data: Partial<ContactFormSubmission> = { ...submission };
+  delete data.intent;
+  return data;
+}
+
 export async function createClientContact(
   submission: ContactFormSubmission,
 ): Promise<ContactSubmissionResult> {
@@ -27,7 +43,7 @@ export async function createClientContact(
     body: JSON.stringify({
       query: CREATE_CLIENT_CONTACT,
       operationName: 'CreateClientContact',
-      variables: { data: submission },
+      variables: { data: cmsFields(submission) },
     }),
     cache: 'no-store',
     signal: AbortSignal.timeout(12_000),

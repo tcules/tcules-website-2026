@@ -32,7 +32,6 @@ function value(candidate: string | null | undefined): string {
   return typeof candidate === 'string' ? candidate.trim() : '';
 }
 
-
 function absoluteUrl(
   candidate: string | null | undefined,
   baseUrl: string,

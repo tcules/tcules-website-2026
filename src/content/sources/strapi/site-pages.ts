@@ -61,7 +61,6 @@ function routeSlug(family: SitePageFamily, candidate: string | null | undefined)
   return LAST_SEGMENT_ONLY.has(family) ? (segments.at(-1) ?? '') : segments.join('/');
 }
 
-
 async function fetchSitePages(): Promise<StrapiSitePagesResponse['data']> {
   const response = await cachedCmsFetch(getStrapiGraphqlUrl(), {
     method: 'POST',

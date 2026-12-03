@@ -138,7 +138,8 @@ export function mapCareers(page: CareersRecord | null) {
           .map((link) => action(link))
           .find(Boolean),
         surface:
-          (section.editorialSurface ?? section.checklistSurface ?? section.jobsSurface) || undefined,
+          (section.editorialSurface ?? section.checklistSurface ?? section.jobsSurface) ||
+          undefined,
         items: (section.listEntries ?? []).map((entry) => ({
           title: entry.title,
           bodyHtml: markdownInlineToHtml(entry.body),

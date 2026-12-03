@@ -44,7 +44,6 @@ function normaliseSlug(candidate: string | null | undefined): string {
   return value(candidate).replace(/^\/+|\/+$/gu, '');
 }
 
-
 function absoluteUrl(url: string | null | undefined, baseUrl: string): string | undefined {
   const candidate = value(url);
   if (!candidate) return undefined;

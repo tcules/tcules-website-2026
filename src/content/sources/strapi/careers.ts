@@ -40,7 +40,6 @@ function normaliseSlug(candidate: string | null | undefined): string {
   return value(candidate).replace(/^\/+|\/+$/gu, '');
 }
 
-
 function mapImage(
   file: StrapiCareersFile | null | undefined,
   graphqlUrl: string,

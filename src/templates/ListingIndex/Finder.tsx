@@ -43,7 +43,9 @@ export function FinderForm({
     const { name, value } = refocus;
     refocus = null;
     ref.current
-      ?.querySelector<HTMLInputElement>(`input[name="${CSS.escape(name)}"][value="${CSS.escape(value)}"]`)
+      ?.querySelector<HTMLInputElement>(
+        `input[name="${CSS.escape(name)}"][value="${CSS.escape(value)}"]`,
+      )
       ?.focus({ preventScroll: true });
   }, []);
 
@@ -55,9 +57,9 @@ export function FinderForm({
       scroll={false}
       onSubmit={(event) => {
         /* An empty search says nothing: left out of the URL (`?q=` on every tick), put back after. */
-        const blank = [...event.currentTarget.querySelectorAll<HTMLInputElement>('input')].filter(
-          (input) => input.type === 'search' && !input.value.trim(),
-        );
+        const blank = [
+          ...event.currentTarget.querySelectorAll<HTMLInputElement>('input'),
+        ].filter((input) => input.type === 'search' && !input.value.trim());
         blank.forEach((input) => (input.disabled = true));
         setTimeout(() => blank.forEach((input) => (input.disabled = false)));
       }}
@@ -82,7 +84,13 @@ export function FinderForm({
 export function FinderLinks({ anchor, children }: { anchor: string; children: ReactNode }) {
   const router = useRouter();
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
       return;
     const link = (event.target as HTMLElement).closest('a');
     /* Only a link to this same page with another query: a piece's own link navigates as usual. */
