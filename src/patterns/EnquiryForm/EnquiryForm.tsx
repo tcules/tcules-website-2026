@@ -159,6 +159,14 @@ type SharedProps = {
    */
   formType?: FormType;
   /**
+   * Asks for a phone number: optional on a sales form, required on an application, never on the
+   * privacy request. Off by default: Jatin ruled no phone on the forms (3 Dec 2026;
+   * decisions/2026-12-03-forms-ask-no-phone). The field and its country-aware entry
+   * (decisions/2026-12-02-phone-field-reads-like-the-country) stay built behind this switch, shown on
+   * /design/enquiry-form, so turning it back on is one prop. The contact set carries its own.
+   */
+  asksPhone?: boolean;
+  /**
    * Opens on the sent view, as if this form had just been sent (F.4): the specimen's state, and the
    * way a later visit will show a send the browser remembers (Journey 2, once designed). Nothing is
    * posted from it, the follow-up answers included.
@@ -212,6 +220,17 @@ type SharedProps = {
    */
   label?: string;
   /**
+   * The form's own head, set INSIDE its bounds above the first field (owner, 19 Nov 2026, /contact,
+   * after Jatin's "9 · Contact" board: "Tell us about your project" over "Anything from an idea to a
+   * product with years behind it."), for a form that stands beside the page's copy rather than under
+   * a band heading that already asks. The title is an h2 at h4 scale (a form's card, not a band:
+   * h4–h6 are the sans, 19 Oct 2026) and it NAMES the form (`aria-labelledby`), replacing `label`;
+   * the line under it is body in the caption ink, a `tight` under the title, and the head sits a
+   * `block` over the fields, the head-to-body step. The CALLER's copy. Absent, no head, as before.
+   * The success view drops it: the thanks takes the box.
+   */
+  head?: { title: string; body?: string };
+  /**
    * What happens after a send, shown in the success view as numbered steps. The CALLER's copy,
    * never the pattern's: on a close it is the same list the band's points promise (pass
    * CtaSection's `points` straight through), so the success view keeps the band's promise and
@@ -239,6 +258,18 @@ type SharedProps = {
    * the lead role) where the form is the band's primary object — the enquiry close (home round 3).
    */
   fieldScale?: 'md' | 'lg';
+  /**
+   * The form's own bounding box (owner, 19 Nov 2026, /contact: "form needs a bounding box, just not
+   * an island"). `none` (default): the form sits on its band's ground with no edge, as everywhere
+   * else. `outline`: a hairline box on the SAME ground — no fill, no shadow, no `data-surface` of its
+   * own — at the floating family's 16 corner, a `block` inside it, 16 at a phone's sides (Jatin's "9 ·
+   * Contact" board frames the hero form this way). It is not an Island: an island is a step in
+   * ground with no edge; this is an edge with no step in ground. The success view keeps the box, so
+   * the thanks lands where the form was.
+   * With the `card` dress the foot stacks inside the box: the send, the promise under it, then the
+   * closing line under a hairline of its own (owner, 19 Nov 2026).
+   */
+  frame?: 'none' | 'outline';
 };
 
 /** One step in the success view's "what happens next". */
@@ -254,7 +285,17 @@ export type EnquiryNextStep = { label: string; detail?: string };
  *   echo    the words the reply line says the pick back with, where they differ from the label:
  *           a stage "A prototype" echoes as "a prototype" mid-sentence. Absent, the label.
  */
-export type EnquiryChoice = { value: string; label: string; prompt?: string; echo?: string };
+export type EnquiryChoice = {
+  value: string;
+  label: string;
+  prompt?: string;
+  echo?: string;
+  /**
+   * The send button's words while this answer is picked (the engagement choice on Contact, owner
+   * 2 Dec 2026: the form's button follows the offer chosen). Absent, the form's own label.
+   */
+  submit?: string;
+};
 
 /**
  * A chip group: the question it answers, a quiet aside after it ("Pick any", "Optional"), and its
@@ -264,6 +305,12 @@ export type EnquiryChoiceGroup = {
   question: string;
   aside?: string;
   options: readonly EnquiryChoice[];
+  /**
+   * A line under the chips that qualifies the answer (owner, 19 Nov 2026, /contact: "A pilot always
+   * begins with the free product review. Nothing here is fixed until we talk."). The caption role in
+   * the caption ink; it describes the group.
+   */
+  hint?: string;
 };
 
 /**
@@ -314,6 +361,20 @@ export type EnquiryDress =
        * chip group is. The CALLER's copy.
        */
       role?: EnquiryChoiceGroup;
+      /**
+       * Which engagement the reader wants to explore, as the card's FIRST question: a required
+       * pick-one chip group posting `intent` (owner, 2 Dec 2026;
+       * decisions/2026-12-02-contact-is-a-sales-form). It opens on `initial`, so a reader who skips
+       * it sends that answer, and the send button takes the picked answer's `submit` words. Contact
+       * only: everywhere else the button pressed sets the intent
+       * (decisions/2026-12-02-intent-comes-from-the-button).
+       */
+      intent?: EnquiryChoiceGroup & { initial: string };
+      /**
+       * The board's order for the contact form (19 Nov 2026): the question before the address
+       * ("What are you working on?", then "Work email"). Absent, the address first.
+       */
+      order?: 'work-first';
     }
   | {
       kind: 'message';
@@ -647,6 +708,8 @@ type FieldSpec = {
   };
   /** The message when a send finds the field empty. */
   empty: string;
+  /** Not required: a send checks it only when it holds something, and its label says "Optional". */
+  optional?: boolean;
 };
 
 /* What each kind of field asks of a phone's keyboard (F.3): names and companies capitalise words,
@@ -832,7 +895,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
     onSendingChange?.(submitting);
   }, [submitting, onSendingChange]);
   const invalidCount = Object.values(messages).filter(Boolean).length;
-  const bounds = props.width === 'measure' ? styles.measure : styles.track;
+  const bounds = cx(
+    props.width === 'measure' ? styles.measure : styles.track,
+    props.frame === 'outline' && styles.outline,
+  );
 
   const idFor = (key: string) => `${instanceId}-${key}`;
 
@@ -916,7 +982,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The phone field's country codes and check (F.3), fetched only for a form that asks for a phone,
      once it comes near the screen or the field is touched; never with the page. The country opens
      on the visitor's region. */
-  const asksPhone = variant === 'contact';
+  /* A phone only where the caller asks for one (`asksPhone`; Jatin, 3 Dec 2026,
+     decisions/2026-12-03-forms-ask-no-phone), never on the privacy request. The contact set has its
+     own, required, in its rows, so it loads the codes too. */
+  const asksPhone =
+    props.variant === 'contact' ||
+    (props.asksPhone === true && (props.formType ?? 'sales') !== 'privacy');
   const [phoneKit, setPhoneKit] = useState<PhoneKit | undefined>(undefined);
   const [phoneRegion, setPhoneRegion] = useState<string | undefined>(undefined);
   function wantPhoneKit() {
@@ -956,7 +1027,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     control: HTMLInputElement | HTMLTextAreaElement,
   ): string {
     const digits = control.value.replace(/\D/g, '');
-    if (digits === '') return spec.empty;
+    if (digits === '') return spec.optional ? '' : spec.empty;
     if (phoneKit && !phoneRegion) return 'Choose your country code';
     if (phoneKit && phoneRegion)
       return phoneKit.check(digits, phoneRegion).valid ? '' : 'Enter a valid phone number';
@@ -967,6 +1038,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return spec.type === 'tel' ? phoneMessage(spec, control) : messageFor(spec, control);
   }
   const statusId = idFor('status');
+  const headId = idFor('head');
+  const headTitle = props.head?.title.trim();
+  const headBody = props.head?.body?.trim();
+  /* The form's own head (see `head`): the title an h2 at h4 scale, its line a `tight` under it, and a
+     hairline under both, the foot's rule, a `block` above and below it (owner, 19 Nov 2026: "divider
+     after the form's header to keep it clean"). */
+  const formHead = headTitle ? (
+    <Layout rowGap="tight" className={styles.head}>
+      <h2 className={styles.headTitle} id={headId}>
+        {headTitle}
+      </h2>
+      {headBody ? <p className={styles.headBody}>{headBody}</p> : null}
+    </Layout>
+  ) : null;
   const urlId = idFor('url');
 
   /* The draft (docs/TRACKER.md F.1, replacing the 31 Oct 2026 session-storage draft): what the reader
@@ -1039,6 +1124,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         (control.type === 'checkbox' || control.type === 'radio')
       ) {
         control.checked = values.includes(control.value);
+        if (control.checked && control.name === 'intent') setIntentValue(control.value);
         if (control.checked && control.name === 'needs') restoredNeeds.push(control.value);
         if (control.checked && control.name === 'stage') restoredStage = control.value;
       } else if (control !== document.activeElement && control.value !== (values[0] ?? '')) {
@@ -1047,6 +1133,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
     setPicked(restoredNeeds);
     setStageValue(restoredStage);
+    /* The phone's code travels with its number (the page form and the phone's sheet share both). */
+    const region = draft?.phone_country?.[0];
+    if (region) setPhoneRegion(region);
   }
 
   useEffect(() => {
@@ -1076,6 +1165,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
       : undefined;
   const roleOptions = roleGroup?.options ?? [];
   const [roleValue, setRoleValue] = useState<string | undefined>(roleOptions[0]?.value);
+  /* The engagement picked on Contact's form (the card's `intent`): it words the send button. */
+  const intentGroup =
+    (props.variant === undefined || props.variant === 'enquiry') && props.dress?.kind === 'card'
+      ? props.dress.intent
+      : undefined;
+  const [intentValue, setIntentValue] = useState<string | undefined>(intentGroup?.initial);
   useEffect(() => {
     if (!hasRoleGroup) return;
     function pick(event: MouseEvent) {
@@ -1093,8 +1188,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasRoleGroup]);
 
-  function saveDraft(form: HTMLFormElement) {
+  function saveDraft(form: HTMLFormElement, region = phoneRegion) {
     const draft: Draft = {};
+    /* The phone's code is a hidden field, which the loop skips: it is kept on its own, so the other
+       placement shows the number under the code it was typed for. */
+    if (region && form.querySelector<HTMLInputElement>('input[type="tel"]')?.value)
+      draft.phone_country = [region];
     for (const control of Array.from(form.elements)) {
       if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement))
         continue;
@@ -1396,7 +1495,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const urlRequired =
     (props.variant === undefined || props.variant === 'enquiry') && props.urlRequired === true;
   const urlField = FIELD.url(urlLabel);
+  /* The phone where it is asked for (`asksPhone`), on every set but the contact set (whose rows
+     carry their own): optional on a sales form, required on an application
+     (decisions/2026-12-03-forms-ask-no-phone, for when it is on). */
+  const phone: FieldSpec | undefined =
+    variant === 'contact' || !asksPhone
+      ? undefined
+      : { ...FIELD.phone, optional: (props.formType ?? 'sales') !== 'careers' };
   type Row = readonly FieldSpec[] | 'url';
+  const phoneRow: Row[] = phone ? [[phone]] : [];
   const rows: Row[] =
     variant === 'contact'
       ? [
@@ -1405,10 +1512,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
           [FIELD.message],
         ]
       : variant === 'compact'
-        ? [[FIELD.name('name'), FIELD.email('email')], [work]]
+        ? [[FIELD.name('name'), FIELD.email('email')], ...phoneRow, [work]]
         : asksWork
-          ? [[FIELD.email('email')], [work], 'url']
-          : [[FIELD.email('email')], 'url'];
+          ? [[FIELD.email('email')], ...phoneRow, [work], 'url']
+          : [[FIELD.email('email')], ...phoneRow, 'url'];
 
   /* The dress, when the enquiry set wears one (see EnquiryDress). */
   const dress =
@@ -1420,16 +1527,18 @@ export function EnquiryForm(props: EnquiryFormProps) {
      message comes before its details. */
   const validated: readonly FieldSpec[] =
     dress?.kind === 'choice'
-      ? [FIELD.name('name'), FIELD.email('email'), work]
-      : dress?.kind === 'card' && dress.name
+      ? [FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : []), work]
+      : dress?.kind === 'card' && (dress.name || dress.order === 'work-first')
         ? [
-            FIELD.name('name'),
+            ...(dress.name ? [FIELD.name('name')] : []),
+            ...(dress.order === 'work-first' && asksWork ? [work] : []),
             FIELD.email('email'),
-            ...(asksWork ? [work] : []),
+            ...(phone ? [phone] : []),
+            ...(dress.order !== 'work-first' && asksWork ? [work] : []),
             ...(urlRequired ? [urlField] : []),
           ]
         : dress?.kind === 'message'
-          ? [work, FIELD.name('name'), FIELD.email('email')]
+          ? [work, FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : [])]
           : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
 
   /** The link field's control, wherever it is drawn: `https://` shown before the value, a pasted or
@@ -1450,6 +1559,63 @@ export function EnquiryForm(props: EnquiryFormProps) {
   };
 
   /** One validating field, from its spec. The only place a FieldGroup + Input pair is written. */
+  /**
+   * The phone's value as the chosen country writes it (owner, 2 Dec 2026): digits only, capped at
+   * the country's longest number AFTER spaces and dashes go (so a pasted "07911 123 456" keeps every
+   * digit; 15, E.164's most, before the codes load), then formatted as typed. The caret keeps its
+   * place among the digits, so a space the format adds never moves it.
+   */
+  function showPhone(control: HTMLInputElement, region = phoneRegion, caretAt?: number) {
+    /* An international number, typed, pasted or filled in by the browser ("+44 7826 136879", or
+       "0044 …" with the international prefix): the moment the digits after it make a whole calling
+       code, the code moves into the code segment and the box keeps the rest (owner, 2 Dec 2026). A
+       code several countries share keeps the chosen one if it is among them, else takes the main
+       one; the number corrects it once it is whole (below). Until the code is whole, "+4" stays. */
+    const raw = control.value.trim();
+    const all = raw.replace(/\D/g, '');
+    const plus = raw.startsWith('+');
+    if (phoneKit && (plus || all.startsWith('00'))) {
+      const rest = plus ? all : all.slice(2);
+      const match = phoneKit.matchCode(rest);
+      if (match) {
+        const next = region && match.regions.includes(region) ? region : match.regions[0];
+        if (next) {
+          setPhoneRegion(next);
+          control.value = rest.slice(match.code.length);
+          showPhone(control, next, control.value.length);
+          if (control.form) saveDraft(control.form, next);
+          return;
+        }
+      }
+      if (plus) {
+        const kept = `+${rest}`;
+        if (kept !== control.value) control.value = kept;
+        return;
+      }
+    }
+    const caret = caretAt ?? control.selectionStart ?? control.value.length;
+    const before = control.value.slice(0, caret).replace(/\D/g, '').length;
+    const typed = control.value.replace(/\D/g, '');
+    const max = (phoneKit && region ? phoneKit.maxDigits(region, typed) : undefined) ?? 15;
+    const digits = typed.slice(0, max);
+    const shown = phoneKit && region ? phoneKit.format(digits, region) : digits;
+    /* A whole number shows which of the countries sharing its code it belongs to: +1 613 … is
+       Canada. The code segment follows. */
+    const actual = phoneKit && region ? phoneKit.countryOf(region, digits) : undefined;
+    if (actual && actual !== region) {
+      setPhoneRegion(actual);
+      if (control.form) saveDraft(control.form, actual);
+    }
+    if (shown === control.value && caretAt === undefined) return;
+    control.value = shown;
+    if (document.activeElement !== control) return;
+    let at = 0;
+    for (let seen = 0; at < shown.length && seen < before; at += 1) {
+      if (/\d/.test(shown[at] ?? '')) seen += 1;
+    }
+    control.setSelectionRange(at, at);
+  }
+
   function renderField(
     spec: FieldSpec,
     dressed: {
@@ -1470,7 +1636,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
          passes its own example instead, or `null` for none (the card). */
       placeholder:
         dressed.placeholder === null ? undefined : (dressed.placeholder ?? spec.label),
-      required: true,
+      required: !spec.optional,
       disabled: submitting,
       appearance: dressed.look ?? appearance,
       scale: props.fieldScale ?? 'md',
@@ -1512,6 +1678,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         key={spec.key}
         id={id}
         label={spec.label}
+        optional={spec.optional}
         visibleLabel={dressed.visibleLabel}
         fill={dressed.fill}
         validation={{ id: messageId, message: messages[spec.key] }}
@@ -1528,53 +1695,87 @@ export function EnquiryForm(props: EnquiryFormProps) {
           /* The country code beside the number (F.3): a searchable list of codes, opening on the
              visitor's region, then digits only. The two are one value, so they sit a `tight` apart, side by
              side at every width. */
-          <Layout columns={{ base: ['auto', 1] }} colGap="tight">
-            <Input
-              as="select"
-              name="phone_country"
-              aria-label="Country code"
-              options={phoneKit?.countries ?? []}
-              value={phoneRegion}
-              onValueChange={(region) => {
-                setPhoneRegion(region);
-                const control = document.getElementById(id);
-                if (control instanceof HTMLInputElement) clearIfFixed(control);
-              }}
-              placeholder="Code"
-              search={{
-                label: 'Find your country',
-                placeholder: 'Country or code',
-                empty: 'No country matches',
-              }}
-              appearance={shared.appearance}
-              scale={shared.scale === 'lg' ? 'lg' : 'md'}
-              disabled={submitting}
-              indicator={<Icon name="alt-arrow-down" />}
-              check={<Icon name="chrome-check" />}
-            />
-            <Input
-              {...shared}
-              type="tel"
-              onFocus={wantPhoneKit}
-              onPaste={(event) => {
-                /* A pasted international number sets the country and keeps the rest. */
-                const pasted = event.clipboardData.getData('text');
-                const split = phoneKit?.split(pasted);
-                if (!split) return;
-                event.preventDefault();
-                setPhoneRegion(split.region);
-                event.currentTarget.value = split.national;
-                clearIfFixed(event.currentTarget);
-                if (event.currentTarget.form) saveDraft(event.currentTarget.form);
-              }}
-              onInput={(event) => {
-                const control = event.currentTarget;
-                const digits = control.value.replace(/\D/g, '');
-                if (digits !== control.value) control.value = digits;
-                clearIfFixed(control);
-              }}
-            />
-          </Layout>
+          /* The country code inside the number's box, as its start segment (owner, 2 Dec 2026:
+             "better design for the phone input"), as the link field's `https://` is: one value,
+             one box. The code opens on the visitor's region, then digits only. */
+          <Input
+            {...shared}
+            type="tel"
+            lead={
+              <Input
+                as="select"
+                appearance="segment"
+                openOnFocus
+                name="phone_country"
+                aria-label="Country code"
+                options={phoneKit?.countries ?? []}
+                value={phoneRegion}
+                onValueChange={(region) => {
+                  setPhoneRegion(region);
+                  const control = document.getElementById(id);
+                  if (control instanceof HTMLInputElement) {
+                    /* The number re-set in the new country's format. */
+                    showPhone(control, region, control.value.length);
+                    clearIfFixed(control);
+                    if (control.form) saveDraft(control.form, region);
+                  }
+                }}
+                /* A code picked, changed or not, the number is next: focus moves into it (owner,
+                   2 Dec 2026). */
+                onChoose={() => document.getElementById(id)?.focus()}
+                placeholder="Code"
+                search={{
+                  label: 'Find your country',
+                  placeholder: 'Country or code',
+                  empty: 'No country matches',
+                }}
+                scale={shared.scale === 'lg' ? 'lg' : 'md'}
+                disabled={submitting}
+                indicator={<Icon name="alt-arrow-down" />}
+                check={<Icon name="chrome-check" />}
+              />
+            }
+            onFocus={wantPhoneKit}
+
+            onPaste={(event) => {
+              /* A pasted international number sets the country and keeps the rest. */
+              const pasted = event.clipboardData.getData('text');
+              const split = phoneKit?.split(pasted);
+              if (!split) return;
+              event.preventDefault();
+              setPhoneRegion(split.region);
+              event.currentTarget.value = split.national;
+              showPhone(event.currentTarget, split.region, split.national.length);
+              clearIfFixed(event.currentTarget);
+              if (event.currentTarget.form) saveDraft(event.currentTarget.form);
+            }}
+            onKeyDown={(event) => {
+              /* Backspace just after a space or bracket the format drew, or Delete just before
+                 one, takes the digit beyond it: the separator is the format's, not the reader's. */
+              const control = event.currentTarget;
+              const { selectionStart: start, selectionEnd: end, value } = control;
+              if (start === null || start !== end) return;
+              const back = event.key === 'Backspace';
+              if (!back && event.key !== 'Delete') return;
+              const next = back ? start - 1 : start;
+              if (next < 0 || next >= value.length || /\d/.test(value[next] ?? '')) return;
+              let digit = next;
+              while (digit >= 0 && digit < value.length && !/\d/.test(value[digit] ?? '')) {
+                digit += back ? -1 : 1;
+              }
+              if (digit < 0 || digit >= value.length) return;
+              event.preventDefault();
+              control.value = value.slice(0, digit) + value.slice(digit + 1);
+              showPhone(control, phoneRegion, back ? digit : start);
+              clearIfFixed(control);
+              if (control.form) saveDraft(control.form);
+            }}
+            onInput={(event) => {
+              const control = event.currentTarget;
+              showPhone(control);
+              clearIfFixed(control);
+            }}
+          />
         ) : spec.type === 'url' ? (
           <Input
             {...shared}
@@ -1634,7 +1835,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
    */
   function renderChoiceGroup(
     group: EnquiryChoiceGroup,
-    kind: 'needs' | 'stage' | 'role',
+    kind: 'needs' | 'stage' | 'role' | 'start' | 'intent',
     { shown = true, describedBy }: { shown?: boolean; describedBy?: string } = {},
   ) {
     const type = kind === 'needs' ? 'checkbox' : 'radio';
@@ -1646,11 +1847,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
             type={type}
             name={kind}
             value={option.value}
-            tick={<Icon name="chrome-check" />}
             disabled={submitting}
+            {...(kind === 'intent' ? { checked: intentValue === option.value } : {})}
             onChange={(event) => {
               const { checked, value } = event.currentTarget;
-              if (kind === 'role') return;
+              if (kind === 'intent') {
+                if (checked) setIntentValue(value);
+                return;
+              }
+              if (kind === 'role' || kind === 'start') return;
               if (kind === 'stage') {
                 if (checked) setStageValue(value);
                 return;
@@ -1666,8 +1871,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
         ))}
       </Cluster>
     );
+    const hintId = group.hint ? idFor(`${kind}-hint`) : undefined;
+    const described = [describedBy, hintId].filter(Boolean).join(' ') || undefined;
+    const hint = group.hint ? (
+      <p id={hintId} className={styles.dressLine}>
+        {group.hint}
+      </p>
+    ) : null;
     return (
-      <fieldset className={styles.group} aria-describedby={describedBy}>
+      <fieldset className={styles.group} aria-describedby={described}>
         <legend className={styles.hidden}>
           {group.question}
           {group.aside ? ` (${group.aside})` : null}
@@ -1685,6 +1897,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
               ) : null}
             </Cluster>
             {chips}
+            {hint}
+          </Layout>
+        ) : hint ? (
+          <Layout rowGap="text">
+            {chips}
+            {hint}
           </Layout>
         ) : (
           chips
@@ -1811,7 +2029,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
                       type="checkbox"
                       name="heard_about"
                       value={option.value}
-                      tick={<Icon name="chrome-check" />}
                       onChange={(event) => {
                         const enquiry = sentEnquiry.current;
                         if (!enquiry) return;
@@ -1962,6 +2179,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         : '';
 
   const submitLabel =
+    intentGroup?.options.find((option) => option.value === intentValue)?.submit?.trim() ||
     props.submitLabel?.trim() ||
     (variant === 'audit'
       ? 'Request free audit'
@@ -2112,7 +2330,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
       action: props.action,
       method: 'post',
       noValidate: true,
-      'aria-label': props.label ?? 'Send an enquiry',
+      ...(formHead
+        ? { 'aria-labelledby': headId }
+        : { 'aria-label': props.label ?? 'Send an enquiry' }),
       'aria-busy': submitting || undefined,
       onSubmit: handleSubmit,
       onFocus: (event: FocusEvent<HTMLFormElement>) => {
@@ -2202,6 +2422,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
       return (
         <form {...formAttrs}>
           <Layout rowGap="block">
+            {formHead}
             <Layout
               columns={{ lg: [1, 1] }}
               reverse={{ lg: true }}
@@ -2228,6 +2449,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
                     look: 'fill',
                   })}
                 </Layout>
+                {phone
+                  ? renderField(phone, { visibleLabel: true, placeholder: null, look: 'fill' })
+                  : null}
                 {renderField(work, {
                   visibleLabel: true,
                   placeholder: pickedPrompt ?? dress.prompt ?? work.label,
@@ -2296,10 +2520,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
         </div>
       );
       const after = dress.writeTo || dress.note;
+      const cardWork = asksWork
+        ? renderField(work, { visibleLabel: true, placeholder: null, look: 'fill' })
+        : null;
       return (
         <form {...formAttrs}>
           <Layout rowGap="block">
+            {formHead}
             <Layout rowGap="text">
+              {dress.intent ? renderChoiceGroup(dress.intent, 'intent') : null}
               {dress.role ? (
                 <FieldGroup id={idFor('role')} label={dress.role.question} visibleLabel>
                   <Input
@@ -2323,18 +2552,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
               {dress.name
                 ? renderField(name, { visibleLabel: true, placeholder: null, look: 'fill' })
                 : null}
+              {dress.order === 'work-first' ? cardWork : null}
               {renderField(dress.emailLabel ? { ...email, label: dress.emailLabel } : email, {
                 visibleLabel: true,
                 placeholder: null,
                 look: 'fill',
               })}
-              {asksWork
-                ? renderField(work, {
+              {phone
+                ? renderField(phone, {
                     visibleLabel: true,
                     placeholder: null,
                     look: 'fill',
                   })
                 : null}
+              {dress.order === 'work-first' ? null : cardWork}
               {urlRequired
                 ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
                 : (props.variant === undefined || props.variant === 'enquiry') &&
@@ -2354,13 +2585,26 @@ export function EnquiryForm(props: EnquiryFormProps) {
               </div>
             ) : (
               <div className={styles.dressFoot}>
+                {/* The send with the promise beside it where the row holds both, wrapping under on a
+                  narrow box (owner, 1 Dec 2026, /contact: "move the we reply line inline with the
+                  button"), then the closing line. In the outline box that line takes a hairline of its
+                  own (owner, 19 Nov 2026: "add another divider with the nda line"). */}
                 <Layout rowGap="text">
                   <Cluster colGap="block" rowGap="text" align="center">
                     {submitButton}
                     {scheduleLink}
                     {reply}
                   </Cluster>
-                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
+                  {after ? (
+                    <p
+                      className={cx(
+                        styles.dressLine,
+                        props.frame === 'outline' && styles.dressLineRuled,
+                      )}
+                    >
+                      {restLine}
+                    </p>
+                  ) : null}
                 </Layout>
               </div>
             )}
@@ -2375,6 +2619,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     return (
       <form {...formAttrs}>
         <Layout rowGap="block">
+          {formHead}
           <Cluster nowrap colGap="text" align="start">
             {/* Decorative: the name beside it says who this is. */}
             <img
@@ -2415,7 +2660,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 composer is the full column (768–1023) or the wide panel (1440); one per row in
                 the island’s narrower form track between, where three would leave each ~85. The
                 email cell is the widest (4 : 5 : 4): its cue is the longest. */}
-            <Layout columns={{ base: 1, md: [4, 5, 4], lg: 1, xl: [4, 5, 4] }}>
+            <Layout
+              columns={
+                phone
+                  ? { base: 1, md: 2, lg: 1, xl: 2 }
+                  : { base: 1, md: [4, 5, 4], lg: 1, xl: [4, 5, 4] }
+              }
+            >
               <div className={styles.composerCell}>
                 <Layout rowGap="inline">
                   <span className={styles.composerKey} aria-hidden="true">
@@ -2432,6 +2683,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   {renderField(email, { placeholder: 'you@company.com', look: 'bare' })}
                 </Layout>
               </div>
+              {phone ? (
+                <div className={styles.composerCell}>
+                  <Layout rowGap="inline">
+                    <span className={styles.composerKey} aria-hidden="true">
+                      {phone.optional ? 'Phone · optional' : 'Phone'}
+                    </span>
+                    {renderField(phone, { placeholder: 'Phone', look: 'bare' })}
+                  </Layout>
+                </div>
+              ) : null}
               <div className={styles.composerCell}>
                 <Layout rowGap="inline">
                   <span className={styles.composerKey} aria-hidden="true">
@@ -2464,13 +2725,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
       action={props.action}
       method="post"
       noValidate
+      aria-labelledby={formHead ? headId : undefined}
       aria-label={
-        props.label ??
-        (variant === 'audit'
-          ? 'Request a free audit'
-          : variant === 'contact'
-            ? 'Contact Tcules'
-            : 'Send an enquiry')
+        formHead
+          ? undefined
+          : (props.label ??
+            (variant === 'audit'
+              ? 'Request a free audit'
+              : variant === 'contact'
+                ? 'Contact Tcules'
+                : 'Send an enquiry'))
       }
       aria-busy={submitting || undefined}
       onSubmit={handleSubmit}
@@ -2486,6 +2750,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
           sit a `block` below that group, so the submit reads as the end of the form and not as one
           more field. A message, when there is one, opens its own `tight` under its field. */}
       <Layout rowGap="block">
+        {formHead}
         <Layout rowGap="text">{rows.map(renderRow)}</Layout>
         {actions}
       </Layout>

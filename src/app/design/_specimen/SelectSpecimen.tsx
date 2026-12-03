@@ -84,13 +84,71 @@ export function SelectSpecimen({
         placeholder={searchable ? 'Code' : 'Choose one'}
         search={
           searchable
-            ? { label: 'Find your country', placeholder: 'Country or code', empty: 'No country matches' }
+            ? {
+                label: 'Find your country',
+                placeholder: 'Country or code',
+                empty: 'No country matches',
+              }
             : undefined
         }
         invalid={invalid}
         disabled={disabled}
         indicator={<Icon name="alt-arrow-down" />}
         check={<Icon name="chrome-check" />}
+      />
+    </Layout>
+  );
+}
+
+/**
+ * The phone field as EnquiryForm composes it (owner, 2 Dec 2026): a tel input whose `lead` is the
+ * country-code select in the `segment` appearance, one box. The first two codes end a group, so the
+ * open list shows the rule after the most-used codes.
+ */
+export function PhoneFieldSpecimen({
+  label,
+  appearance,
+  invalid = false,
+  disabled = false,
+}: {
+  label: string;
+  appearance?: 'box' | 'fill';
+  invalid?: boolean;
+  disabled?: boolean;
+}) {
+  const [region, setRegion] = useState<string | undefined>('GB');
+  const id = `phone-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const options = COUNTRIES.map((option, index) =>
+    index === 1 ? { ...option, endsGroup: true } : option,
+  );
+  return (
+    <Layout rowGap="tight">
+      <label htmlFor={id}>{label}</label>
+      <Input
+        id={id}
+        type="tel"
+        appearance={appearance}
+        invalid={invalid}
+        disabled={disabled}
+        lead={
+          <Input
+            as="select"
+            appearance="segment"
+            aria-label="Country code"
+            options={options}
+            value={region}
+            onValueChange={setRegion}
+            placeholder="Code"
+            search={{
+              label: 'Find your country',
+              placeholder: 'Country or code',
+              empty: 'No country matches',
+            }}
+            disabled={disabled}
+            indicator={<Icon name="alt-arrow-down" />}
+            check={<Icon name="chrome-check" />}
+          />
+        }
       />
     </Layout>
   );

@@ -166,7 +166,8 @@ function mapSection(
          content, so a section without a drawing keeps the situation cards. */
       const scene = s.illustration?.source === 'scene' ? text(s.illustration.scene) : undefined;
       if (scene) {
-        if (!isSketchName(scene)) warn(`${key} drawing "${scene}" is not a known scene; not drawn`);
+        if (!isSketchName(scene))
+          warn(`${key} drawing "${scene}" is not a known scene; not drawn`);
         const facts = rows(s.entries).flatMap((entry) => {
           const title = text(entry.title);
           return title ? [{ title, body: text(entry.body) }] : [];
@@ -238,7 +239,9 @@ function mapSection(
       /* "Head beside" (O.20, the overhaul's "How we use AI in our own work"): the heading in its own
          column, the words beside it, a link block as the band's one onward link under them. */
       const links = rows(s.blocks).flatMap((block) =>
-        block.kind === 'links' ? rows(block.links?.links).flatMap((link) => action(link) ?? []) : [],
+        block.kind === 'links'
+          ? rows(block.links?.links).flatMap((link) => action(link) ?? [])
+          : [],
       );
       return {
         ...head,

@@ -57,7 +57,10 @@ function Close({ section }: { section: Extract<AuthorMasterSection, { type: 'cta
         heading={section.heading}
         body={section.lead ? [section.lead] : undefined}
         {...(isInkClose(section)
-          ? { ...inkIslandProps(section), points: section.points.length ? section.points : undefined }
+          ? {
+              ...inkIslandProps(section),
+              points: section.points.length ? section.points : undefined,
+            }
           : {})}
         form={enquiry}
       />

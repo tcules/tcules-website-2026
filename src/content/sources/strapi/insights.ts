@@ -66,7 +66,6 @@ function normaliseSlug(candidate: string | null | undefined): string {
     .join('/');
 }
 
-
 function absoluteUrl(
   candidate: string | null | undefined,
   baseUrl: string,
@@ -201,7 +200,9 @@ function mapFormatCard(
  */
 /** The body's title-only iframe block: the one carrying "2 May ‘25 ⸱ 11 Min Read". */
 const dateLineBlock = (resource: StrapiInsightsResource) =>
-  resource.mainSection?.find((block) => block.__typename === 'ComponentBlogAndCasestudiesIframe');
+  resource.mainSection?.find(
+    (block) => block.__typename === 'ComponentBlogAndCasestudiesIframe',
+  );
 
 function readingTime(resource: StrapiInsightsResource): string | undefined {
   const detail = value(dateLineBlock(resource)?.title);

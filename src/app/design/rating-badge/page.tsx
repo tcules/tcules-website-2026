@@ -82,6 +82,65 @@ export default function RatingBadgeSpecimen() {
                 />
               </Cluster>
             </Specimen>
+            <Specimen
+              title={`${surface} · stars five`}
+              note={
+                'stars="five" (owner, 19 Nov 2026, after Jatin\'s "9 · Contact" board): the row of five full stars, an inline (4) apart, then the score and the mark. Five full, as the board draws them: the row names the five-star scale and the published 4.8 beside it is the exact claim. The pill, frame plain, and size sm. The accessible name is unchanged ("4.8 on Clutch"); the stars are decorative.'
+              }
+            >
+              <Cluster colGap="block" rowGap="block">
+                <RatingBadge
+                  score={SCORE}
+                  platform="Clutch"
+                  href={EXTERNAL.clutch}
+                  icon={<Icon name="star" size="sm" />}
+                  mark={<BrandMark name="clutch" />}
+                  stars="five"
+                />
+                <RatingBadge
+                  score={SCORE}
+                  platform="Clutch"
+                  href={EXTERNAL.clutch}
+                  icon={<Icon name="star" size="sm" />}
+                  mark={<BrandMark name="clutch" />}
+                  stars="five"
+                  frame="plain"
+                />
+                <RatingBadge
+                  size="sm"
+                  score={SCORE}
+                  platform="Clutch"
+                  href={EXTERNAL.clutch}
+                  icon={<Icon name="star" size="sm" />}
+                  mark={<BrandMark name="clutch" />}
+                  stars="five"
+                />
+              </Cluster>
+            </Specimen>
+            <Specimen
+              title={`${surface} · frame note`}
+              note={
+                'frame="note" (owner, 19 Nov 2026, /contact: "more like a note and not a badge at all"): the five stars at 14 in the star ink, then "Rated 4.8 on Clutch" in body-sm, sentence case, in the muted --rbadge-note-fg, the badge\'s tight (8) between. No outline, no mono, no platform mark. Still the link to the profile; its name is the sentence the eye reads, "Rated 4.8 on Clutch (opens in a new tab)". Hover moves the words to the badge\'s hover fg. Used under the /contact hero\'s aside note. Second item: the one-star note.'
+              }
+            >
+              <Cluster colGap="block" rowGap="block">
+                <RatingBadge
+                  score={SCORE}
+                  platform="Clutch"
+                  href={EXTERNAL.clutch}
+                  icon={<Icon name="star" size="sm" />}
+                  stars="five"
+                  frame="note"
+                />
+                <RatingBadge
+                  score={SCORE}
+                  platform="Clutch"
+                  href={EXTERNAL.clutch}
+                  icon={<Icon name="star" size="sm" />}
+                  frame="note"
+                />
+              </Cluster>
+            </Specimen>
           </Layout>
         </Section>
       ))}

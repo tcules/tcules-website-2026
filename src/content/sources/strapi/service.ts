@@ -36,7 +36,6 @@ function joinCopy(parts: Array<string | undefined>, separator = ' '): string {
     .join(separator);
 }
 
-
 function mapAction(link: StrapiServiceLink | null | undefined): ServiceAction | undefined {
   const label = value(link?.name);
   const href = safeContentHref(link?.href);

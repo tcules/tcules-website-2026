@@ -1,7 +1,7 @@
 ---
 title: No company field; phone is optional on sales, required on careers and absent on privacy; any email address is accepted
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms]
 source: "Devagya, 2 Dec 2026, on Rakesh's review (\"Company Name is a no\"; \"we can add an optional Phone number\"; \"optional phone on sales, required phone on careers, no phone on privacy request\"; on Gmail and other personal addresses, after Claude recommended accepting them, \"i think we can simplify it and show name + email for info. no need to show domain separately\")"
 supersedes: []

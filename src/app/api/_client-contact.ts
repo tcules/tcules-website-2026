@@ -119,6 +119,16 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
       : '';
     const stage = get('stage');
     const role = get('role');
+    /* The engagement (decisions/2026-12-02-intent-comes-from-the-button): one of four values or none. */
+    const postedIntent = get('intent');
+    const intent =
+      formType === 'sales' &&
+      (postedIntent === 'review' ||
+        postedIntent === 'capacity' ||
+        postedIntent === 'quote' ||
+        postedIntent === 'unsure')
+        ? postedIntent
+        : undefined;
     submission = {
       clientName: clientName || undefined,
       clientEmail,
@@ -135,6 +145,7 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
       clientWebsite: clientWebsite || undefined,
       services: needs.join(', ') || serviceContext || undefined,
       formType,
+      intent,
       submissionContext: attribution({
         originRoute: get('origin_route'),
         placement: get('placement'),
@@ -161,7 +172,8 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
 
   try {
     const { documentId, followUpToken } = await createClientContact(submission);
-    if (formType === 'sales') await sendHubSpotEnquiry(request, form, kind, submission, documentId);
+    if (formType === 'sales')
+      await sendHubSpotEnquiry(request, form, kind, submission, documentId);
     /* The follow-up key goes back to the one browser that sent this enquiry, so its sent view can
        add the "How did you hear about us?" answers to it (F.4). */
     return Response.json(

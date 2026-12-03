@@ -159,9 +159,17 @@ function WorkBand({ s, route }: { s: WorkSection; route: string }) {
             form={
               <EnquiryForm
                 variant="enquiry"
-                urlLabel={isInkClose(s) ? (s.form?.urlLabel ?? 'Product website') : 'Product or company URL'}
+                urlLabel={
+                  isInkClose(s)
+                    ? (s.form?.urlLabel ?? 'Product website')
+                    : 'Product or company URL'
+                }
                 action={ENDPOINTS.enquiry}
-                dress={{ kind: 'card', reply: f.reply , ...(isInkClose(s) ? INK_CLOSE_DRESS : {}) }}
+                dress={{
+                  kind: 'card',
+                  reply: f.reply,
+                  ...(isInkClose(s) ? INK_CLOSE_DRESS : {}),
+                }}
                 fieldScale="md"
                 submit="inline"
                 submitLabel={f.submitLabel}

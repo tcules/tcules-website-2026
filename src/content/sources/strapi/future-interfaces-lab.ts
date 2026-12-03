@@ -32,7 +32,6 @@ function text(candidate: unknown): string {
     : richTextToPlainText(candidate).trim();
 }
 
-
 function normaliseSlug(candidate: string | null | undefined): string {
   return value(candidate).replace(/^\/+|\/+$/gu, '');
 }

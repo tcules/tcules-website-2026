@@ -38,7 +38,10 @@ function Close({ section }: { section: Extract<MatterSection, { type: 'cta' }> }
         art={<Media image={section.image ?? ENQUIRY_SKETCH_TO_SHIPPED} sizes="300px" />}
         body={body}
         {...(isInkClose(section)
-          ? { ...inkCloseProps(section), points: section.points.length ? section.points : undefined }
+          ? {
+              ...inkCloseProps(section),
+              points: section.points.length ? section.points : undefined,
+            }
           : {})}
         form={
           <EnquiryForm

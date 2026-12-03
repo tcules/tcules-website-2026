@@ -95,7 +95,6 @@ function normaliseSlug(candidate: string | null | undefined): string {
     .join('/');
 }
 
-
 async function fetchBylines(graphqlUrl: string): Promise<StrapiBylinesResponse> {
   const response = await cachedCmsFetch(graphqlUrl, {
     method: 'POST',

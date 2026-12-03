@@ -81,15 +81,24 @@ export const KIND_COMPONENTS: Readonly<
     note: 'A trace read across its columns (design-to-code audit).',
   },
   text: {
-    component: ['C-text', 'B', 'C-list', 'C-router', 'offer-sheet', 'L', 'engagement-options', 'B-collage'],
+    component: [
+      'C-text',
+      'B',
+      'C-list',
+      'C-router',
+      'offer-sheet',
+      'L',
+      'engagement-options',
+      'B-collage',
+    ],
     status: 'to-design',
-    note: 'Prose; with a photograph of its own, the copy beside it (B). Starting situations, each a bold-led paragraph, as home\'s where-to-start cards (C-router; plan SITUATION_PROSE). Short titled claims as home\'s Why Tcules list (offer-sheet; plan CLAIM_LIST). One claim arguing for one service, closing on its link: a CTA block, the ink island (L). Claims or lines as the three-ways glyph cards (engagement-options; plan CARD_SETS). /how-we-work and /why-tcules, 4 Nov 2026. A paragraph whose sentences each name one client (OfferBands SENTENCE_ROWS, /clients): list cards beside the head, one per sentence, titled with the client (C-list). A paragraph whose sentences each name one client (OfferBands SENTENCE_ROWS, /clients): list cards beside the head, one per sentence, titled with the client (C-list). A band that shows the studio itself (images.ts STUDIO_COLLAGE, /careers `ahmedabad`): the studio collage, as home\'s people band (B-collage; studio-collage). Two peer paragraphs (CopyBands PEER_PARAGRAPHS, /careers `product-work`): two columns under the head (C-text). 4 Nov 2026, owner to judge on /careers. A band that shows the page\'s own artefact (images.ts ARTEFACT_BAND, /matter-design-system `use`, `beyond-the-file`): the real image beside the words, cropped as the photograph or whole in a half (B). 4 Nov 2026.',
+    note: "Prose; with a photograph of its own, the copy beside it (B). Starting situations, each a bold-led paragraph, as home's where-to-start cards (C-router; plan SITUATION_PROSE). Short titled claims as home's Why Tcules list (offer-sheet; plan CLAIM_LIST). One claim arguing for one service, closing on its link: a CTA block, the ink island (L). Claims or lines as the three-ways glyph cards (engagement-options; plan CARD_SETS). /how-we-work and /why-tcules, 4 Nov 2026. A paragraph whose sentences each name one client (OfferBands SENTENCE_ROWS, /clients): list cards beside the head, one per sentence, titled with the client (C-list). A paragraph whose sentences each name one client (OfferBands SENTENCE_ROWS, /clients): list cards beside the head, one per sentence, titled with the client (C-list). A band that shows the studio itself (images.ts STUDIO_COLLAGE, /careers `ahmedabad`): the studio collage, as home's people band (B-collage; studio-collage). Two peer paragraphs (CopyBands PEER_PARAGRAPHS, /careers `product-work`): two columns under the head (C-text). 4 Nov 2026, owner to judge on /careers. A band that shows the page's own artefact (images.ts ARTEFACT_BAND, /matter-design-system `use`, `beyond-the-file`): the real image beside the words, cropped as the photograph or whole in a half (B). 4 Nov 2026.",
   },
   /* Registered 31 Oct 2026, when kinds:check widened to the hubs and one-off pages. */
   set: {
     component: ['offer-sheet', 'D', 'list-beside', 'glyph-tiles', 'B'],
     status: 'to-design',
-    note: 'A labelled set that is not What you get (Join, Careers, Matter, How we work). The sheet; past six items the two-column read-down (D). A checklist a reader checks themselves against (glyph-bands.ts `list-beside`, /careers `what-we-look-for`): the head in one half, glyph-led bodiless rows in the other, as /about Who uses (4 Nov 2026, owner to judge). Peers that are kinds of people (glyph-bands.ts `tiles`, /future-interfaces-lab/join `who-we-are-looking-for`): glyph-headed BlockCard tiles, three across (4 Nov 2026, owner\'s pick). A few peers beside one studio photograph (images.ts PHOTO_BESIDE, /future-interfaces-lab/join `what-youll-gain`): the media split (B), the head and the items as tiles in the copy column (critic, 4 Nov 2026, owner to judge).',
+    note: "A labelled set that is not What you get (Join, Careers, Matter, How we work). The sheet; past six items the two-column read-down (D). A checklist a reader checks themselves against (glyph-bands.ts `list-beside`, /careers `what-we-look-for`): the head in one half, glyph-led bodiless rows in the other, as /about Who uses (4 Nov 2026, owner to judge). Peers that are kinds of people (glyph-bands.ts `tiles`, /future-interfaces-lab/join `who-we-are-looking-for`): glyph-headed BlockCard tiles, three across (4 Nov 2026, owner's pick). A few peers beside one studio photograph (images.ts PHOTO_BESIDE, /future-interfaces-lab/join `what-youll-gain`): the media split (B), the head and the items as tiles in the copy column (critic, 4 Nov 2026, owner to judge).",
   },
   record: {
     component: ['case-spread'],
@@ -146,7 +155,8 @@ export const BANDS_ELSEWHERE: Readonly<Record<string, Readonly<Record<string, st
   },
   /* plan.ts PAIRED_CLOSES (4 Nov 2026, owner to confirm). */
   '/future-interfaces-lab/join': {
-    'how-selection-works': 'under the application form, in the apply band (plan.ts STEPS_UNDER_FORM)',
+    'how-selection-works':
+      'under the application form, in the apply band (plan.ts STEPS_UNDER_FORM)',
   },
   '/future-interfaces-lab': {
     talk: "the closing island's end half, beside Apply to work on Lab projects (id `talk` kept on the half)",

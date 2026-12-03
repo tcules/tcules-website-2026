@@ -29,11 +29,21 @@ type Inventory = Partial<Record<Collection, Connection<RecordNode>>> & {
 
 const SEO_FIELDS = 'seo { robot technical { index } }';
 const EMBEDDED_SEO = new Set<Collection>(['caseStudies', 'authors', 'resources']);
-const RESOURCE_TYPES = new Set(['articles', 'guides', 'research', 'videos', 'events', 'podcasts']);
+const RESOURCE_TYPES = new Set([
+  'articles',
+  'guides',
+  'research',
+  'videos',
+  'events',
+  'podcasts',
+]);
 const SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function isNoindex(seo: Seo | null | undefined) {
-  return seo?.technical?.index === 'noindex' || /(?:^|[,\s])noindex(?:$|[,\s])/i.test(seo?.robot ?? '');
+  return (
+    seo?.technical?.index === 'noindex' ||
+    /(?:^|[,\s])noindex(?:$|[,\s])/i.test(seo?.robot ?? '')
+  );
 }
 
 function isRouted(collection: Collection, record: RecordNode) {
@@ -43,7 +53,8 @@ function isRouted(collection: Collection, record: RecordNode) {
   if (!segments.every((segment) => SEGMENT.test(segment))) return false;
   if (collection === 'resources') {
     const kind = record.resourceType?.slug;
-    if (!kind || !RESOURCE_TYPES.has(kind) || /^authors?(?:\/|$)/.test(record.slug)) return false;
+    if (!kind || !RESOURCE_TYPES.has(kind) || /^authors?(?:\/|$)/.test(record.slug))
+      return false;
     if (record.slug.startsWith('events/') || record.slug.startsWith('podcasts/'))
       return segments.length === 2 && segments[0] === kind;
     return kind !== 'events' && kind !== 'podcasts';
@@ -59,7 +70,8 @@ export async function listPublishedSitemapInventory() {
 
   for (let page = 1; collections.length || readSeo; page++) {
     const pagination = `pagination: { page: ${page}, pageSize: 100 }`;
-    const fields = collections.map((collection) => `
+    const fields = collections.map(
+      (collection) => `
       ${collection}: ${collection}_connection(status: PUBLISHED, ${pagination}, sort: ["slug:asc"]) {
         nodes {
           slug routePath updatedAt
@@ -67,7 +79,8 @@ export async function listPublishedSitemapInventory() {
           ${EMBEDDED_SEO.has(collection) ? SEO_FIELDS : ''}
         }
         pageInfo { pageCount }
-      }`);
+      }`,
+    );
     if (readSeo) {
       fields.push(`seoPages: seoPages_connection(status: PUBLISHED, ${pagination}, sort: ["pagePath:asc"]) {
         nodes { pagePath ${SEO_FIELDS} }
@@ -88,7 +101,9 @@ export async function listPublishedSitemapInventory() {
     for (const node of data.seoPages?.nodes ?? []) {
       if (isNoindex(node.seo)) excluded.add(node.pagePath);
     }
-    collections = collections.filter((collection) => (data[collection]?.pageInfo.pageCount ?? 0) > page);
+    collections = collections.filter(
+      (collection) => (data[collection]?.pageInfo.pageCount ?? 0) > page,
+    );
     readSeo = (data.seoPages?.pageInfo.pageCount ?? 0) > page;
   }
 

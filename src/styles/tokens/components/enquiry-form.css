@@ -70,12 +70,25 @@
   --enq-focus-ring-width: var(--border-width-2);
   /* The email suggestion's underline (F.3), set off its words as the site's links are (globals.css). */
   --enq-suggestion-underline-offset: 0.2em;
+
+  /* `frame="outline"` (owner, 19 Nov 2026, /contact): the form's own hairline box on its band's
+     ground. The corner is the floating family's 16 (the composer's and the island close's panel),
+     between a card's 8 and an island's 24: a box holding a whole form, not a card. The inset is a
+     `block` (24) on every side from 768 (owner, 19 Nov 2026: "32 → 24"): the box sits in a half
+     column, not across a band, and holds a form whose own head-to-fields step is that same 24. */
+  --enq-outline-radius: var(--radius-16);
+  --enq-outline-inset-block: var(--gap-block);
+  --enq-outline-inset-inline: var(--gap-block);
 }
 
 /* "Into the tray" at the canvas's phone size (F.4). */
+/* Phone: 24 above and below still, and 16 at the sides — the island form's phone sides by value —
+   so the fields keep the width inside a 16-gutter band (the box's air against its own edge, the
+   exception island.css holds for Island's inset, CLAUDE.md gap-scale rule 4; proposed for this box). */
 @media (max-width: 767px) {
   :root {
     --enq-sent-art-block: 112px;
+    --enq-outline-inset-inline: var(--gap-text);
   }
 }
 
@@ -109,6 +122,8 @@
   --enq-composer-edge: var(--color-neutral-300);
   --enq-composer-edge-focus: var(--color-brandeis-500);
   --enq-divider: var(--color-neutral-200);
+  --enq-outline-rule: var(--color-neutral-300); /* decoration: the box's edge, a step over the divider */
+  --enq-outline-ground: var(--color-paper); /* the band's own ground, so the box is opaque over a texture field */
 }
 
 [data-surface='tint'] {
@@ -140,6 +155,8 @@
   --enq-divider: var(
     --color-neutral-200
   ); /* decoration; the paper step, quieter on the deeper ground (owner, 19 Nov 2026) */
+  --enq-outline-rule: var(--color-neutral-300); /* decoration */
+  --enq-outline-ground: var(--color-paper-deep); /* the band's own ground, so the box is opaque over a texture field */
 }
 
 [data-surface='ink'] {
@@ -169,6 +186,8 @@
   --enq-composer-edge: var(--color-neutral-700);
   --enq-composer-edge-focus: var(--color-brandeis-300);
   --enq-divider: var(--color-neutral-700);
+  --enq-outline-rule: var(--color-neutral-700); /* decoration */
+  --enq-outline-ground: var(--color-neutral-950); /* the band's own ground, so the box is opaque over a texture field */
 }
 
 [data-surface='blue'] {
@@ -197,4 +216,6 @@
   --enq-composer-edge: var(--color-brandeis-300);
   --enq-composer-edge-focus: var(--color-white);
   --enq-divider: var(--color-brandeis-300);
+  --enq-outline-rule: var(--color-brandeis-300); /* decoration */
+  --enq-outline-ground: var(--color-brandeis-500); /* the band's own ground, so the box is opaque over a texture field */
 }

@@ -27,7 +27,6 @@ function value(candidate: string | null | undefined): string {
   return typeof candidate === 'string' ? candidate.trim() : '';
 }
 
-
 function absoluteAssetUrl(path: string | null | undefined, graphqlUrl: string): string {
   const candidate = value(path);
   if (!candidate) return '';

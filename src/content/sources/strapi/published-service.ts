@@ -15,7 +15,17 @@ import type { HomeSection } from '@/templates/CorpusPage/published-home-model';
 
 import { parseBlocks } from '../markdown-blocks/parse-body';
 import { parseInline } from '../markdown-blocks/parse-inline';
-import { action, actionHref, icon, illustration, image, mapBand, mapHero, rows, text } from './home';
+import {
+  action,
+  actionHref,
+  icon,
+  illustration,
+  image,
+  mapBand,
+  mapHero,
+  rows,
+  text,
+} from './home';
 import type {
   CmsAction,
   CmsHero,
@@ -577,9 +587,11 @@ export function mapSharedSection(
           }
           const variant = card.variant === 'media' ? 'media' : 'illustration';
           const picture = upload(variant === 'media' ? card.media : card.illustration);
-          if (!picture && !card.icon) warn(`${key} why card "${title}" has no ${variant} upload`);
+          if (!picture && !card.icon)
+            warn(`${key} why card "${title}" has no ${variant} upload`);
           const glyph = icon(card.icon);
-          if (card.icon && !glyph) warn(`${key} why card "${title}" has an unknown icon "${card.icon}"`);
+          if (card.icon && !glyph)
+            warn(`${key} why card "${title}" has an unknown icon "${card.icon}"`);
           return [{ id: card.id, title, variant, image: picture, body, icon: glyph }];
         }),
       };
@@ -655,7 +667,8 @@ export function mapSharedSection(
     case 'ComponentSharedCaseStudyCards':
       /* The wide alternating cards (the overhaul's Selected work): Home's band, client and tag
          included, so a service page draws them exactly as Home does. */
-      if (section.casePresentation === 'horizontal_alternating') return published(mapBand(section, route));
+      if (section.casePresentation === 'horizontal_alternating')
+        return published(mapBand(section, route));
       return {
         ...head,
         type: 'cases',

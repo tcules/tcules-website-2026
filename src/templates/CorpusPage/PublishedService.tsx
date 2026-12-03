@@ -544,7 +544,10 @@ function Stages({ section, ctx }: { section: Of<'stages'>; ctx: Ctx }) {
  * upload takes the frontend's drawing for that reason, else the labelled illustration slot.
  */
 function Why({ section, ctx }: { section: Of<'why'>; ctx: Ctx }) {
-  const cards = section.cards.map((card) => ({ ...card, title: card.title.replace(/\.$/, '') }));
+  const cards = section.cards.map((card) => ({
+    ...card,
+    title: card.title.replace(/\.$/, ''),
+  }));
   /* A card's glyph: the one the CMS names (tcules-cms-2026#5), else the shared list's own by title
      when the card has no upload. */
   const glyphOf = (card: (typeof cards)[number]) =>
@@ -879,7 +882,11 @@ function Enquiry({
             variant="enquiry"
             urlLabel={form.urlLabel}
             scheduleHref={form.scheduleHref}
-            dress={{ kind: 'card', ...(reply ? { reply } : {}), ...(ink ? INK_CLOSE_DRESS : {}) }}
+            dress={{
+              kind: 'card',
+              ...(reply ? { reply } : {}),
+              ...(ink ? INK_CLOSE_DRESS : {}),
+            }}
           />
         )
       }

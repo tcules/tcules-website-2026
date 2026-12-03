@@ -106,12 +106,21 @@ export function PublishedHero({
   fallbackMedia,
   details,
   panel,
+  aside,
 }: {
   hero: HomePageModel['hero'];
   fallbackMedia?: HeroMedia;
   details?: Pick<PageHeroProps, 'facts' | 'labels' | 'dates'>;
-  /** What sits in the hero where an image would: Contact's enquiry island (owner, 31 Oct 2026). */
+  /** What sits in the hero where an image would: Contact's form (owner, 19 Nov 2026). */
   panel?: PageHeroProps['panel'];
+  /**
+   * Beside a panel (Contact): the copy's aside note, what sits under it, the line at the copy
+   * column's foot, the title's step and the copy's alignment once the panel drops under it.
+   */
+  aside?: Pick<
+    PageHeroProps,
+    'note' | 'children' | 'titleSize' | 'align' | 'copyFoot' | 'texture'
+  >;
 }) {
   const { recognition, breadcrumbs, actionsNote, arrangement, media, ...props } = hero;
   const foot = recognition?.marks.length ? (
@@ -143,6 +152,7 @@ export function PublishedHero({
       actionsNote={prose(actionsNote)}
       foot={foot}
       panel={panel}
+      {...aside}
     />
   );
 }
@@ -165,34 +175,35 @@ function CaseCards({ section }: { section: Extract<Section, { type: 'cases' }> }
         colGap="gutter"
         columns={horizontal ? 1 : { base: 1, md: 2, lg: 3 }}
       >
-        {section.cards.map(({ id: key, bodyHtml, href, image, ctaLabel, kind, ...card }, index) =>
-          horizontal && href && image ? (
-            <CaseCard
-              key={key}
-              {...card}
-              kind={kind}
-              href={href}
-              image={image}
-              bodyHtml={bodyHtml ? [bodyHtml] : undefined}
-              ctaLabel={ctaLabel}
-              reverse={(index % 2 === 1) !== (section.side === 'end')}
-            />
-          ) : (
-            <Layout as="ul" key={key}>
-              <BlockCard
+        {section.cards.map(
+          ({ id: key, bodyHtml, href, image, ctaLabel, kind, ...card }, index) =>
+            horizontal && href && image ? (
+              <CaseCard
+                key={key}
                 {...card}
-                /* A block card has no tag slot: its eyebrow keeps the type after the client. */
-                eyebrow={[card.eyebrow, kind].filter(Boolean).join(' · ') || undefined}
-                size={covered ? 'sm' : 'md'}
-                titleAs="h3"
-                bodyHtml={bodyHtml ? [bodyHtml] : undefined}
+                kind={kind}
                 href={href}
+                image={image}
+                bodyHtml={bodyHtml ? [bodyHtml] : undefined}
                 ctaLabel={ctaLabel}
-                cue={ctaLabel ? 'cta' : 'title'}
-                media={image ? { type: 'image', image } : undefined}
+                reverse={(index % 2 === 1) !== (section.side === 'end')}
               />
-            </Layout>
-          ),
+            ) : (
+              <Layout as="ul" key={key}>
+                <BlockCard
+                  {...card}
+                  /* A block card has no tag slot: its eyebrow keeps the type after the client. */
+                  eyebrow={[card.eyebrow, kind].filter(Boolean).join(' · ') || undefined}
+                  size={covered ? 'sm' : 'md'}
+                  titleAs="h3"
+                  bodyHtml={bodyHtml ? [bodyHtml] : undefined}
+                  href={href}
+                  ctaLabel={ctaLabel}
+                  cue={ctaLabel ? 'cta' : 'title'}
+                  media={image ? { type: 'image', image } : undefined}
+                />
+              </Layout>
+            ),
         )}
       </Layout>
     </ContentSection>
@@ -656,7 +667,11 @@ export function PublishedSection({
             }))}
             end={
               section.close ? (
-                <CtaRow frame="strip" note={section.close.line} actions={[section.close.action]} />
+                <CtaRow
+                  frame="strip"
+                  note={section.close.line}
+                  actions={[section.close.action]}
+                />
               ) : undefined
             }
           />
@@ -689,7 +704,12 @@ export function PublishedSection({
           }
           actions={
             rowsAction ? (
-              <CtaRow rule={false} phone="row" joined={!section.noteHtml} actions={[rowsAction]} />
+              <CtaRow
+                rule={false}
+                phone="row"
+                joined={!section.noteHtml}
+                actions={[rowsAction]}
+              />
             ) : undefined
           }
           coda={section.statement}
@@ -730,7 +750,9 @@ export function PublishedSection({
                 note={section.note}
                 /* The page's converting ask is the blue solid wherever it stands (owner, 18 Nov
                    2026; decisions/2026-11-18-converting-ask-is-solid). */
-                actions={[{ ...section.action, converts: section.action.href === ROUTES.contact }]}
+                actions={[
+                  { ...section.action, converts: section.action.href === ROUTES.contact },
+                ]}
               />
             ) : undefined
           }
@@ -813,7 +835,9 @@ export function PublishedSection({
                 rule={false}
                 phone="row"
                 joined={rows}
-                actions={[{ ...section.action, label: labelWithoutArrow(section.action.label) }]}
+                actions={[
+                  { ...section.action, label: labelWithoutArrow(section.action.label) },
+                ]}
               />
             ) : undefined
           }

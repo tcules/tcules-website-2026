@@ -33,7 +33,8 @@ function AuditTileRows({ section }: { section: AuditTileRowSection }) {
         {/* The tile is one anchor: a card with no link (warned at the seam) has nothing to open. */}
         {section.tiles.flatMap(({ href, ...tile }) => {
           if (!href) return [];
-          const scene = tile.art?.scene ?? (tile.art?.image ? undefined : serviceSceneFor(href));
+          const scene =
+            tile.art?.scene ?? (tile.art?.image ? undefined : serviceSceneFor(href));
           return (
             <li key={tile.id} data-media-row="">
               <ServiceTile

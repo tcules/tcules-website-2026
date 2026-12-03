@@ -22,6 +22,11 @@ export type InputOption = {
   short?: string;
   /** What a searchable list matches besides the label (a dial code with and without its plus). */
   keywords?: readonly string[];
+  /**
+   * The last of a group set at the head of the list (the phone's most-used countries, owner 2 Dec
+   * 2026): a rule follows it while the whole list shows. Filtered, the list is one ranked run.
+   */
+  endsGroup?: boolean;
 };
 
 export type SelectControlProps = {
@@ -31,6 +36,12 @@ export type SelectControlProps = {
   options: readonly InputOption[];
   value: string | undefined;
   onValueChange: (value: string) => void;
+  /**
+   * Called on every pick, the current option's included, after the list has closed and handed
+   * focus back: for a caller that moves focus on whatever was picked (the phone's code hands it to
+   * the number; owner, 2 Dec 2026, Enter on the already-chosen code left focus on the code).
+   */
+  onChoose?: (value: string) => void;
   /** The trigger's words while nothing is chosen. */
   placeholder?: string;
   disabled?: boolean;
@@ -45,6 +56,12 @@ export type SelectControlProps = {
    * `label` names the filter field, `empty` is said when nothing matches.
    */
   search?: { label: string; placeholder?: string; empty: string };
+  /**
+   * Opens the list when the keyboard brings focus to the trigger (owner, 2 Dec 2026: "tabbing into
+   * the country code selector should automatically open it"). Not on a pointer press, which opens
+   * it by its click, and not when focus returns to the trigger after a pick or Escape.
+   */
+  openOnFocus?: boolean;
   className: string;
   'aria-describedby'?: string;
   'aria-label'?: string;
@@ -102,6 +119,8 @@ export function SelectControl({
   indicator,
   check,
   search,
+  openOnFocus = false,
+  onChoose,
   className,
   'aria-describedby': describedBy,
   'aria-label': ariaLabel,
@@ -139,15 +158,26 @@ export function SelectControl({
     setActive(Math.max(0, Math.min(options.length - 1, at)));
     setOpen(true);
   }
+  /* Set while the list hands focus back to its trigger, so `openOnFocus` does not reopen it. */
+  const returning = useRef(false);
   function hide(refocus = true) {
     setOpen(false);
     setQuery('');
-    if (refocus) triggerRef.current?.focus({ preventScroll: true });
+    if (refocus) {
+      returning.current = true;
+      triggerRef.current?.focus({ preventScroll: true });
+      returning.current = false;
+    }
   }
+  /* The list closes and focus returns to the trigger BEFORE the caller hears the new value, so a
+     caller may move focus on (the phone's code hands it to the number) inside the same press, which
+     a touch keyboard needs to open. */
   function choose(index: number) {
     const option = shown[index];
-    if (option && option.value !== value) onValueChange(option.value);
     hide();
+    if (!option) return;
+    if (option.value !== value) onValueChange(option.value);
+    onChoose?.(option.value);
   }
 
   /* Open upward when the list would run past the bottom of the screen and there is more room above. */
@@ -290,7 +320,7 @@ export function SelectControl({
     }
   }
 
-  const optionRows = shown.map((option, index) => (
+  const optionRows = shown.flatMap((option, index) => [
     <div
       key={option.value}
       id={optionId(index)}
@@ -308,8 +338,11 @@ export function SelectControl({
           {check}
         </span>
       ) : null}
-    </div>
-  ));
+    </div>,
+    ...(option.endsGroup && shown === options
+      ? [<div key={`${option.value}-rule`} role="presentation" className={styles.selectRule} />]
+      : []),
+  ]);
   const activeId = open && active >= 0 && active < shown.length ? optionId(active) : undefined;
 
   return (
@@ -328,13 +361,26 @@ export function SelectControl({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         disabled={disabled}
-        className={cx(className, styles.selectTrigger, label === undefined && styles.selectEmpty)}
+        className={cx(
+          className,
+          styles.selectTrigger,
+          label === undefined && styles.selectEmpty,
+        )}
         onClick={() => (open ? hide() : show(chosenInAll >= 0 ? chosenInAll : 0))}
         onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          if (!openOnFocus || open || returning.current) return;
+          /* Keyboard focus only: a pointer press focuses without :focus-visible, then clicks. */
+          if (!event.currentTarget.matches(':focus-visible')) return;
+          show(chosenInAll >= 0 ? chosenInAll : 0);
+        }}
       >
         <span className={styles.selectValue}>{label ?? placeholder ?? ''}</span>
         {indicator ? (
-          <span className={cx(styles.selectIndicator, open && styles.selectIndicatorOpen)} aria-hidden="true">
+          <span
+            className={cx(styles.selectIndicator, open && styles.selectIndicatorOpen)}
+            aria-hidden="true"
+          >
             {indicator}
           </span>
         ) : null}
@@ -344,7 +390,11 @@ export function SelectControl({
         <div
           ref={listRef}
           hidden={!open}
-          className={cx(styles.selectList, styles.selectListSearch, above && styles.selectListAbove)}
+          className={cx(
+            styles.selectList,
+            styles.selectListSearch,
+            above && styles.selectListAbove,
+          )}
         >
           <input
             ref={searchRef}

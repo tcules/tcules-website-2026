@@ -115,7 +115,9 @@ export function ctaQuote(
   const role = text(t.role);
   const company = text(t.company);
   /* The block sets "role, company" under the name; with only one of them it stands alone. */
-  return company ? { text: quote, name, role, company } : { text: quote, name, company: role ?? '' };
+  return company
+    ? { text: quote, name, role, company }
+    : { text: quote, name, company: role ?? '' };
 }
 
 export function icon(value: string | null | undefined): IconName | undefined {
@@ -552,7 +554,8 @@ export function mapBand(
                   /* The CMS's optional price unit ("a month") sits quiet after the price (tcules-cms-2026#4). */
                   price: plan ? { amount: title, unit: text(option.priceUnit) } : undefined,
                   /* `focused` (Mihir, 19 Nov 2026) highlights the one plan in blue. */
-                  featured: section.engagementPresentation === 'plans' && option.focused === true,
+                  featured:
+                    section.engagementPresentation === 'plans' && option.focused === true,
                   anchorId: text(option.anchorId),
                   html: markdownInlineToHtml(option.body) || undefined,
                   icon: icon(option.icon),
@@ -560,7 +563,11 @@ export function mapBand(
                   scope: scopeNames.find(
                     (scope) => scope === option.scope?.replaceAll('_', '-'),
                   ),
-                  facts: rows(option.facts).flatMap<{ label: string; html?: string; items?: string[] }>((fact) => {
+                  facts: rows(option.facts).flatMap<{
+                    label: string;
+                    html?: string;
+                    items?: string[];
+                  }>((fact) => {
                     const label = text(fact.title);
                     if (!label) return [];
                     const lines = fact.body?.trim().split(/\r?\n/u) ?? [];
@@ -573,7 +580,10 @@ export function mapBand(
                     const html = markdownInlineToHtml(entry.body);
                     return html ? [html] : [];
                   }),
-                  action: optionAction && { ...optionAction, external: option.action?.isExternal === true },
+                  action: optionAction && {
+                    ...optionAction,
+                    external: option.action?.isExternal === true,
+                  },
                 },
               ]
             : [];
@@ -742,7 +752,8 @@ export function mapBand(
           return [];
         }
         const drawing = text(stage.drawing);
-        if (drawing && !isSketchName(drawing)) warn(`${key} stage "${title}" has an unknown drawing "${drawing}"`);
+        if (drawing && !isSketchName(drawing))
+          warn(`${key} stage "${title}" has an unknown drawing "${drawing}"`);
         return [
           {
             title,
@@ -836,7 +847,8 @@ export function mapBand(
         }
         /* A Tool brings its own label ("Try the tool"); a guide without one reads as a guide. */
         const label =
-          text(resolved.ctaText as string | undefined) ?? (resolved.kind === 'tool' ? 'Try the tool' : 'Read the guide');
+          text(resolved.ctaText as string | undefined) ??
+          (resolved.kind === 'tool' ? 'Try the tool' : 'Read the guide');
         return [{ title, body, link: { label, href } }];
       });
       if (!cards.length) {

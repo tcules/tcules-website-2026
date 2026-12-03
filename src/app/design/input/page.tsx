@@ -1,7 +1,7 @@
 import { Input, Layout, Section } from '@/components';
 import { ROUTES } from '@/lib/routes';
 
-import { SelectSpecimen } from '../_specimen/SelectSpecimen';
+import { PhoneFieldSpecimen, SelectSpecimen } from '../_specimen/SelectSpecimen';
 import { Specimen } from '../_specimen/Specimen';
 
 function LabelledInput({
@@ -147,10 +147,41 @@ export default function InputSpecimenPage() {
             >
               <Layout rowGap="text">
                 <Input affix="https://" aria-label="Website" placeholder="Website (optional)" />
-                <Input affix="https://" aria-label="Website, filled" defaultValue="acme.com" appearance="fill" />
-                <Input affix="https://" aria-label="Website, line" defaultValue="acme.com/app" appearance="line" />
-                <Input affix="https://" aria-label="Website, invalid" defaultValue="acme" invalid />
-                <Input affix="https://" aria-label="Website, disabled" defaultValue="acme.com" disabled />
+                <Input
+                  affix="https://"
+                  aria-label="Website, filled"
+                  defaultValue="acme.com"
+                  appearance="fill"
+                />
+                <Input
+                  affix="https://"
+                  aria-label="Website, line"
+                  defaultValue="acme.com/app"
+                  appearance="line"
+                />
+                <Input
+                  affix="https://"
+                  aria-label="Website, invalid"
+                  defaultValue="acme"
+                  invalid
+                />
+                <Input
+                  affix="https://"
+                  aria-label="Website, disabled"
+                  defaultValue="acme.com"
+                  disabled
+                />
+              </Layout>
+            </Specimen>
+            <Specimen
+              title="lead · the phone field"
+              note="A control as the box's start segment (owner, 2 Dec 2026): the country code, as=select in the segment appearance, passed as the tel input's lead. One box: the affix's deeper ground, no rule of its own, and the field's ring while either part has keyboard focus or the list is open. The list opens under the whole field, the most-used codes first with a rule after them."
+            >
+              <Layout rowGap="block">
+                <PhoneFieldSpecimen label="Phone" />
+                <PhoneFieldSpecimen label="Phone, fill" appearance="fill" />
+                <PhoneFieldSpecimen label="Phone, invalid" invalid />
+                <PhoneFieldSpecimen label="Phone, disabled" disabled />
               </Layout>
             </Specimen>
             <Specimen
@@ -246,7 +277,11 @@ export default function InputSpecimenPage() {
                 <Layout columns={{ base: 1, lg: 3 }} colGap="gutter" rowGap="block">
                   <SelectSpecimen label={`Rest · search · ${surface}`} searchable />
                   <SelectSpecimen label={`Invalid · search · ${surface}`} searchable invalid />
-                  <SelectSpecimen label={`Disabled · search · ${surface}`} searchable disabled />
+                  <SelectSpecimen
+                    label={`Disabled · search · ${surface}`}
+                    searchable
+                    disabled
+                  />
                 </Layout>
                 <Layout columns={{ base: 1, lg: 3 }} colGap="gutter" rowGap="block">
                   <LabelledTextarea label="Rest · line textarea" appearance="line" />
