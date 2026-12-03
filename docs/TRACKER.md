@@ -192,6 +192,41 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 
 - [ ] **F.17** One review of the whole system with Jatin on staging. After approval, a new-cms PR per step.
 
+      **Tag Manager and GA4 changes** (for the container's owners; container `GTM-KMJSP983`, GA4
+      `G-LVLFBKRT38`; the events and parameters are in docs/specs/EnquiryForms.md § 6). Tag Manager loads
+      on production only, and production has the new form events only once F.17's new-cms PRs ship, so
+      the steps fall into three groups by when they can be done.
+
+      **DO NOW. Safe before F.17: each does nothing until the new events reach production.**
+      - [ ] GA4: register the event-scoped custom dimensions `cta_id`, `placement`, `destination`,
+            `form_type`, `trigger`, `intent`, `field_names`, `reason` and `origin_route`, skipping any
+            already there. GA4 collects a dimension only from the day it is registered.
+      - [ ] Tag Manager: one GA4 event tag for the six events no tag reads today. Trigger: Custom Event,
+            regex `^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted)$`.
+            Event name `{{Event}}`. Parameters from Data Layer Variables, as listed in the spec.
+      - [ ] Tag Manager: add `cta_id` and `intent` to the existing GA4 lead tag (the one sending
+            `form_submission` on `generate_lead`). The GA4 event keeps the name `form_submission`, so
+            reports stay comparable with past months (Devagya, 3 Dec).
+      - [ ] Tag Manager: the Google tag (`G-LVLFBKRT38`) fires on Initialization only, not also on Consent
+            Initialization, `gtm.js`, a form submit and `ajaxComplete`. Hotjar and Factors.ai fire on the
+            same five triggers and want the same check. Compare page views per page load in GA4 DebugView
+            before and after.
+      - [ ] Tag Manager: remove the old site's leftovers: the jQuery `ajaxComplete` listener tag, the form
+            submit listener for `form_general`, and the `/blogs-new` trigger.
+
+      **ON THE DAY F.17 GOES LIVE. Not before.**
+      - [ ] GA4: Admin, Data streams, the website, Enhanced measurement, Form interactions: off. First
+            confirm GA4's automatic `form_submit` is not marked as a key event. Same day as the release,
+            so GA4's own form events stop as ours start.
+      - [ ] Check one real enquiry in Tag Manager's preview mode and GA4 DebugView: exactly one
+            `generate_lead`, one GA4 `form_submission` and one Google Ads conversion. That enquiry counts
+            as a real conversion in Ads, so note it.
+
+      **AFTER THAT CHECK PASSES. Never before F.17: until then this listener is what counts production's
+      leads.**
+      - [ ] Tag Manager: delete the custom HTML tag that listens for `tcules:client-contact-success` and
+            pushes `generate_lead`. From F.17 the site no longer sends that event, so the tag does nothing.
+
 ### Waiting on others
 
 - Jatin: the careers fields; dialog yes or no; how long CVs are kept; the Cloudflare setup with Devagya.
