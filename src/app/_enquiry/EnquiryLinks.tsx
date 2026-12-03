@@ -8,6 +8,7 @@ import {
   PRESS_EVENT,
   type PressEventDetail,
   SHEET_EVENT,
+  type SheetEventDetail,
   saveEntry,
 } from '@/lib/enquiry-entry';
 import { enterPage } from '@/lib/form-store';
@@ -29,7 +30,8 @@ import { ANCHORS, anchorHref, ROUTES } from '@/lib/routes';
  *
  * Every ask stays a real link (`#enquiry`, `/contact`), so a new tab, a modified click, a crawler or
  * a page whose script never loaded still reaches a form. Every press is counted (`cta_click`), and the
- * button is what attributes the enquiry: there is no intent (decisions/2026-11-27-enquiries-carry-no-intent).
+ * button is what attributes the enquiry. Its intent joins the press with F.18
+ * (decisions/2026-12-02-intent-comes-from-the-button).
  */
 
 /** Where a link leads, if to an enquiry form: this page's own (`#enquiry`) or /contact. */
@@ -165,17 +167,18 @@ export function EnquiryLinks() {
         /* Before the framework's own link handling, so the page is not navigated. */
         event.preventDefault();
         event.stopPropagation();
-        noteCtaPress();
+        noteCtaPress(ctaId);
         const detail: PressEventDetail = { ctaId };
         window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
-        window.dispatchEvent(new CustomEvent(SHEET_EVENT));
+        const sheetDetail: SheetEventDetail = { ctaId };
+        window.dispatchEvent(new CustomEvent(SHEET_EVENT, { detail: sheetDetail }));
         return;
       }
       if (form) {
         /* Before the framework's own link handling, so the page is not navigated. */
         event.preventDefault();
         event.stopPropagation();
-        noteCtaPress();
+        noteCtaPress(ctaId);
         const detail: PressEventDetail = { ctaId };
         window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
         goToForm(form);

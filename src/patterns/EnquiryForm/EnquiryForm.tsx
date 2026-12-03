@@ -20,7 +20,16 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from '@/components';
-import { conversionFor, type FormType, pressedCtaRecently, track } from '@/lib/analytics';
+import {
+  conversionFor,
+  daysSince,
+  type FormType,
+  intentOf,
+  pressedCtaRecently,
+  recentCtaId,
+  track,
+  withIntent,
+} from '@/lib/analytics';
 import { submitProtectedForm } from '@/lib/client-contact-submit';
 import { cx } from '@/lib/cx';
 import { suggestEmail } from '@/lib/email-suggest';
@@ -852,7 +861,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
     () => (window.location.pathname === ROUTES.contact ? (readEntry()?.ctaId ?? '') : ''),
     () => '',
   );
-  const [pressedCta, setPressedCta] = useState<string | undefined>(undefined);
+  /* The sheet's form mounts after the press that opened it, so it takes the button from the press
+     just made (F.11: a send in the sheet was arriving with no `cta_id`). */
+  const [pressedCta, setPressedCta] = useState<string | undefined>(() =>
+    props.inSheet ? recentCtaId() : undefined,
+  );
   const ctaId = pressedCta ?? entryCta;
   const entryRoute = entryFrom;
   useEffect(() => {
@@ -862,26 +875,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
     window.addEventListener(PRESS_EVENT, onPress);
     return () => window.removeEventListener(PRESS_EVENT, onPress);
-  }, [formType]);
-  useEffect(() => {
-    const form = formRef.current;
-    if (!form || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        /* One view per form type per page, whichever placement the reader saw first. */
-        if (!firstOnPage(`form_view:${formType}`)) return;
-        track('form_view', {
-          form_type: formType,
-          page: window.location.pathname,
-          trigger: pressedCtaRecently() ? 'cta' : 'scroll',
-        });
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(form);
-    return () => observer.disconnect();
   }, [formType]);
   /* A field moved into on the page (a keyboard's Next, a tap) comes fully into view once the
      keyboard is up: its label and air above, kept by its scroll margin (the stylesheet's .field).
@@ -917,6 +910,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     track('form_start', {
       form_type: formType,
       field_name: control.name,
+      ...withIntent(intentOf(event.currentTarget)),
     });
   }
   /* The phone field's country codes and check (F.3), fetched only for a form that asks for a phone,
@@ -990,6 +984,35 @@ export function EnquiryForm(props: EnquiryFormProps) {
     !writingAgain &&
     lifecycle !== 'success' &&
     lifecycle !== 'submitting';
+  /* Observed again whenever the form itself comes back: the already-sent card stands in its place
+     until "Send another enquiry" (F.11), and that card has its own event below. */
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        /* One view per form type per page, whichever placement the reader saw first. */
+        if (!firstOnPage(`form_view:${formType}`)) return;
+        track('form_view', {
+          form_type: formType,
+          page: window.location.pathname,
+          trigger: writingAgain
+            ? 'send_another'
+            : pressedCtaRecently()
+              ? 'cta'
+              : 'scroll',
+          ...withIntent(intentOf(formRef.current)),
+        });
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(form);
+    return () => observer.disconnect();
+    // `writingAgain` is read as the view happens; the form's return is what re-observes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formType, showAlready]);
   /* The head script's mark (lib/form-store SENT_EARLY_SCRIPT) holds a sales form invisible until
      the browser's answer is in; this is the commit where it is, so the mark goes before paint. */
   const hydrated = useSyncExternalStore(
@@ -1149,7 +1172,39 @@ export function EnquiryForm(props: EnquiryFormProps) {
     // A sheet never holds a height, so its flag needs no dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAlready]);
+  /* The already-sent card seen (F.11): at least half in view, once per form type per page, like the
+     form's own view. */
+  const rememberedAt = remembered?.sentAt;
+  useEffect(() => {
+    const view = alreadyRef.current;
+    if (!showAlready || !view || rememberedAt === undefined) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        if (!firstOnPage(`already_sent_view:${formType}`)) return;
+        track('already_sent_view', {
+          form_type: formType,
+          page: window.location.pathname,
+          placement,
+          days_since_sent: daysSince(rememberedAt),
+        });
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(view);
+    return () => observer.disconnect();
+    // The placement is fixed for a mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAlready, rememberedAt, formType]);
   function sendAnother() {
+    track('send_another', {
+      form_type: formType,
+      page: window.location.pathname,
+      placement,
+      from: lifecycle === 'success' ? 'sent' : 'already_sent',
+    });
     /* From the sent view too: its answers go, and the form comes back as the send-again form. */
     followUpFlush.current();
     setAskDone(false);
@@ -1188,7 +1243,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionInFlight.current) return;
-    track('form_submit_attempt', { form_type: formType });
+    /* The engagement as the send leaves, for the send's events (F.11). */
+    const intent = intentOf(event.currentTarget);
+    track('form_submit_attempt', { form_type: formType, ...withIntent(intent) });
 
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const fallbackSubmitter =
@@ -1304,6 +1361,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
           page: window.location.pathname,
           placement,
           ...(ctaId ? { cta_id: ctaId } : {}),
+          ...withIntent(intent),
         };
         track('submission_accepted', accepted);
         const conversion = conversionFor(formType);

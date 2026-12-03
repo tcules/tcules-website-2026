@@ -2,7 +2,8 @@ import { readStorage, writeStorage } from './storage';
 
 /*
  * How an enquiry is attributed (docs/TRACKER.md F.2): by the page it was sent from and the button
- * pressed to reach the form. There is no intent to choose (decisions/2026-11-27-enquiries-carry-no-intent).
+ * pressed to reach the form. The button's intent travels with it from F.18
+ * (decisions/2026-12-02-intent-comes-from-the-button); nothing asks the reader for it outside Contact.
  */
 
 /** The window event a press on a link to this page's form sends, naming the button pressed. */
@@ -11,6 +12,7 @@ export type PressEventDetail = { ctaId: string };
 
 /** The window event that opens the phone's enquiry sheet (F.5), sent after PRESS_EVENT. */
 export const SHEET_EVENT = 'tcules:enquiry-sheet';
+export type SheetEventDetail = { ctaId: string };
 
 /**
  * Where a reader came from when an ask sent them to /contact: kept for a few minutes in their own

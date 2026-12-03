@@ -5,6 +5,11 @@
 > intent preselection (§ 2), `intent` and `intent_initial` (§ 5), the intent parameters and
 > `intent_change` (§ 6), the Enquiry Intent collection and `defaultIntent` (§ 7), and the intent edge
 > cases (§ 9). Form types, `cta_id`, `entry_route`, the privacy form and HubSpot for sales only stand.
+>
+> **Intent recorded again, 2 Dec 2026** (decisions/2026-12-02-intent-comes-from-the-button, superseding the
+> 27 Nov entry): four values, `review`, `capacity`, `quote` and `unsure`, taken from the button pressed and
+> chosen only on Contact. The picker, `?intent=`, `intent_initial` and `intent_change` stay retired. § 6 is
+> current as of F.11 (3 Dec 2026).
 
 ## 0 · Front matter
 
@@ -141,23 +146,39 @@ the PR). Each type's team email has its own recipients (Devagya, 2 Dec 2026, for
 
 ## 6 · Analytics events
 
-Pushed to the GTM data layer that the site already loads. **Events carry names and IDs only;** what
-the reader types stays in the form.
+Rewritten 3 Dec 2026 for F.11 (docs/TRACKER.md): this is what `src/lib/analytics.ts` pushes today. Pushed to
+the GTM data layer that the site already loads, on every environment, so a staging review can read
+`window.dataLayer` in the console. **Events carry names and IDs only;** what the reader types stays in the
+form.
+
+`intent` is one of `review`, `capacity`, `quote` or `unsure` (decisions/2026-12-02-intent-comes-from-the-button).
+The events read it from the form's own control named `intent`: Contact's engagement question (F.8) and,
+once F.18 lands, the button pressed. Where a form holds none, the parameter is left out. There is no
+`intent_change`, because there is nothing to change outside Contact's question.
 
 | Event | Fires when | Parameters |
 | --- | --- | --- |
-| `cta_click` | An ask is pressed | `cta_id`, `placement`, `intent`, `page`, `destination` (`inline` or `contact`) |
-| `form_view` | A form is at least half in view, once per page view | `form_type`, `intent`, `page`, `trigger` (`cta` or `scroll`) |
-| `intent_change` | The reader picks another option in the dropdown | `form_type`, `from`, `to` |
-| `form_start` | First focus or input in a field, once per page view | `form_type`, `intent`, `field_name` |
+| `cta_click` | An ask leading to a form is pressed | `cta_id` (`{page}_{placement}`), `placement`, `page`, `destination` (`inline`, `contact` or `sheet`), `band` when the band has a code |
+| `sheet_open` | The phone's enquiry sheet opens (F.5) | `page`, `cta_id`, `form` (`page`: this page's own form in the sheet; `standard`: the standard enquiry on a page without one) |
+| `sheet_close` | The sheet closes, however it closes | `page`, `how` (`done`, or `dismiss`: Escape, the dimmed page, a swipe down), `sent` (a submission was accepted while it was open) |
+| `form_view` | A form is at least half in view, once per form type per page | `form_type`, `page`, `trigger` (`cta`, `scroll`, or `send_another` when the form came back after "Send another enquiry"), `intent` |
+| `already_sent_view` | The already-sent card stands in for the form (F.4, Journey 2) and is at least half in view, once per form type per page | `form_type`, `page`, `placement`, `days_since_sent` |
+| `send_another` | "Send another enquiry" is pressed | `form_type`, `page`, `placement`, `from` (`sent`: the sent view; `already_sent`: the card on a later visit) |
+| `form_start` | First focus in a text field, once per form type per page | `form_type`, `field_name`, `intent` |
 | `form_submit_attempt` | Send pressed | `form_type`, `intent` |
 | `form_validation_error` | Send held by errors | `form_type`, `field_names` |
-| `submission_accepted` | The API answers success. Never before | `form_type`, `intent`, `intent_initial`, `cta_id` |
+| `submission_accepted` | The API answers success, never before; once per submission across placements | `form_type`, `page`, `placement`, `cta_id` (absent when the reader scrolled to the form), `intent` |
 | `generate_lead` | With `submission_accepted`, sales only | as above |
 | `application_submitted` | With `submission_accepted`, careers only | as above |
 
+`placement` names where the form sits: `enquiry` for a page's own form, `sheet` for the phone's sheet,
+`contact` for Contact's. A send from the sheet carries the button that opened it.
+
 GA4 conversions, tags and reports are set up in GTM by whoever owns it. This work only pushes the
-events and documents them.
+events and documents them. To see them in GA4, the GTM container needs a GA4 event tag for each new
+event (`sheet_open`, `sheet_close`, `already_sent_view`, `send_another`) and the new parameters
+(`intent`, `how`, `sent`, `form`, `from`, `days_since_sent`) registered as event-scoped custom
+dimensions.
 
 ## 7 · Strapi changes
 
