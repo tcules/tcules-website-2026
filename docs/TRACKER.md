@@ -192,6 +192,29 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 
 - [ ] **F.17** One review of the whole system with Jatin on staging. After approval, a new-cms PR per step.
 
+      **Tag Manager and GA4 changes**, for the container's owners. Exact steps, menu by menu, in
+      docs/guides/tag-manager-forms-setup.md (§ numbers below). Tag Manager loads on production only, and
+      production has the new form events only once F.17's new-cms PRs ship, so the steps fall into three
+      groups by when they can be done.
+
+      **GROUP A · DO NOW. Safe before F.17: each does nothing until the new events reach production.**
+      - [ ] § 1 GA4: register nine custom dimensions (`cta_id`, `placement`, `destination`, `form_type`,
+            `trigger`, `intent`, `field_names`, `reason`, `origin_route`).
+      - [ ] § 2 Tag Manager: seven Data Layer Variables for those parameters.
+      - [ ] § 3 Tag Manager: one trigger and one GA4 event tag for the six new events.
+      - [ ] § 4 Tag Manager: `cta_id` and `intent` on the existing lead tag, which keeps the name
+            `form_submission` (Devagya, 3 Dec).
+      - [ ] § 5 Tag Manager: the Google tag, Hotjar and Factors.ai fire once per page (today on up to six
+            triggers each); the old site's leftovers deleted; publish.
+
+      **GROUP B · ON THE DAY F.17 GOES LIVE. Not before.**
+      - [ ] § 6 GA4: Form interactions off, after checking `form_submit` is not a key event.
+      - [ ] § 7 One real enquiry: one `generate_lead`, one GA4 `form_submission`, one Google Ads
+            conversion.
+
+      **GROUP C · AFTER § 7 PASSES. Never before F.17: until then this listener counts production's leads.**
+      - [ ] § 8 Tag Manager: delete the old lead listener (Custom HTML, `tcules:client-contact-success`).
+
 ### Waiting on others
 
 - Jatin: the careers fields; dialog yes or no; how long CVs are kept; the Cloudflare setup with Devagya.

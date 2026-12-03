@@ -182,13 +182,14 @@ The OpenAI pixel hears a sales lead directly (`lead_created`), outside Tag Manag
 
 ### 6.2 · What Tag Manager does with them
 
-What the live container does today, and what it should do. Its owners make these changes; the site
+What the live container does today, and what it should do. Its owners make these changes, step by step
+in docs/guides/tag-manager-forms-setup.md; the site
 needs none of them to keep counting leads, because `generate_lead` arrives under the name and with the
 `origin_route` and `placement` the existing tags already read.
 
 | Event | GTM trigger | GTM tag, today | Should be |
 | --- | --- | --- | --- |
-| `page_view` | Initialization | Google tag `G-LVLFBKRT38`, page view on. It also fires on Consent Initialization, `gtm.js`, a form submit and `ajaxComplete` | Initialization only |
+| `page_view` | Initialization | Google tag `G-LVLFBKRT38`, page view on. It also fires on Consent Initialization, All Pages, a `/blogs-new` page view, a form submit and `ajaxComplete` | Initialization only |
 | `cta_click` | Custom Event `cta_click` | none | GA4 event tag `cta_click` |
 | `form_view` | Custom Event `form_view` | none | GA4 event tag `form_view` |
 | `form_start` | Custom Event `form_start` | none | GA4 event tag `form_start`, with GA4's own form interactions switched off |
