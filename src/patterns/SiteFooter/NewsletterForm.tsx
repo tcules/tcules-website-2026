@@ -9,6 +9,7 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from '@/components';
+import { track } from '@/lib/analytics';
 
 import styles from './SiteFooter.module.css';
 import type { SiteFooterNewsletter } from './types';
@@ -64,6 +65,7 @@ export function NewsletterForm({ action, fieldLabel, placeholder, cta }: SiteFoo
       }
       form.reset();
       setMessage('You’re subscribed.');
+      track('newsletter_signup', {});
     } catch {
       setMessage('We could not subscribe you. Please try again.');
     } finally {

@@ -174,7 +174,8 @@ PR per step, in this order.
       `submission_accepted` and `form_submit_attempt` gone, `form_send_error` added. Fixed: a send from the
       sheet now carries its button's `cta_id`, and every lead would have counted twice in GA4 and Google
       Ads once live (the old window-event listener and the data layer). docs/specs/EnquiryForms.md § 6,
-      with the Tag Manager changes its owners make. #359.
+      with the Tag Manager changes its owners make. #359. The footer newsletter sends `newsletter_signup`
+      on a confirmed sign-up (3 Dec), so sign-ups stay in GA4 when its own form tracking goes off at F.17.
 
 ### P2 · CTAs inside Insights articles (after P1)
 
@@ -201,7 +202,8 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
       - [ ] § 1 GA4: register nine custom dimensions (`cta_id`, `placement`, `destination`, `form_type`,
             `trigger`, `intent`, `field_names`, `reason`, `origin_route`).
       - [ ] § 2 Tag Manager: seven Data Layer Variables for those parameters.
-      - [ ] § 3 Tag Manager: one trigger and one GA4 event tag for the six new events.
+      - [ ] § 3 Tag Manager: one trigger and one GA4 event tag for the seven new events (the six form
+            events and the footer newsletter's `newsletter_signup`).
       - [ ] § 4 Tag Manager: `cta_id` and `intent` on the existing lead tag, which keeps the name
             `form_submission` (Devagya, 3 Dec).
       - [ ] § 5 Tag Manager: the Google tag, Hotjar and Factors.ai fire once per page (today on up to six
