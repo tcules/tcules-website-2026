@@ -145,8 +145,20 @@ PR per step, in this order.
       provided" rows: Jatin's sample in #tcules-website, 26 Nov). Designed HTML acknowledgements for clients
       and candidates. Designed and tested in Gmail on 2 Dec (canvas PttbKqYgYZubiWnGG2ta6v, Round 4); the
       rulings and Rakesh's review are in docs/research/forms-review-2026-12-01.md and the 2026-12-02
-      decisions. Next: build in the CMS (worktree tcules-cms-form-emails), then the website's intent,
-      phone and careers-page fields.
+      decisions. Next: build in the CMS (worktree tcules-cms-form-emails), then F.18 on the website.
+- [ ] **F.18** The website's half of the 2 Dec rulings (decisions/2026-12-02-intent-comes-from-the-button,
+      2026-12-02-sales-and-careers-form-fields):
+      - each button passes its intent (`review`, `capacity` or `quote`) with its `cta_id`; Contact's
+        engagement question (F.8) sets it there, opening on `unsure`;
+      - the form section's heading, lead and button follow the button pressed, without changing the
+        section's height, and focus moves to the heading. The first copy is written to be relevant; Jatin
+        edits it in the CMS;
+      - phone optional on sales, required on careers, none on privacy;
+      - careers sends the page it was applied from;
+      - role, phone and intent go to the CMS as fields, never as text in the message ("Role:", "Proof of
+        work:"); HubSpot gets intent and phone.
+
+      Needs the CMS fields from F.9 first. How a button declares its intent is decided in this step.
 
 ### P1 · Build, then waiting on Jatin
 
@@ -155,7 +167,9 @@ PR per step, in this order.
       six months) for Devagya and Jatin to follow, as Jatin owns Cloudflare. Six months is a proposal;
       Jatin decides. Until it is set up, the careers form works on staging with uploads off.
 - [ ] **F.11** Analytics catch-up: events for the bottom sheet opening and closing, the "already sent"
-      prompt and send another; `intent_change` removed (F.2).
+      prompt and send another. The form events carry the intent wherever it is known (Contact's
+      engagement question now, every button once F.18 lands); there is still no `intent_change`
+      (decisions/2026-12-02-intent-comes-from-the-button). Not waiting on Jatin.
 
 ### P2 · CTAs inside Insights articles (after P1)
 
@@ -175,8 +189,10 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 
 ### Waiting on others
 
-- Jatin: the careers fields; dialog yes or no; the email recipient list; how long CVs are kept; the
-  Cloudflare setup with Devagya.
+- Jatin: the careers fields; dialog yes or no; how long CVs are kept; the Cloudflare setup with Devagya.
+  At F.17, edits to the first-draft copy: the acknowledgements' next steps per intent, the "While you
+  wait" items per page, and the form section's copy per button. The email recipients are set by Devagya
+  for now (decisions/2026-12-02-form-email-recipients-by-type).
 - Cookie consent banner (backlog): F.1 is built ready for it.
 
 ### Not now
