@@ -168,7 +168,7 @@ PR per step, in this order.
       (decisions/2026-12-02-intent-comes-from-the-button). Not waiting on Jatin. Built: `sheet_open`,
       `sheet_close`, `already_sent_view`, `send_another`, `intent` read from the form's `intent` control,
       and a send from the sheet now carries its button's `cta_id`. Events in docs/specs/EnquiryForms.md
-      § 6. GTM needs tags for the four new events (Devagya).
+      § 6. GTM needs tags for the four new events (Devagya). #359.
 
 ### P2 · CTAs inside Insights articles (after P1)
 
