@@ -22,7 +22,6 @@ import {
 } from '@/components';
 import {
   conversionFor,
-  daysSince,
   type FormType,
   intentOf,
   pressedCtaRecently,
@@ -975,7 +974,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
     if (!firstOnPage(`form_start:${formType}`)) return;
     track('form_start', {
       form_type: formType,
-      field_name: control.name,
       ...withIntent(intentOf(event.currentTarget)),
     });
   }
@@ -1070,7 +1068,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     lifecycle !== 'success' &&
     lifecycle !== 'submitting';
   /* Observed again whenever the form itself comes back: the already-sent card stands in its place
-     until "Send another enquiry" (F.11), and that card has its own event below. */
+     until "Send another enquiry" (F.11), and the form's return then counts as its view. */
   useEffect(() => {
     const form = formRef.current;
     if (!form || typeof IntersectionObserver === 'undefined') return;
@@ -1082,7 +1080,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
         if (!firstOnPage(`form_view:${formType}`)) return;
         track('form_view', {
           form_type: formType,
-          page: window.location.pathname,
           trigger: writingAgain
             ? 'send_another'
             : pressedCtaRecently()
@@ -1271,39 +1268,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     // A sheet never holds a height, so its flag needs no dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAlready]);
-  /* The already-sent card seen (F.11): at least half in view, once per form type per page, like the
-     form's own view. */
-  const rememberedAt = remembered?.sentAt;
-  useEffect(() => {
-    const view = alreadyRef.current;
-    if (!showAlready || !view || rememberedAt === undefined) return;
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        if (!firstOnPage(`already_sent_view:${formType}`)) return;
-        track('already_sent_view', {
-          form_type: formType,
-          page: window.location.pathname,
-          placement,
-          days_since_sent: daysSince(rememberedAt),
-        });
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(view);
-    return () => observer.disconnect();
-    // The placement is fixed for a mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showAlready, rememberedAt, formType]);
   function sendAnother() {
-    track('send_another', {
-      form_type: formType,
-      page: window.location.pathname,
-      placement,
-      from: lifecycle === 'success' ? 'sent' : 'already_sent',
-    });
     /* From the sent view too: its answers go, and the form comes back as the send-again form. */
     followUpFlush.current();
     setAskDone(false);
@@ -1342,9 +1307,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionInFlight.current) return;
-    /* The engagement as the send leaves, for the send's events (F.11). */
+    /* The engagement as the send leaves, for the lead (F.11). */
     const intent = intentOf(event.currentTarget);
-    track('form_submit_attempt', { form_type: formType, ...withIntent(intent) });
 
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const fallbackSubmitter =
@@ -1373,7 +1337,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
     if (firstInvalid) {
       track('form_validation_error', {
         form_type: formType,
-        field_names: validated.filter((spec) => next[spec.key]).map((spec) => spec.name),
+        field_names: validated
+          .filter((spec) => next[spec.key])
+          .map((spec) => spec.name)
+          .join(','),
       });
       setMessages(next);
       setLifecycle('invalid');
@@ -1418,6 +1385,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
             return undefined;
           });
       if (!token) {
+        track('form_send_error', { form_type: formType, reason: 'verification' });
         setLifecycle('error');
         return;
       }
@@ -1453,22 +1421,26 @@ export function EnquiryForm(props: EnquiryFormProps) {
           );
         }
       }
-      /* Counted once per submission (F.1), however many placements of the form are on the page. */
-      if (response.ok && firstOnPage(`submission_accepted:${submissionId}`)) {
-        const accepted = {
-          form_type: formType,
-          page: window.location.pathname,
+      /* Counted once per submission (F.1), however many placements of the form are on the page.
+         The lead reaches Tag Manager from here alone (lib/client-contact-submit no longer sends one). */
+      const received = conversionFor(formType);
+      if (response.ok && received && firstOnPage(`${received}:${submissionId}`)) {
+        track(received, {
+          origin_route: window.location.pathname,
           placement,
           ...(ctaId ? { cta_id: ctaId } : {}),
           ...withIntent(intent),
-        };
-        track('submission_accepted', accepted);
-        const conversion = conversionFor(formType);
-        if (conversion) track(conversion, accepted);
+        });
       }
+      if (!response.ok)
+        track('form_send_error', {
+          form_type: formType,
+          reason: response.verificationError ? 'verification' : 'server',
+        });
       if (response.verificationError) setVerificationError(response.verificationError);
       setLifecycle(response.ok ? 'success' : 'error');
     } catch {
+      track('form_send_error', { form_type: formType, reason: 'network' });
       setLifecycle('error');
     } finally {
       submissionInFlight.current = false;

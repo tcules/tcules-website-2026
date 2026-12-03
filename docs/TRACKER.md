@@ -167,13 +167,14 @@ PR per step, in this order.
       setup sheet (bucket, a token scoped to it, Railway variables, a lifecycle rule that deletes CVs after
       six months) for Devagya and Jatin to follow, as Jatin owns Cloudflare. Six months is a proposal;
       Jatin decides. Until it is set up, the careers form works on staging with uploads off.
-- [x] **F.11** Analytics catch-up: events for the bottom sheet opening and closing, the "already sent"
-      prompt and send another. The form events carry the intent wherever it is known (Contact's
-      engagement question now, every button once F.18 lands); there is still no `intent_change`
-      (decisions/2026-12-02-intent-comes-from-the-button). Not waiting on Jatin. Built: `sheet_open`,
-      `sheet_close`, `already_sent_view`, `send_another`, `intent` read from the form's `intent` control,
-      and a send from the sheet now carries its button's `cta_id`. Events in docs/specs/EnquiryForms.md
-      § 6. GTM needs tags for the four new events (Devagya). #359.
+- [x] **F.11** Analytics: the forms' events reviewed end to end against the live Tag Manager container
+      and cut to what answers a question (Devagya, 3 Dec: "wondering if you've overdone things"). Seven
+      events in visit order, `cta_click` to `generate_lead`, with `intent` where the form holds one; no
+      sheet, already-sent or send-another events (the button press and the form view already say it);
+      `submission_accepted` and `form_submit_attempt` gone, `form_send_error` added. Fixed: a send from the
+      sheet now carries its button's `cta_id`, and every lead would have counted twice in GA4 and Google
+      Ads once live (the old window-event listener and the data layer). docs/specs/EnquiryForms.md § 6,
+      with the Tag Manager changes its owners make. #359.
 
 ### P2 · CTAs inside Insights articles (after P1)
 

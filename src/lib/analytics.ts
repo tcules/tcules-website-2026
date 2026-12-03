@@ -40,59 +40,44 @@ export function withIntent(intent: Intent | undefined): { intent?: Intent } {
   return intent ? { intent } : {};
 }
 
-/** Whole days between a send and now, for the already-sent card. */
-export function daysSince(sentAt: number, now = Date.now()): number {
-  return Math.max(0, Math.floor((now - sentAt) / 86_400_000));
-}
-
+/*
+ * The forms' events, in the order a visit meets them (docs/specs/EnquiryForms.md § 6). Each answers a
+ * question someone asks of the reports, and nothing else is sent: which buttons bring enquiries, how
+ * many who see a form start it and send it, what stops them, and what each enquiry is about. The page
+ * itself is not a parameter: GA4 records the page of every event on its own.
+ */
 type EventParams = {
+  /* An enquiry button pressed. `destination`: this page's form (`inline`), /contact, or the phone's
+     enquiry sheet (F.5). */
   cta_click: {
     cta_id: string;
     placement: string;
-    page: string;
-    /* `sheet`: the phone's enquiry sheet opened (F.5). */
     destination: 'inline' | 'contact' | 'sheet';
-    band?: string;
   };
-  /* `send_another`: the form came back after "Send another enquiry". */
+  /* A form at least half in view, once per form type per page. `trigger`: a button brought the
+     reader here, they scrolled to it, or it came back after "Send another enquiry". */
   form_view: {
     form_type: FormType;
-    page: string;
     trigger: 'cta' | 'scroll' | 'send_another';
     intent?: Intent;
   };
-  form_start: { form_type: FormType; field_name: string; intent?: Intent };
-  form_submit_attempt: { form_type: FormType; intent?: Intent };
-  form_validation_error: { form_type: FormType; field_names: string[] };
-  submission_accepted: AcceptedParams;
+  /* The first field typed in, once per form type per page. */
+  form_start: { form_type: FormType; intent?: Intent };
+  /* Send pressed with fields to fix. `field_names`: the fields, comma-separated ("email,name"). */
+  form_validation_error: { form_type: FormType; field_names: string };
+  /* Send pressed, every field right, and it still did not go. `verification`: the bot check
+     failed; `server`: the site refused it; `network`: it never reached the site. */
+  form_send_error: { form_type: FormType; reason: 'verification' | 'server' | 'network' };
+  /* A sales enquiry received: the lead. The one event Tag Manager's existing lead tags read, so its
+     page is `origin_route`, the name those tags already use. */
   generate_lead: AcceptedParams;
+  /* A careers application received. Not a lead. */
   application_submitted: AcceptedParams;
-  /* The phone's enquiry sheet (F.5). `form`: this page's own form drawn in it, or the standard
-     enquiry on a page without one. */
-  sheet_open: { page: string; cta_id: string; form: 'page' | 'standard' };
-  /* `how`: Done, or dismissed (Escape, the dimmed page, a swipe down). `sent`: a submission was
-     accepted while it was open. */
-  sheet_close: { page: string; how: 'done' | 'dismiss'; sent: boolean };
-  /* A returning reader finds the already-sent card in place of the form (F.4, Journey 2), at least
-     half in view, once per form type per page. */
-  already_sent_view: {
-    form_type: FormType;
-    page: string;
-    placement: string;
-    days_since_sent: number;
-  };
-  /* "Send another enquiry", from the sent view or the already-sent card. */
-  send_another: {
-    form_type: FormType;
-    page: string;
-    placement: string;
-    from: 'sent' | 'already_sent';
-  };
 };
 
 type AcceptedParams = {
-  form_type: FormType;
-  page: string;
+  /** The page the form was sent from. */
+  origin_route: string;
   placement: string;
   /** The button pressed to reach the form; absent when the reader scrolled to it. */
   cta_id?: string;
@@ -140,7 +125,7 @@ export function recentCtaId(): string | undefined {
   return pressedCtaRecently() && lastCta.id ? lastCta.id : undefined;
 }
 
-/** The conversion event a type fires beside `submission_accepted`, if it has one. */
+/** The event a received submission fires, if its type has one: a privacy request has none. */
 export function conversionFor(formType: FormType): 'generate_lead' | 'application_submitted' | null {
   return formType === 'sales'
     ? 'generate_lead'

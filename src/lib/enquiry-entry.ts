@@ -12,7 +12,6 @@ export type PressEventDetail = { ctaId: string };
 
 /** The window event that opens the phone's enquiry sheet (F.5), sent after PRESS_EVENT. */
 export const SHEET_EVENT = 'tcules:enquiry-sheet';
-export type SheetEventDetail = { ctaId: string };
 
 /**
  * Where a reader came from when an ask sent them to /contact: kept for a few minutes in their own

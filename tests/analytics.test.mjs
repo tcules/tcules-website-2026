@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { daysSince, intentOf, isIntent, track, withIntent } from '../src/lib/analytics.ts';
+import { conversionFor, intentOf, isIntent, track, withIntent } from '../src/lib/analytics.ts';
 
 /* A form as the events read it: only `elements.namedItem`. */
 const formWith = (control) => ({ elements: { namedItem: (name) => (name === 'intent' ? control : null) } });
@@ -24,23 +24,21 @@ test('an unknown intent leaves the parameter out rather than sending undefined',
   assert.deepEqual(withIntent(undefined), {});
 });
 
-test('days since a send are whole and never negative', () => {
-  const day = 86_400_000;
-  assert.equal(daysSince(0, 0), 0);
-  assert.equal(daysSince(0, day - 1), 0);
-  assert.equal(daysSince(0, 3 * day + 5), 3);
-  assert.equal(daysSince(10 * day, 0), 0); // a clock moved back
+test('a sales send is the lead, an application its own event, a privacy request none', () => {
+  assert.equal(conversionFor('sales'), 'generate_lead');
+  assert.equal(conversionFor('careers'), 'application_submitted');
+  assert.equal(conversionFor('privacy'), null);
 });
 
 test('an event is pushed to the data layer as names and values, and never throws', () => {
   globalThis.window = {};
-  track('send_another', { form_type: 'sales', page: '/services', placement: 'sheet', from: 'already_sent' });
-  track('sheet_close', { page: '/services', how: 'dismiss', sent: false });
+  track('generate_lead', { origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' });
+  track('form_validation_error', { form_type: 'sales', field_names: 'email,name' });
   assert.deepEqual(globalThis.window.dataLayer, [
-    { event: 'send_another', form_type: 'sales', page: '/services', placement: 'sheet', from: 'already_sent' },
-    { event: 'sheet_close', page: '/services', how: 'dismiss', sent: false },
+    { event: 'generate_lead', origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' },
+    { event: 'form_validation_error', form_type: 'sales', field_names: 'email,name' },
   ]);
   Object.defineProperty(globalThis.window, 'dataLayer', { value: Object.freeze([]), writable: false });
-  assert.doesNotThrow(() => track('sheet_open', { page: '/', cta_id: '/_hero', form: 'standard' }));
+  assert.doesNotThrow(() => track('form_send_error', { form_type: 'sales', reason: 'network' }));
   delete globalThis.window;
 });

@@ -92,16 +92,17 @@ export function useTrackingStarted() {
   );
 }
 
-type LeadWindow = Window & { __tcLeadListener?: boolean; oaiq?: unknown };
+type LeadWindow = Window & { oaiq?: unknown };
 
 /**
- * The tags a lead reports to are listening: Tag Manager's lead listener (the container's own tag
- * sets `__tcLeadListener` once it is attached) and the OpenAI pixel's queue. A form is filled by
+ * The tag a lead reports to directly is listening: the OpenAI pixel's queue. A form is filled by
  * typing, which started tracking long before the submit, so this is normally already true.
  */
 function leadTagsReady() {
   const w = window as LeadWindow;
-  return w.__tcLeadListener === true && typeof w.oaiq === 'function';
+  /* Tag Manager reads the lead from the data layer, which it replays whenever it arrives, so there
+     is no listener of its to wait for. */
+  return typeof w.oaiq === 'function';
 }
 
 /**

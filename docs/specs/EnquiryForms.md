@@ -9,7 +9,8 @@
 > **Intent recorded again, 2 Dec 2026** (decisions/2026-12-02-intent-comes-from-the-button, superseding the
 > 27 Nov entry): four values, `review`, `capacity`, `quote` and `unsure`, taken from the button pressed and
 > chosen only on Contact. The picker, `?intent=`, `intent_initial` and `intent_change` stay retired. § 6 is
-> current as of F.11 (3 Dec 2026).
+> current as of F.11 (3 Dec 2026), after a review of the whole analytics set and the live Tag Manager
+> container.
 
 ## 0 · Front matter
 
@@ -146,39 +147,69 @@ the PR). Each type's team email has its own recipients (Devagya, 2 Dec 2026, for
 
 ## 6 · Analytics events
 
-Rewritten 3 Dec 2026 for F.11 (docs/TRACKER.md): this is what `src/lib/analytics.ts` pushes today. Pushed to
-the GTM data layer that the site already loads, on every environment, so a staging review can read
-`window.dataLayer` in the console. **Events carry names and IDs only;** what the reader types stays in the
-form.
+Rewritten 3 Dec 2026 for F.11, after a review of everything the forms send and of the live Tag Manager
+container (`GTM-KMJSP983`, version 18). This is what `src/lib/analytics.ts` pushes to the data layer.
+**Every event answers a question someone asks of the reports, and nothing else is sent:** which buttons
+bring enquiries, how many who see a form start it and send it, what stops them, and what each enquiry is
+about. Events carry names and IDs only; what the reader types stays in the form. The page is not a
+parameter, because GA4 records the page of every event on its own; the lead keeps `origin_route` only
+because the container's lead tags already read that name.
 
-`intent` is one of `review`, `capacity`, `quote` or `unsure` (decisions/2026-12-02-intent-comes-from-the-button).
-The events read it from the form's own control named `intent`: Contact's engagement question (F.8) and,
-once F.18 lands, the button pressed. Where a form holds none, the parameter is left out. There is no
-`intent_change`, because there is nothing to change outside Contact's question.
+The push happens on every environment, so a staging review can read `window.dataLayer` in the console.
+Tag Manager loads on live only, after the page is ready (lib/tracking-start), and replays whatever was
+queued before it arrived.
 
-| Event | Fires when | Parameters |
-| --- | --- | --- |
-| `cta_click` | An ask leading to a form is pressed | `cta_id` (`{page}_{placement}`), `placement`, `page`, `destination` (`inline`, `contact` or `sheet`), `band` when the band has a code |
-| `sheet_open` | The phone's enquiry sheet opens (F.5) | `page`, `cta_id`, `form` (`page`: this page's own form in the sheet; `standard`: the standard enquiry on a page without one) |
-| `sheet_close` | The sheet closes, however it closes | `page`, `how` (`done`, or `dismiss`: Escape, the dimmed page, a swipe down), `sent` (a submission was accepted while it was open) |
-| `form_view` | A form is at least half in view, once per form type per page | `form_type`, `page`, `trigger` (`cta`, `scroll`, or `send_another` when the form came back after "Send another enquiry"), `intent` |
-| `already_sent_view` | The already-sent card stands in for the form (F.4, Journey 2) and is at least half in view, once per form type per page | `form_type`, `page`, `placement`, `days_since_sent` |
-| `send_another` | "Send another enquiry" is pressed | `form_type`, `page`, `placement`, `from` (`sent`: the sent view; `already_sent`: the card on a later visit) |
-| `form_start` | First focus in a text field, once per form type per page | `form_type`, `field_name`, `intent` |
-| `form_submit_attempt` | Send pressed | `form_type`, `intent` |
-| `form_validation_error` | Send held by errors | `form_type`, `field_names` |
-| `submission_accepted` | The API answers success, never before; once per submission across placements | `form_type`, `page`, `placement`, `cta_id` (absent when the reader scrolled to the form), `intent` |
-| `generate_lead` | With `submission_accepted`, sales only | as above |
-| `application_submitted` | With `submission_accepted`, careers only | as above |
+### 6.1 · A visit, in order
 
-`placement` names where the form sits: `enquiry` for a page's own form, `sheet` for the phone's sheet,
-`contact` for Contact's. A send from the sheet carries the button that opened it.
+| # | The visitor | Event | Parameters |
+| --- | --- | --- | --- |
+| 1 | opens a page | `page_view` | sent by the Google tag itself, not by the site |
+| 2 | presses an enquiry button (a link to this page's form or to /contact) | `cta_click` | `cta_id` (`{page}_{placement}`), `placement` (`hero`, `band-3`, `nav-menu`…), `destination` (`inline`: scrolled to this page's form; `contact`; `sheet`: the phone's enquiry sheet opened) |
+| 3 | sees a form, at least half of it, once per form type per page | `form_view` | `form_type` (`sales`, `careers`, `privacy`), `trigger` (`cta`: a button brought them; `scroll`: no button, including a form already in view on arrival; `send_another`: it came back after "Send another enquiry"), `intent` |
+| 4 | clicks or tabs into a text field, once per form type per page | `form_start` | `form_type`, `intent` |
+| 5a | presses send with fields to fix | `form_validation_error` | `form_type`, `field_names` (comma-separated: `email,name`) |
+| 5b | presses send with every field right, and it does not go | `form_send_error` | `form_type`, `reason` (`verification`: the bot check failed; `server`: the site refused it; `network`: it never reached the site) |
+| 6a | sends a sales enquiry and the site confirms it (never before), once per send | `generate_lead` | `origin_route` (the page it was sent from), `placement` (`enquiry`: the page's form; `sheet`; `contact`), `cta_id` (absent when they scrolled to the form; a send from the sheet carries the button that opened it), `intent` |
+| 6b | sends a careers application, confirmed | `application_submitted` | as `generate_lead` |
 
-GA4 conversions, tags and reports are set up in GTM by whoever owns it. This work only pushes the
-events and documents them. To see them in GA4, the GTM container needs a GA4 event tag for each new
-event (`sheet_open`, `sheet_close`, `already_sent_view`, `send_another`) and the new parameters
-(`intent`, `how`, `sent`, `form`, `from`, `days_since_sent`) registered as event-scoped custom
-dimensions.
+A privacy request has events 3 to 5 and no 6: it is neither a lead nor an application.
+
+`intent` is one of `review`, `capacity`, `quote` or `unsure` (decisions/2026-12-02-intent-comes-from-the-button),
+read from the form's control named `intent`: Contact's engagement question (F.8) now, the button pressed
+once F.18 lands. Where a form holds none, the parameter is left out. There is no `intent_change`.
+
+The OpenAI pixel hears a sales lead directly (`lead_created`), outside Tag Manager.
+
+### 6.2 · What Tag Manager does with them
+
+What the live container does today, and what it should do. Its owners make these changes; the site
+needs none of them to keep counting leads, because `generate_lead` arrives under the name and with the
+`origin_route` and `placement` the existing tags already read.
+
+| Event | GTM trigger | GTM tag, today | Should be |
+| --- | --- | --- | --- |
+| `page_view` | Initialization | Google tag `G-LVLFBKRT38`, page view on. It also fires on Consent Initialization, `gtm.js`, a form submit and `ajaxComplete` | Initialization only |
+| `cta_click` | Custom Event `cta_click` | none | GA4 event tag `cta_click` |
+| `form_view` | Custom Event `form_view` | none | GA4 event tag `form_view` |
+| `form_start` | Custom Event `form_start` | none | GA4 event tag `form_start`, with GA4's own form interactions switched off |
+| `form_validation_error` | Custom Event `form_validation_error` | none | GA4 event tag `form_validation_error` |
+| `form_send_error` | Custom Event `form_send_error` | none | GA4 event tag `form_send_error` |
+| `generate_lead` | Custom Event `generate_lead` | GA4 event tag sending `form_submission` (`origin_route`, `placement`); Google Ads conversion `AW-11278509028` | the same two, the GA4 tag also sending `cta_id` and `intent` |
+| `application_submitted` | Custom Event `application_submitted` | none | GA4 event tag `application_submitted` |
+
+One GA4 event tag can carry all six of the new events: trigger on a Custom Event matching
+`^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted)$` as a regex,
+event name `{{Event}}`, and every parameter above mapped from a Data Layer Variable (a missing one is
+simply not sent). The parameters to register in GA4 as event-scoped custom dimensions: `cta_id`,
+`placement`, `destination`, `form_type`, `trigger`, `intent`, `field_names`, `reason` and
+`origin_route` (skipping any already registered). Key events in GA4: `form_submission`, as today. The
+Google Ads conversion stays as it is.
+
+**Fixed before it reached production: every lead counted twice.** The container's custom HTML tag
+listens for the site's `tcules:client-contact-success` window event and pushes its own `generate_lead`,
+and since F.1 the form pushes one too, so each send would have fired the GA4 tag and the Google Ads
+conversion twice once the form system went live. The site no longer sends the window event (3 Dec 2026),
+so that listener tag is dead and can go.
 
 ## 7 · Strapi changes
 
