@@ -20,7 +20,15 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from '@/components';
-import { conversionFor, type FormType, pressedCtaRecently, track } from '@/lib/analytics';
+import {
+  conversionFor,
+  type FormType,
+  intentOf,
+  pressedCtaRecently,
+  recentCtaId,
+  track,
+  withIntent,
+} from '@/lib/analytics';
 import { submitProtectedForm } from '@/lib/client-contact-submit';
 import { cx } from '@/lib/cx';
 import { suggestEmail } from '@/lib/email-suggest';
@@ -918,7 +926,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
     () => (window.location.pathname === ROUTES.contact ? (readEntry()?.ctaId ?? '') : ''),
     () => '',
   );
-  const [pressedCta, setPressedCta] = useState<string | undefined>(undefined);
+  /* The sheet's form mounts after the press that opened it, so it takes the button from the press
+     just made (F.11: a send in the sheet was arriving with no `cta_id`). */
+  const [pressedCta, setPressedCta] = useState<string | undefined>(() =>
+    props.inSheet ? recentCtaId() : undefined,
+  );
   const ctaId = pressedCta ?? entryCta;
   const entryRoute = entryFrom;
   useEffect(() => {
@@ -928,26 +940,6 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
     window.addEventListener(PRESS_EVENT, onPress);
     return () => window.removeEventListener(PRESS_EVENT, onPress);
-  }, [formType]);
-  useEffect(() => {
-    const form = formRef.current;
-    if (!form || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        /* One view per form type per page, whichever placement the reader saw first. */
-        if (!firstOnPage(`form_view:${formType}`)) return;
-        track('form_view', {
-          form_type: formType,
-          page: window.location.pathname,
-          trigger: pressedCtaRecently() ? 'cta' : 'scroll',
-        });
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(form);
-    return () => observer.disconnect();
   }, [formType]);
   /* A field moved into on the page (a keyboard's Next, a tap) comes fully into view once the
      keyboard is up: its label and air above, kept by its scroll margin (the stylesheet's .field).
@@ -982,7 +974,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     if (!firstOnPage(`form_start:${formType}`)) return;
     track('form_start', {
       form_type: formType,
-      field_name: control.name,
+      ...withIntent(intentOf(event.currentTarget)),
     });
   }
   /* The phone field's country codes and check (F.3), fetched only for a form that asks for a phone,
@@ -1075,6 +1067,34 @@ export function EnquiryForm(props: EnquiryFormProps) {
     !writingAgain &&
     lifecycle !== 'success' &&
     lifecycle !== 'submitting';
+  /* Observed again whenever the form itself comes back: the already-sent card stands in its place
+     until "Send another enquiry" (F.11), and the form's return then counts as its view. */
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        /* One view per form type per page, whichever placement the reader saw first. */
+        if (!firstOnPage(`form_view:${formType}`)) return;
+        track('form_view', {
+          form_type: formType,
+          trigger: writingAgain
+            ? 'send_another'
+            : pressedCtaRecently()
+              ? 'cta'
+              : 'scroll',
+          ...withIntent(intentOf(formRef.current)),
+        });
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(form);
+    return () => observer.disconnect();
+    // `writingAgain` is read as the view happens; the form's return is what re-observes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formType, showAlready]);
   /* The head script's mark (lib/form-store SENT_EARLY_SCRIPT) holds a sales form invisible until
      the browser's answer is in; this is the commit where it is, so the mark goes before paint. */
   const hydrated = useSyncExternalStore(
@@ -1287,7 +1307,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionInFlight.current) return;
-    track('form_submit_attempt', { form_type: formType });
+    /* The engagement as the send leaves, for the lead (F.11). */
+    const intent = intentOf(event.currentTarget);
 
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const fallbackSubmitter =
@@ -1316,7 +1337,10 @@ export function EnquiryForm(props: EnquiryFormProps) {
     if (firstInvalid) {
       track('form_validation_error', {
         form_type: formType,
-        field_names: validated.filter((spec) => next[spec.key]).map((spec) => spec.name),
+        field_names: validated
+          .filter((spec) => next[spec.key])
+          .map((spec) => spec.name)
+          .join(','),
       });
       setMessages(next);
       setLifecycle('invalid');
@@ -1361,6 +1385,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
             return undefined;
           });
       if (!token) {
+        track('form_send_error', { form_type: formType, reason: 'verification' });
         setLifecycle('error');
         return;
       }
@@ -1396,21 +1421,26 @@ export function EnquiryForm(props: EnquiryFormProps) {
           );
         }
       }
-      /* Counted once per submission (F.1), however many placements of the form are on the page. */
-      if (response.ok && firstOnPage(`submission_accepted:${submissionId}`)) {
-        const accepted = {
-          form_type: formType,
-          page: window.location.pathname,
+      /* Counted once per submission (F.1), however many placements of the form are on the page.
+         The lead reaches Tag Manager from here alone (lib/client-contact-submit no longer sends one). */
+      const received = conversionFor(formType);
+      if (response.ok && received && firstOnPage(`${received}:${submissionId}`)) {
+        track(received, {
+          origin_route: window.location.pathname,
           placement,
           ...(ctaId ? { cta_id: ctaId } : {}),
-        };
-        track('submission_accepted', accepted);
-        const conversion = conversionFor(formType);
-        if (conversion) track(conversion, accepted);
+          ...withIntent(intent),
+        });
       }
+      if (!response.ok)
+        track('form_send_error', {
+          form_type: formType,
+          reason: response.verificationError ? 'verification' : 'server',
+        });
       if (response.verificationError) setVerificationError(response.verificationError);
       setLifecycle(response.ok ? 'success' : 'error');
     } catch {
+      track('form_send_error', { form_type: formType, reason: 'network' });
       setLifecycle('error');
     } finally {
       submissionInFlight.current = false;

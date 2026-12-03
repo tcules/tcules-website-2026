@@ -8,10 +8,16 @@ type OpenAiPixel = (
   properties: { type: 'customer_action' },
 ) => void;
 
-async function trackLead(body: FormData) {
+/*
+ * The lead's report to the site's own pixel. Tag Manager hears the lead from the data layer instead
+ * (`generate_lead`, pushed by EnquiryForm with the page, placement, button and intent): the custom
+ * window event and the page address rewritten for Tag Manager's old listener to read are gone, since
+ * that listener and the data layer push together counted every lead twice.
+ */
+async function trackLead() {
   if (document.body.dataset.trackingEnabled !== 'true') return;
-  /* Tracking loads after the page is ready (lib/tracking-start); a lead never reports before its
-     tags are listening. Filling the form started them, so this is normally immediate. */
+  /* Tracking loads after the page is ready (lib/tracking-start); a lead starts it and never reports
+     before its tags are listening. Filling the form started them, so this is normally immediate. */
   await leadTrackingReady();
 
   try {
@@ -19,34 +25,7 @@ async function trackLead(body: FormData) {
     if (typeof oaiq === 'function')
       oaiq('measure', 'lead_created', { type: 'customer_action' });
   } catch {
-    // Pixel failures must not prevent GTM from receiving the success event.
-  }
-
-  const original = window.location.href;
-  const attributed = new URL(original);
-  for (const field of ['origin_route', 'placement']) {
-    const value =
-      field === 'origin_route'
-        ? body.get(field) || body.get('destination_page')
-        : body.get(field);
-    if (!attributed.searchParams.has(field) && typeof value === 'string' && value) {
-      attributed.searchParams.set(field, value);
-    }
-  }
-
-  // The existing GTM listener reads the query string synchronously during the event.
-  const state = window.history.state;
-  try {
-    if (attributed.href !== original) window.history.replaceState(state, '', attributed.href);
-  } catch {
-    // Send the event with the current URL if history is unavailable.
-  }
-  try {
-    window.dispatchEvent(new CustomEvent('tcules:client-contact-success'));
-  } finally {
-    if (attributed.href !== original && window.location.href === attributed.href) {
-      window.history.replaceState(state, '', original);
-    }
+    // A pixel failure changes nothing about the enquiry.
   }
 }
 
@@ -55,8 +34,8 @@ export async function submitProtectedForm(
   body: FormData,
   kind: 'contact' | 'enquiry',
   token: string,
-  /* Whether this submission is a lead: the OpenAI pixel and Tag Manager's lead listener hear only
-     sales submissions (docs/specs/EnquiryForms.md § 6). An application is not a lead. */
+  /* Whether this submission is a lead: the OpenAI pixel hears only sales submissions
+     (docs/specs/EnquiryForms.md § 6). An application is not a lead. */
   { lead = true }: { lead?: boolean } = {},
 ) {
   body.set('formKind', kind);
@@ -69,7 +48,7 @@ export async function submitProtectedForm(
   const response = await fetch(ENDPOINTS.clientContact, { method: 'POST', body });
   if (response.ok) {
     // Tracking must not change or delay the result of a successful submission.
-    if (lead) trackLead(body).catch(() => {});
+    if (lead) trackLead().catch(() => {});
     /* The enquiry and its one-time follow-up key, for the sent view's answers (F.4). */
     const sent = (await response.json().catch(() => null)) as {
       documentId?: string;

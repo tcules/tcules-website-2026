@@ -12,30 +12,77 @@
 /** What a form is for. It decides the conversion event and, from step 2, where a submission goes. */
 export type FormType = 'sales' | 'careers' | 'privacy';
 
+/**
+ * Which engagement a sales enquiry is about (decisions/2026-12-02-intent-comes-from-the-button):
+ * a free product review, design capacity, a fixed-price quote, or not sure yet. It is never asked
+ * outside Contact; there, and wherever a button sets it, the form holds it in a control named
+ * `intent`, and the events read it from there.
+ */
+export const INTENTS = ['review', 'capacity', 'quote', 'unsure'] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export function isIntent(value: unknown): value is Intent {
+  return typeof value === 'string' && (INTENTS as readonly string[]).includes(value);
+}
+
+/** The intent a form holds right now, if it holds one: a chip group or a hidden field named `intent`. */
+export function intentOf(
+  form: { elements: { namedItem(name: string): unknown } } | null | undefined,
+): Intent | undefined {
+  const control = form?.elements.namedItem('intent');
+  const value =
+    control && typeof control === 'object' && 'value' in control ? control.value : undefined;
+  return isIntent(value) ? value : undefined;
+}
+
+/** The intent as an event parameter: present only when known, so an event never says `undefined`. */
+export function withIntent(intent: Intent | undefined): { intent?: Intent } {
+  return intent ? { intent } : {};
+}
+
+/*
+ * The forms' events, in the order a visit meets them (docs/specs/EnquiryForms.md § 6). Each answers a
+ * question someone asks of the reports, and nothing else is sent: which buttons bring enquiries, how
+ * many who see a form start it and send it, what stops them, and what each enquiry is about. The page
+ * itself is not a parameter: GA4 records the page of every event on its own.
+ */
 type EventParams = {
+  /* An enquiry button pressed. `destination`: this page's form (`inline`), /contact, or the phone's
+     enquiry sheet (F.5). */
   cta_click: {
     cta_id: string;
     placement: string;
-    page: string;
-    /* `sheet`: the phone's enquiry sheet opened (F.5). */
     destination: 'inline' | 'contact' | 'sheet';
-    band?: string;
   };
-  form_view: { form_type: FormType; page: string; trigger: 'cta' | 'scroll' };
-  form_start: { form_type: FormType; field_name: string };
-  form_submit_attempt: { form_type: FormType };
-  form_validation_error: { form_type: FormType; field_names: string[] };
-  submission_accepted: AcceptedParams;
+  /* A form at least half in view, once per form type per page. `trigger`: a button brought the
+     reader here, they scrolled to it, or it came back after "Send another enquiry". */
+  form_view: {
+    form_type: FormType;
+    trigger: 'cta' | 'scroll' | 'send_another';
+    intent?: Intent;
+  };
+  /* The first field typed in, once per form type per page. */
+  form_start: { form_type: FormType; intent?: Intent };
+  /* Send pressed with fields to fix. `field_names`: the fields, comma-separated ("email,name"). */
+  form_validation_error: { form_type: FormType; field_names: string };
+  /* Send pressed, every field right, and it still did not go. `verification`: the bot check
+     failed; `server`: the site refused it; `network`: it never reached the site. */
+  form_send_error: { form_type: FormType; reason: 'verification' | 'server' | 'network' };
+  /* A sales enquiry received: the lead. The one event Tag Manager's existing lead tags read, so its
+     page is `origin_route`, the name those tags already use. */
   generate_lead: AcceptedParams;
+  /* A careers application received. Not a lead. */
   application_submitted: AcceptedParams;
 };
 
 type AcceptedParams = {
-  form_type: FormType;
-  page: string;
+  /** The page the form was sent from. */
+  origin_route: string;
   placement: string;
   /** The button pressed to reach the form; absent when the reader scrolled to it. */
   cta_id?: string;
+  /** The engagement the enquiry is about, when the form holds one. */
+  intent?: Intent;
 };
 
 export type AnalyticsEvent = keyof EventParams;
@@ -58,19 +105,27 @@ export function track<E extends AnalyticsEvent>(event: E, params: EventParams[E]
 /* The last ask pressed, so a form that comes into view straight after one says it was reached by
    the button rather than by scrolling. */
 const CTA_WINDOW_MS = 10_000;
-let lastCtaAt = 0;
+let lastCta = { at: 0, id: '' };
 
-/** Note that an ask leading to a form was pressed just now. */
-export function noteCtaPress() {
-  lastCtaAt = Date.now();
+/** Note that an ask leading to a form was pressed just now, and which. */
+export function noteCtaPress(ctaId: string) {
+  lastCta = { at: Date.now(), id: ctaId };
 }
 
 /** Whether an ask was pressed in the last few seconds. */
 export function pressedCtaRecently(): boolean {
-  return Date.now() - lastCtaAt < CTA_WINDOW_MS;
+  return Date.now() - lastCta.at < CTA_WINDOW_MS;
 }
 
-/** The conversion event a type fires beside `submission_accepted`, if it has one. */
+/**
+ * The ask pressed in the last few seconds, if any. A form that mounts after the press (the phone's
+ * sheet draws its form once it opens) reads the button here, since it was not there to hear it.
+ */
+export function recentCtaId(): string | undefined {
+  return pressedCtaRecently() && lastCta.id ? lastCta.id : undefined;
+}
+
+/** The event a received submission fires, if its type has one: a privacy request has none. */
 export function conversionFor(formType: FormType): 'generate_lead' | 'application_submitted' | null {
   return formType === 'sales'
     ? 'generate_lead'

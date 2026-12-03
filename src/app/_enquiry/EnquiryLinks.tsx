@@ -29,7 +29,8 @@ import { ANCHORS, anchorHref, ROUTES } from '@/lib/routes';
  *
  * Every ask stays a real link (`#enquiry`, `/contact`), so a new tab, a modified click, a crawler or
  * a page whose script never loaded still reaches a form. Every press is counted (`cta_click`), and the
- * button is what attributes the enquiry: there is no intent (decisions/2026-11-27-enquiries-carry-no-intent).
+ * button is what attributes the enquiry. Its intent joins the press with F.18
+ * (decisions/2026-12-02-intent-comes-from-the-button).
  */
 
 /** Where a link leads, if to an enquiry form: this page's own (`#enquiry`) or /contact. */
@@ -60,26 +61,23 @@ function formDestination(
  * Where on the page the link sits, readable in a report: an ask that names its own place
  * (`data-cta-placement`: the nav's and the footer's buttons) says so; a link in the header or the
  * footer that does not is one of their menus; in the page itself it is `hero` for the first band and
- * `band-N` for the Nth, counted down the page. The band's template code (`data-band`, a letter on most
- * pages) travels beside it as `band`, for telling apart two pages' band 3.
+ * `band-N` for the Nth, counted down the page. The band's template code (`data-band`) is not sent: a
+ * letter means nothing in a report, and `cta_id` already names the page.
  */
-function placementOf(anchor: HTMLAnchorElement): { placement: string; band?: string } {
+function placementOf(anchor: HTMLAnchorElement): string {
   const named = anchor.closest<HTMLElement>('[data-cta-placement]')?.dataset.ctaPlacement;
-  if (named) return { placement: named };
-  if (anchor.closest('header')) return { placement: 'nav-menu' };
-  if (anchor.closest('footer')) return { placement: 'footer-menu' };
-  const band = anchor.closest<HTMLElement>('[data-band]')?.dataset.band;
+  if (named) return named;
+  if (anchor.closest('header')) return 'nav-menu';
+  if (anchor.closest('footer')) return 'footer-menu';
   const sections = Array.from(document.querySelectorAll('main section')).filter(
     (section) => !section.parentElement?.closest('main section'),
   );
   const index = sections.findIndex((section) => section.contains(anchor));
-  const placement =
-    index === 0 || anchor.closest('[data-fold-hero]')
-      ? 'hero'
-      : index > 0
-        ? `band-${index + 1}`
-        : 'body';
-  return band ? { placement, band } : { placement };
+  return index === 0 || anchor.closest('[data-fold-hero]')
+    ? 'hero'
+    : index > 0
+      ? `band-${index + 1}`
+      : 'body';
 }
 
 /** This page's sales form: the one at the enquiry anchor, else the first on the page. */
@@ -130,7 +128,7 @@ export function EnquiryLinks() {
       if (!destination) return;
 
       const page = window.location.pathname;
-      const { placement, band } = placementOf(anchor);
+      const placement = placementOf(anchor);
       const ctaId = `${page}_${placement}`;
       const menu = placement === 'nav-menu' || placement === 'footer-menu';
       const form = menu ? null : pageSalesForm();
@@ -146,9 +144,7 @@ export function EnquiryLinks() {
       track('cta_click', {
         cta_id: ctaId,
         placement,
-        page,
         destination: sheet ? 'sheet' : form ? 'inline' : destination.kind,
-        ...(band ? { band } : {}),
       });
 
       /* A press meant for another tab or window is the browser's to handle. */
@@ -165,7 +161,7 @@ export function EnquiryLinks() {
         /* Before the framework's own link handling, so the page is not navigated. */
         event.preventDefault();
         event.stopPropagation();
-        noteCtaPress();
+        noteCtaPress(ctaId);
         const detail: PressEventDetail = { ctaId };
         window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
         window.dispatchEvent(new CustomEvent(SHEET_EVENT));
@@ -175,7 +171,7 @@ export function EnquiryLinks() {
         /* Before the framework's own link handling, so the page is not navigated. */
         event.preventDefault();
         event.stopPropagation();
-        noteCtaPress();
+        noteCtaPress(ctaId);
         const detail: PressEventDetail = { ctaId };
         window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
         goToForm(form);
