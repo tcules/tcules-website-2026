@@ -263,6 +263,21 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 
 ---
 
+## From the call on 3 Dec 2026
+
+Notes: docs/research/call-2026-12-03-hero-marquee-aeo.md (Granola: "Design is becoming code: hero text and
+marquee refinement").
+
+- [ ] **C.1** Hero text section around "Design is becoming code": explore layouts and ways to visualise the
+      title line (references first, then mocks on a canvas). Which hero (home only?) to confirm.
+- [ ] **C.2** Client-logo marquee: remove the context line above the ticker. Decide first: the home hero only,
+      or every ticker (then a `LogoGrid` change and a `/decide` entry).
+- [ ] **C.3** Agent-readiness research: the AEO tool discussed (CDN or own middleware), whether it is a
+      one-time job or ongoing, and how readable the site is to an agent today. A perspective by 10 Dec 2026.
+- Form events in Tag Manager for production: already F.17 above.
+
+---
+
 ## Backlog — after the overhaul
 
 - [ ] Level-2 sub-services, 26 pages (`/services/<line>/<service>`), from existing components (owner, 4 Nov 2026).
