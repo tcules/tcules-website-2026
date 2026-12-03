@@ -278,6 +278,14 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
       transform-only motion needs a new ruling.
 - [ ] /contact: pre-fill the form from the page the visitor came from (owner, 31 Oct 2026).
 - [ ] Rewrite ch05 §9 placement specs from the shipped components (addendum B6; owner, 4 Nov 2026).
+- [ ] Shared context between chats (owner, 3 Dec 2026). What is said in one Claude chat does not reach the
+      others, even in the same folder: Claude's memory is read once when a chat opens and lives on one
+      computer only, and work in an unpushed worktree is invisible to every other chat and teammate. Seen
+      on 3 Dec: F.9's Round 5 went to Jatin and the F.10 change ("Careers asks for a CV link; F.10 dropped",
+      unpushed in tcules-intent-button) were both missed by a chat building F.11. Wanted: context that
+      reaches every chat live, without spending much agent time on it. Proposed, not decided: a draft PR the
+      moment an item starts; one pinned "live status" thread for news that is not code (a GitHub issue,
+      public since the repo is, or Slack); a `CLAUDE.md` rule and a session-start hook that prints both.
 
 **Content asks, addressed later.** The design is content-agnostic, so nothing here blocks the work:
 `TESTIMONIAL-REGISTER-V10.csv` (quote text behind the v10 quote IDs) · anything logged in
