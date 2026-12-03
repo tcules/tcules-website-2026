@@ -409,7 +409,7 @@ export const UNRESOLVED_EXTERNAL = '#unresolved-external';
  * address into what looks tidier is how a link quietly stops resolving.
  */
 export const EXTERNAL = {
-  clutch: 'https://clutch.co/profile/tcules-ux-design-studio',
+  clutch: 'https://clutch.co/profile/tcules-saas-product-design-studio',
   linkedin: 'https://in.linkedin.com/company/tcules',
   youtube: 'https://www.youtube.com/@tcules',
   /* Instagram and X as tcules.com/contact links them (read 3 Nov 2026, tracker 2.56). */
