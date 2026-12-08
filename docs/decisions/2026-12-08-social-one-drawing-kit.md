@@ -22,7 +22,7 @@ figures. The owner: "the 'people' drawings has drifted".
 
 **The mistake it prevents.** The article v1 images (8 Dec), with a weekly pawn helper; the v2 redraw with
 `tc-iso.js`, abstract planes and cubes that passed the kit's checks and said nothing; the week of 7 Dec
-drawings on `lib.mjs` (floor stroke 1.8 with 10/8 dashes, figures without arms).
+drawings on `lib.mjs` (figures without arms).
 
 **How to apply.** `tcules-social` holds the kit in its protected folders; `tc-iso.js`, the weekly
 `lib.mjs` and `Design-Language.md` are retired, and the visual decisions in Yash's own log are superseded
