@@ -276,6 +276,7 @@ marquee refinement").
       or every ticker (then a `LogoGrid` change and a `/decide` entry).
 - [ ] **C.3** Agent-readiness research: the AEO tool discussed (CDN or own middleware), whether it is a
       one-time job or ongoing, and how readable the site is to an agent today. A perspective by 10 Dec 2026.
+      Research done 7 Dec: `docs/research/agent-readiness-2026-12.md` (Ora score, audit, recommendation).
 - Form events in Tag Manager for production: already F.17 above.
 
 ---
