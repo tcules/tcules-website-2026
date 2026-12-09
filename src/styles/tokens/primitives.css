@@ -68,6 +68,9 @@
   --color-black: #000000;
   /* System feedback — not part of the brand palette, never decorative. */
   --color-success-500: #3fa84b;
+  /* A right outcome's badge ground, at danger-100's lightness on paper (owner, 9 Dec 2026;
+     decisions/2026-12-09-status-has-a-pale-green). Ink on it, never decoration. */
+  --color-success-100: #d6edd9;
   --color-danger-600: #b3261e;
   --color-danger-300: #f5a29b;
   --color-danger-100: #ffe0dc;
