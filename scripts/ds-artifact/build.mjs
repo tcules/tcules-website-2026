@@ -123,11 +123,13 @@ const common = {
   logLevel: 'silent',
   /* The bundle runs in a browser frame, where `process` does not exist: every `process.env` read the
      library makes is defined here. SITE_URL is unset, so routes.ts takes its own default origin; the
-     Turnstile site key is unset, so the enquiry form's check renders nothing (shims/next-script.tsx). */
+     Turnstile site key is unset, so the enquiry form's check renders nothing (shims/next-script.tsx).
+     The forms' mock switch is unset, so a preview's form behaves as it does on the site. */
   define: {
     'process.env.NODE_ENV': '"production"',
     'process.env.SITE_URL': 'undefined',
     'process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY': 'undefined',
+    'process.env.NEXT_PUBLIC_FORMS_MOCK': 'undefined',
   },
   tsconfig: join(ROOT, 'tsconfig.json'),
   alias: {
