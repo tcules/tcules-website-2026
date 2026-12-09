@@ -1,7 +1,7 @@
 ---
 title: "On social, an illustration carries no words; a short label is mono, and anything longer is sentence-case sans"
 date: 2026-12-08
-status: proposed
+status: superseded
 area: [type, imagery]
 source: "Devagya, 8 Dec 2026, Claude Code session reviewing the social system drift, on Yash's feedback (Slack, 8 Dec) and the article \"The user who can't be blamed\""
 supersedes: []
