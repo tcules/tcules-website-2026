@@ -6,7 +6,7 @@ area: [colour]
 source: "Devagya, 9 Dec 2026, review of the article explainer frames (Design canvas \"Article explainer frames\", rounds 1 to 6), Claude Code session on the social system (round 5: \"blocked, nothing deleted in a green badge\"; 9 Dec: add a pale green to the website colours)"
 supersedes: []
 dbf: ["ch02 Paper, absolutes and status"]
-dbf_status: pending
+dbf_status: applied
 enforced_by: tokens:check
 ---
 
