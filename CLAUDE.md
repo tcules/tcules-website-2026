@@ -451,6 +451,18 @@ Clean does not mean plain, and "not busy" is not an argument for "not designed".
   Media renders; it ships `none` until the owner picks the treatment. Never grade one image locally.
 - **Proof is a set, not a ranking.** Logos, case studies, testimonials and the platform rating are
   drawn on as the argument needs; none is numbered, ordered by strength, or billed as "top".
+- **Nothing has empty space inside it without a reason.** Every box, tile, card and frame hugs its
+  content; peers that must share a height get near-equal content, never padding (owner, 9 Dec 2026;
+  decisions/2026-12-09-no-empty-space-inside).
+- **Every element looks like what it is.** Where the site has a component for a thing (a chat bubble, a
+  switch, a tag), a drawing or mock uses that component's look, never a look-alike (owner, 9 Dec 2026;
+  decisions/2026-12-09-elements-look-like-what-they-are).
+- **Spacing is measured from the shapes, not their labels.** Arrows sit evenly between the shapes they
+  join, sibling boxes share one padding, a box keeps few type sizes, glyphs are centred optically, and a
+  title never breaks inside a quoted phrase (owner, 9 Dec 2026; decisions/2026-12-09-alignment-measured-from-shapes).
+- **A design review leads with how it looks,** then the content (owner, 9 Dec 2026;
+  decisions/2026-12-09-design-review-leads-with-the-look). Each round of a design goes on its own canvas
+  page (decisions/2026-12-09-design-rounds-on-their-own-pages).
 - **Before shipping a composition:** if you squint, does it read as more than one idea? If every
   block is the same rectangle at the same size, it is not finished.
 
