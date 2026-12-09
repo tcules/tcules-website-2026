@@ -1,7 +1,7 @@
 ---
 title: "Article inline images may be explainer frames, built from the carousel's inner frames, not the illustration's look"
 date: 2026-12-08
-status: proposed
+status: superseded
 area: [imagery]
 source: "Devagya, 8 Dec 2026, Claude Code session reviewing the social system drift, on Yash's feedback (Slack, 8 Dec) and the article \"The user who can't be blamed\""
 supersedes: []
