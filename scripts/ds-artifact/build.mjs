@@ -123,11 +123,13 @@ const common = {
   logLevel: 'silent',
   /* The bundle runs in a browser frame, where `process` does not exist: every `process.env` read the
      library makes is defined here. SITE_URL is unset, so routes.ts takes its own default origin; the
-     Turnstile site key is unset, so the enquiry form's check renders nothing (shims/next-script.tsx). */
+     Turnstile site key is unset, so the enquiry form's check renders nothing (shims/next-script.tsx).
+     The forms' mock switch is unset, so a preview's form behaves as it does on the site. */
   define: {
     'process.env.NODE_ENV': '"production"',
     'process.env.SITE_URL': 'undefined',
     'process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY': 'undefined',
+    'process.env.NEXT_PUBLIC_FORMS_MOCK': 'undefined',
   },
   tsconfig: join(ROOT, 'tsconfig.json'),
   alias: {
@@ -276,10 +278,15 @@ if(typeof window.fetch==='function'){var F=window.fetch;window.fetch=function(u,
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')fix(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1){fix(n);n.querySelectorAll('*').forEach(fix)}})})})
 .observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','poster','style']});})();`;
 
-const MOUNT = `(function(){var R=document.getElementById('root'),P=window.__dsPage;
+/* A specimen is called as a function first, so an async server page resolves to its elements. One that
+   keeps state of its own (BottomSheet's open button) throws at its first hook when called so; it is
+   then rendered as a component instead. */
+const MOUNT = `(function(){var R=document.getElementById('root'),P=window.__dsPage,A={params:Promise.resolve({}),searchParams:Promise.resolve({})};
 function fail(e){R.textContent='\\u26a0 '+(e&&e.message||e)}
-try{Promise.resolve(typeof P==='function'?P({params:Promise.resolve({}),searchParams:Promise.resolve({})}):null)
-.then(function(el){ReactDOM.createRoot(R).render(el)},fail)}catch(e){fail(e)}})();`;
+function show(el){ReactDOM.createRoot(R).render(el)}
+if(typeof P!=='function')return show(null);
+var r;try{r=P(A)}catch(e){try{return show(React.createElement(P,A))}catch(e2){return fail(e2)}}
+Promise.resolve(r).then(show,fail)})();`;
 
 /* The compiled specimen goes in preview.js beside the card (a preview may load ./x.js), so the
    html stays far under the type's 256 KB cap however much fixture data a specimen carries. */
