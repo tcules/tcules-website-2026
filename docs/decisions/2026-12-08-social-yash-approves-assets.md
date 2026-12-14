@@ -1,7 +1,7 @@
 ---
 title: "Yash approves each social asset explicitly, and the approval is recorded; nobody else approves"
 date: 2026-12-08
-status: active
+status: superseded
 area: [process]
 source: "Devagya, 8 Dec 2026, Claude Code session reviewing the social system drift, on Yash's feedback (Slack, 8 Dec) and the article \"The user who can't be blamed\""
 supersedes: []
