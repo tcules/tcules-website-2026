@@ -1,7 +1,7 @@
 ---
 title: A sent form says so with a quiet tag on the form, never on a button or anywhere else on the page
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms]
 source: "Devagya, F.4 sent-state review, 27 Nov 2026 (\"5b is the worst option because it says something that is already done. i would actually not use the button for this at all. i'd rather have a quiet tag somewhere. the button would be for another submission\"; \"the status is only ever shown on the form in a quiet way. never on a button or anywhere else on the page\"; on the phone sheet, \"the line below the button shouldn't be used for showing status. the button already tells the state when sending\"; \"no 'cancel' button on the send again form\"); 1 Dec 2026 on the send-again form's date (\"yes remove it\")"
 supersedes: []

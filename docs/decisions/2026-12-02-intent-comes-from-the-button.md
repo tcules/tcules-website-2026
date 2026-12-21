@@ -1,7 +1,7 @@
 ---
 title: An enquiry records its intent, taken from the button pressed; the intent picks the next steps and the page picks "While you wait"
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms]
 source: "Devagya, 2 Dec 2026, after Rakesh's review of the forms (Granola, 1 Dec 2026): \"we'll have to engineer a dynamic section that renders content based on which of the three buttons was clicked\"; \"there's 2 things -> which of the three engagement buttons was clicked + which page were they on. which button was clicked is crucial for the 'next steps' copy. which page is crucial for sending the relevant content\"; \"the extra selectors should only live on the contact page and nowhere else\"; to Claude's points 10 to 12 (HubSpot gets intent and phone, F.11 records intent, the website sends role and intent as fields), \"yes\"; on the form section's copy, \"we'll make sure the section copy is relevant in our first pass and then we'll ask Jatin to update it as needed\""
 supersedes: [2026-11-27-enquiries-carry-no-intent]

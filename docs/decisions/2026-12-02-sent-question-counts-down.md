@@ -1,7 +1,7 @@
 ---
 title: The sent view's optional question gives way to "Send another" after a visible countdown that runs right to left
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms, motion]
 source: "Devagya, F.4 review, 30 Nov 2026 (\"I want the optional question to disappear after a set time and be replaced with the 'send another' button/section\"; \"i need the 20-sec timer to be visibly displayed\"; \"that ruling for the slider is there because the timer needs to start filled and then empty in the direction of the next slide. here it's a plain countdown so must run backwards (right to left)\")"
 supersedes: []

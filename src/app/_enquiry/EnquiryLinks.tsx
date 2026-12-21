@@ -3,34 +3,35 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { noteCtaPress, track } from '@/lib/analytics';
+import { type Intent, noteCtaPress, track } from '@/lib/analytics';
 import {
   PRESS_EVENT,
   type PressEventDetail,
   SHEET_EVENT,
+  type SheetEventDetail,
   saveEntry,
 } from '@/lib/enquiry-entry';
+import { intentOfLink } from '@/lib/enquiry-intent';
 import { enterPage } from '@/lib/form-store';
 import { ANCHORS, anchorHref, ROUTES } from '@/lib/routes';
 
 /*
- * What a press on an ask does (docs/specs/EnquiryForms.md § 2), mounted once in the root layout.
+ * What a press on an ask does (Jatin's enquiry spec, docs/research/enquiry-spec-2026-12-19.md § 1),
+ * mounted once in the root layout. The ask's intent is in its link, never in its words:
+ * `#enquiry` is this page's review, `/contact?intent=…` names one of the four.
  *
- *   An ask on a page with its own sales form   scrolls to that form and puts focus on it, without
- *                                               opening a phone keyboard. No pop-up.
- *   An ask on a page without one                goes to /contact as its link says; the page it
- *                                               came from and the button are kept for the /contact
- *                                               form in session storage.
- *   The nav's and the footer's Contact item     always goes to /contact: it names a page.
- *   On a phone (below 768), any other ask       opens the enquiry sheet (F.5) instead, with the
- *                                               page's own form in it, or the standard enquiry on a
- *                                               page without one. Not on /contact, whose hero holds
- *                                               the form.
+ *                              laptop (768 and up)          phone
+ *   review, page has a form    scroll to the page's form    the sheet, holding the page's form
+ *   review, no page form       the popup                    the sheet
+ *   capacity, quote            the popup                    the sheet
+ *   unsure (Contact's only)    Contact                      Contact
+ *   an ask with no intent      Contact, as its link says    Contact
+ *   the nav's and the footer's Contact item: always Contact, it names a page
+ *   anything on /contact itself: the browser's, so the hero's form picks the link's intent up
  *
- * Every ask stays a real link (`#enquiry`, `/contact`), so a new tab, a modified click, a crawler or
- * a page whose script never loaded still reaches a form. Every press is counted (`cta_click`), and the
- * button is what attributes the enquiry. Its intent joins the press with F.18
- * (decisions/2026-12-02-intent-comes-from-the-button).
+ * Every ask stays a real link, so a new tab, a modified click, a crawler or a page whose script never
+ * ran still reaches a form with the intent picked. Every press is counted (`cta_click`, with its
+ * intent), and the button is what attributes the enquiry.
  */
 
 /** Where a link leads, if to an enquiry form: this page's own (`#enquiry`) or /contact. */
@@ -89,7 +90,10 @@ function pageSalesForm(): HTMLFormElement | null {
   );
 }
 
-/** Bring the form into view and put focus where the reader decides, without opening a keyboard. */
+/**
+ * Bring the form into view under the sticky header (reset.css's scroll padding) and put focus on its
+ * band's heading, where a screen reader learns what the form is for, without opening a keyboard.
+ */
 function goToForm(form: HTMLFormElement) {
   const target = document.getElementById(ANCHORS.enquiry) ?? form;
   /* Glides or jumps by the site's one scroll setting (reset.css), reduced motion included. */
@@ -103,11 +107,12 @@ function goToForm(form: HTMLFormElement) {
   } catch {
     /* History unavailable: the reader is at the form all the same. */
   }
-  /* The form itself takes focus, so the next Tab lands in its first field and a phone keyboard stays
-     shut until the reader picks one. */
+  /* The band's heading takes focus, else the form itself: the next Tab still lands in a field. */
   window.requestAnimationFrame(() => {
-    if (!form.hasAttribute('tabindex')) form.setAttribute('tabindex', '-1');
-    form.focus({ preventScroll: true });
+    const heading = document.getElementById(ANCHORS.enquiry)?.querySelector<HTMLElement>('h2, h3');
+    const focus = heading ?? form;
+    if (!focus.hasAttribute('tabindex')) focus.setAttribute('tabindex', '-1');
+    focus.focus({ preventScroll: true });
   });
 }
 
@@ -131,20 +136,18 @@ export function EnquiryLinks() {
       const placement = placementOf(anchor);
       const ctaId = `${page}_${placement}`;
       const menu = placement === 'nav-menu' || placement === 'footer-menu';
-      const form = menu ? null : pageSalesForm();
-      /* The phone's sheet (F.5): an ask to this page's enquiry anchor or to /contact, from anywhere
-         but the menus, and anywhere but /contact itself. */
-      const toEnquiry =
-        destination.kind === 'contact' || destination.url.hash === anchorHref(ANCHORS.enquiry);
-      const sheet =
-        !menu &&
-        toEnquiry &&
-        page !== ROUTES.contact &&
-        window.matchMedia('(max-width: 767px)').matches;
+      const intent: Intent | undefined = menu ? undefined : intentOfLink(destination.url, page);
+      const phone = window.matchMedia('(max-width: 767px)').matches;
+      const form = intent === 'review' && !phone ? pageSalesForm() : null;
+      /* The overlay: an ask with an intent, anywhere but /contact (whose hero holds the form). "Not
+         sure yet" is Contact's alone (spec § 1), so an ask that names it goes there. */
+      const overlay =
+        intent !== undefined && intent !== 'unsure' && !form && page !== ROUTES.contact;
       track('cta_click', {
         cta_id: ctaId,
         placement,
-        destination: sheet ? 'sheet' : form ? 'inline' : destination.kind,
+        destination: overlay ? (phone ? 'sheet' : 'popup') : form ? 'inline' : destination.kind,
+        ...(intent ? { intent } : {}),
       });
 
       /* A press meant for another tab or window is the browser's to handle. */
@@ -157,24 +160,18 @@ export function EnquiryLinks() {
         (!anchor.target || anchor.target === '_self');
       if (!plain) return;
 
-      if (sheet) {
+      if (overlay || form) {
         /* Before the framework's own link handling, so the page is not navigated. */
         event.preventDefault();
         event.stopPropagation();
-        noteCtaPress(ctaId);
-        const detail: PressEventDetail = { ctaId };
+        noteCtaPress(ctaId, intent);
+        const detail: PressEventDetail = { ctaId, intent };
         window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
-        window.dispatchEvent(new CustomEvent(SHEET_EVENT));
-        return;
-      }
-      if (form) {
-        /* Before the framework's own link handling, so the page is not navigated. */
-        event.preventDefault();
-        event.stopPropagation();
-        noteCtaPress(ctaId);
-        const detail: PressEventDetail = { ctaId };
-        window.dispatchEvent(new CustomEvent(PRESS_EVENT, { detail }));
-        goToForm(form);
+        if (form) goToForm(form);
+        else if (intent) {
+          const open: SheetEventDetail = { intent };
+          window.dispatchEvent(new CustomEvent(SHEET_EVENT, { detail: open }));
+        }
         return;
       }
       if (destination.kind === 'contact') saveEntry({ from: page, ctaId });

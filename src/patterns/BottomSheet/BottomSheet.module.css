@@ -100,6 +100,7 @@
 /* The insets: 10 above the grab mark, 20 at the sides and the foot, and the phone's own safe area at
    the very bottom. */
 .content {
+  position: relative;
   padding-block: var(--bsh-inset-block-start)
     calc(var(--bsh-inset-block-end) + var(--bsh-safe-block-end));
   padding-inline: var(--bsh-inset-inline);
@@ -130,4 +131,47 @@
 
 .body {
   min-inline-size: 0;
+}
+
+/* The labelled Close control (enquiry spec § 2: "provide a labelled Close button"), in the sheet's
+   top corner at every width, so a reader who cannot swipe or press Escape always has a way out. */
+.close {
+  position: absolute;
+  inset-block-start: var(--bsh-close-inset);
+  inset-inline-end: var(--bsh-close-inset);
+}
+
+/* From 768, `laptop="dialog"`: the same dialog stands in the middle of the screen as a popup, a
+   form's width, every corner rounded, rising a little into place. No grab mark: nothing to swipe. */
+@media (min-width: 768px) {
+  .dialog {
+    inset: 0;
+    inline-size: min(var(--bsh-dialog-inline), calc(100% - 2 * var(--bsh-dialog-inset)));
+    max-block-size: min(var(--bsh-dialog-ceiling), var(--bsh-room));
+    margin: auto;
+    border-radius: var(--bsh-radius);
+    transform: translateY(var(--bsh-dialog-travel));
+  }
+
+  .dialog[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      transform: translateY(var(--bsh-dialog-travel));
+    }
+  }
+
+  .dialog .content {
+    padding: var(--bsh-dialog-inset);
+  }
+
+  .dialog .flushEnd {
+    padding-block-end: 0;
+  }
+
+  .dialog .grab {
+    display: none;
+  }
 }

@@ -644,21 +644,77 @@ export default function EnquiryFormSpecimenPage() {
         form={<Enquiry outcome="error" urlLabel="Link to the work" />}
         surface="tint"
       />
-      <CtaSection
-        eyebrow="State · sent (sales)"
-        heading="Enquiry received, and one optional question"
-        body={[
-          'F.4: the sales form opens here on its sent view (showSent). After a real send it keeps the form’s height; the chips’ picks join the enquiry. Here nothing is posted.',
-        ]}
-        form={
-          <EnquiryForm
-            action={ENDPOINTS.enquiryDesign}
-            context={CONTEXT}
-            urlLabel="Product website"
-            showSent
-          />
-        }
-      />
+      {/* Jatin's enquiry spec (docs/research/enquiry-spec-2026-12-19.md): the receipt per intent. */}
+      {(
+        [
+          ['review', undefined, 'Review: the no-calendar line', 'tint'],
+          ['capacity', undefined, 'Capacity: when should someone start', 'paper'],
+          ['quote', undefined, 'Quote: a link to the brief', 'tint'],
+          ['unsure', undefined, 'Not sure yet: no step', 'paper'],
+          ['capacity', 'nda', 'NDA requested: no step, nothing asked', 'tint'],
+          ['quote', 'neutral', 'The message mentions an NDA: the neutral receipt', 'paper'],
+        ] as const
+      ).map(([intent, kind, heading, surface]) => (
+        <CtaSection
+          key={`${intent}-${kind ?? 'plain'}`}
+          eyebrow={`Receipt · ${intent}${kind ? ` · ${kind}` : ''}`}
+          heading={heading}
+          body={[
+            'The receipt takes the form’s place after a send. Its one optional step saves on its own and never holds the enquiry up. Here nothing is posted.',
+          ]}
+          form={
+            <EnquiryForm
+              action={ENDPOINTS.enquiryDesign}
+              context={CONTEXT}
+              intent={intent}
+              dress={{ kind: 'card', name: true, emailLabel: 'Work email' }}
+              fieldScale="md"
+              submit="inline"
+              showSent={kind ?? true}
+            />
+          }
+          surface={surface}
+        />
+      ))}
+      {/* The form per intent, as the overlay draws it: the intent's message label and hint, the
+          website optional, the NDA chip, and the send in the intent's words. */}
+      {(['review', 'capacity', 'quote'] as const).map((intent, i) => (
+        <CtaSection
+          key={`form-${intent}`}
+          eyebrow={`Form · ${intent}`}
+          heading={`The ${intent} enquiry`}
+          body={['Pick “Need an NDA first?”: the message may stay empty and the send asks for the NDA.']}
+          form={
+            <EnquiryForm
+              action={`${ENDPOINTS.enquiryDesign}?outcome=success`}
+              context={CONTEXT}
+              intent={intent}
+              dress={{ kind: 'card', name: true, emailLabel: 'Work email' }}
+              fieldScale="md"
+              submit="inline"
+            />
+          }
+          surface={i === 1 ? 'tint' : 'paper'}
+        />
+      ))}
+      {/* The overlay: each button's link names its intent, so EnquiryLinks opens the popup (from
+          768) or the sheet (below) with that intent's words. */}
+      <Section surface="tint">
+        <Layout rowGap="block">
+          <h2>The overlay, per intent</h2>
+          <Cluster colGap="block" rowGap="text">
+            <Button as={Link} href={`${ROUTES.contact}?intent=review`} emphasis="solid" tone="primary">
+              Book a free product review
+            </Button>
+            <Button as={Link} href={`${ROUTES.contact}?intent=capacity`} emphasis="outline" tone="primary">
+              Add design capacity
+            </Button>
+            <Button as={Link} href={`${ROUTES.contact}?intent=quote`} emphasis="outline" tone="primary">
+              Ask for a quote
+            </Button>
+          </Cluster>
+        </Layout>
+      </Section>
       <CtaSection
         eyebrow="State · success"
         heading="The completed form becomes a next step"

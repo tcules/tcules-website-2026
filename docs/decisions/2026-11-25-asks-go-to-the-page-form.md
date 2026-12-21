@@ -1,7 +1,7 @@
 ---
 title: An ask scrolls to the page's own form, else goes to /contact; there is no enquiry pop-up
 date: 2026-11-25
-status: proposed
+status: superseded
 area: [forms]
 source: Devagya, 25 Nov 2026, on Jatin's Form & CTA prototype ("prototype wins", "no pop-up at all"); docs/specs/EnquiryForms.md § 2
 supersedes: []

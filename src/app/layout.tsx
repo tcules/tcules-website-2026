@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
 
-import { getNavigation, getSiteIdentity } from '@/content';
+import { getEnquiryCopy, getNavigation, getSiteIdentity } from '@/content';
 import { siteGraphMarkup } from '@/lib/json-ld';
 import { SITE_ORIGIN } from '@/lib/routes';
-import { SiteFooter, SiteNav } from '@/patterns';
+import { SalesCopyProvider, SiteFooter, SiteNav } from '@/patterns';
 
 import { EnquiryLinks } from './_enquiry/EnquiryLinks';
 import { EnquirySheet } from './_enquiry/EnquirySheet';
 import './globals.css';
-import { SENT_EARLY_SCRIPT } from '@/lib/form-sent-key';
 import { TrackingScripts } from './tracking-scripts';
 
 /*
@@ -58,7 +57,11 @@ const FONTS_CSS =
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [{ nav, footer }, identity] = await Promise.all([getNavigation(), getSiteIdentity()]);
+  const [{ nav, footer }, identity, enquiryCopy] = await Promise.all([
+    getNavigation(),
+    getSiteIdentity(),
+    getEnquiryCopy(),
+  ]);
   const trackingEnabled = process.env.RAILWAY_ENVIRONMENT_NAME === 'live';
 
   return (
@@ -82,8 +85,6 @@ export default async function RootLayout({
         <noscript>
           <link rel="stylesheet" href={FONTS_CSS} />
         </noscript>
-        {/* A remembered sales enquiry: the form waits for its already-sent card (F.4). */}
-        <script dangerouslySetInnerHTML={{ __html: SENT_EARLY_SCRIPT }} />
       </head>
       <body data-tracking-enabled={trackingEnabled ? 'true' : undefined}>
         {trackingEnabled ? (
@@ -100,11 +101,14 @@ export default async function RootLayout({
             <TrackingScripts />
           </>
         ) : null}
-        {nav.available !== false ? <SiteNav {...nav} /> : null}
-        <main>{children}</main>
-        <EnquiryLinks />
-        <EnquirySheet />
-        {footer.available !== false ? <SiteFooter {...footer} /> : null}
+        {/* The enquiry's words, from the CMS, for every sales form on the site. */}
+        <SalesCopyProvider copy={enquiryCopy}>
+          {nav.available !== false ? <SiteNav {...nav} /> : null}
+          <main>{children}</main>
+          <EnquiryLinks />
+          <EnquirySheet />
+          {footer.available !== false ? <SiteFooter {...footer} /> : null}
+        </SalesCopyProvider>
         {/* The site-wide Organization and WebSite nodes, once per page from SEO Settings. Each
             page's own graph refers to them by @id (lib/json-ld.ts strips the copies it carries). */}
         {identity ? (

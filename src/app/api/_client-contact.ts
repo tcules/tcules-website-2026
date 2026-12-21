@@ -25,9 +25,11 @@ function referringPage(request: Request): string | undefined {
   }
 }
 
+/* An http(s) link with no name or password written into it (spec § 2: "Reject embedded credentials"). */
 function validWebsite(value: string): boolean {
   try {
     const url = new URL(value);
+    if (url.username || url.password) return false;
     return url.protocol === 'http:' || url.protocol === 'https:';
   } catch {
     return false;
@@ -107,9 +109,17 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
     const clientWebsite = get('url');
     const message = get(contact ? 'clientComments' : 'what_are_you_working_on');
     const application = !contact && destinationPage === ROUTES.careers;
-    if ((form.has('name') && !clientName) || (!message && !(application && clientWebsite))) {
+    /* "Need an NDA first?" (spec § 2): a sales enquiry may then leave the message empty. */
+    const ndaRequested = formType === 'sales' && get('nda') === '1';
+    if (
+      (form.has('name') && !clientName) ||
+      (!message && !(application && clientWebsite) && !ndaRequested)
+    ) {
       return error('Complete the required enquiry fields.');
     }
+    /* The send's request key (spec § 5): a UUID the form keeps for its retries. */
+    const postedKey = get('request_key');
+    const requestKey = /^[A-Za-z0-9_-]{8,64}$/u.test(postedKey) ? postedKey : undefined;
     if (clientWebsite && !validWebsite(clientWebsite))
       return error('Enter a valid website URL.');
 
@@ -134,7 +144,7 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
       clientEmail,
       destinationPage,
       clientComments: [
-        message || `Proof of work: ${clientWebsite}`,
+        message || (ndaRequested ? '' : `Proof of work: ${clientWebsite}`),
         stage && `Stage: ${stage}`,
         role && `Role: ${role}`,
       ]
@@ -146,6 +156,8 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
       services: needs.join(', ') || serviceContext || undefined,
       formType,
       intent,
+      ...(requestKey ? { requestKey } : {}),
+      ...(ndaRequested ? { ndaRequested } : {}),
       submissionContext: attribution({
         originRoute: get('origin_route'),
         placement: get('placement'),
@@ -171,13 +183,20 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
   }
 
   try {
-    const { documentId, followUpToken } = await createClientContact(submission);
-    if (formType === 'sales')
+    const { documentId, followUpToken, replayed } = await createClientContact(submission);
+    /* A repeated request key is the enquiry the CMS already had: HubSpot heard about it the first
+       time, so it is not sent a second lead. */
+    if (formType === 'sales' && !replayed)
       await sendHubSpotEnquiry(request, form, kind, submission, documentId);
-    /* The follow-up key goes back to the one browser that sent this enquiry, so its sent view can
-       add the "How did you hear about us?" answers to it (F.4). */
+    /* The receipt's key goes back to the one browser that sent this enquiry, so its receipt can add
+       the optional detail to it (spec § 3). */
     return Response.json(
-      { ok: true, documentId, ...(followUpToken ? { followUpToken } : {}) },
+      {
+        ok: true,
+        documentId,
+        ...(followUpToken ? { followUpToken } : {}),
+        ...(replayed ? { replayed: true } : {}),
+      },
       { status: 201, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {

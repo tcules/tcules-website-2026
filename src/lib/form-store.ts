@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
+import type { Intent } from './analytics';
 import {
   parseSent,
   sentRecord,
-  type SentContact,
   type SentFormType,
   type SentRecord,
   type SentState,
@@ -12,19 +12,24 @@ import { SENT_KEY } from './form-sent-key';
 import { readStorage, writeStorage } from './storage';
 
 /*
- * The shared form store (docs/TRACKER.md F.1). Three things every enquiry form on a page shares,
- * whichever placement it is drawn in (the page's own form, the phone's bottom sheet, a later dialog):
+ * The shared form store (docs/TRACKER.md F.1, reshaped by Jatin's enquiry spec of 19 Dec 2026, § 1).
+ * What every placement of a form shares, whichever surface draws it (the page's own form, the
+ * phone's bottom sheet, the laptop's popup):
  *
- *   sent      Whether a form of each type was sent, and when. Kept in the browser across reloads and
- *             pages, sales and careers apart, until lib/form-sent says it has run out.
- *   draft     What the reader has typed or picked, per form type. In memory on the page only, never
- *             in storage: two placements of one form are one form, typing included, and leaving the
- *             page leaves the draft behind.
- *   tracked   Which once-per-page events have fired, so two placements of one form count one view,
- *             one start and one accepted submission between them.
- *
- * Drafts and the tracked set belong to one page: `enterPage` (called by the root layout on every
- * navigation) clears them.
+ *   draft     What the reader has typed or picked, per draft key: one per sales intent
+ *             (`sales:review`, `sales:quote` …), Contact's own (`sales:contact`), careers, privacy.
+ *             In memory only, never in storage, and kept through the tab's client-side navigation,
+ *             so reopening the same intent resumes it; a full reload clears it.
+ *   receipt   A sent sales enquiry, per draft key: what its receipt shows and the key that lets it
+ *             add an optional detail. In memory for the tab only, so reopening the same intent shows
+ *             its receipt until "Start another enquiry".
+ *   request   The request key of the draft's next send (`requestKey`): made on the first send, kept
+ *             through a retry so the CMS answers a repeat with the same enquiry, and replaced only
+ *             once a send is confirmed.
+ *   sent      Whether an application was sent, kept across reloads for 30 days (lib/form-sent).
+ *   tracked   Which once-per-page events have fired, so two placements of one form count one view
+ *             and one start between them. `enterPage` (the root layout, on every navigation) clears
+ *             this, and only this.
  */
 
 /* ------------------------------------------------------------------------------------------------
@@ -60,10 +65,10 @@ function saveSent(next: SentState) {
   emitSent();
 }
 
-/** Record that a form of this type was sent just now, and (sales) who sent it. */
-export function markSent(type: SentFormType, contact?: SentContact, now = Date.now()) {
+/** Record that a form of this type was sent just now. */
+export function markSent(type: SentFormType, now = Date.now()) {
   if (!sentRead) refreshSent();
-  saveSent({ ...sentState, [type]: sentRecord(type, now, contact) });
+  saveSent({ ...sentState, [type]: sentRecord(type, now) });
 }
 
 function subscribeSent(listener: () => void) {
@@ -129,12 +134,9 @@ const drafts = new Map<string, Draft>();
 const draftListeners = new Map<string, Map<string, DraftListener>>();
 const tracked = new Set<string>();
 
-/** A new page: its forms start empty and its once-per-page events may fire again. */
+/** A new page: its once-per-page events may fire again. Drafts stay for the tab (spec § 1). */
 export function enterPage() {
-  drafts.clear();
   tracked.clear();
-  for (const [key, listeners] of draftListeners)
-    for (const listener of listeners.values()) listener(drafts.get(key));
 }
 
 export function readDraft(key: string): Draft | undefined {
@@ -173,4 +175,80 @@ export function firstOnPage(event: string): boolean {
   if (tracked.has(event)) return false;
   tracked.add(event);
   return true;
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Receipts and request keys (sales)
+   --------------------------------------------------------------------------------------------- */
+
+/** A sent sales enquiry, as its receipt needs it. In memory for the tab only. */
+export type Receipt = {
+  intent: Intent;
+  /** The address it was sent from, shown back as text on the receipt. */
+  email: string;
+  /** The NDA was asked for: the receipt offers no optional step. */
+  nda: boolean;
+  /** The message mentions confidentiality: the neutral receipt, no optional step. */
+  neutral: boolean;
+  /** The CMS's reference and the key that lets this tab add the optional detail. */
+  documentId?: string;
+  token?: string;
+  /** The optional detail saved so far. */
+  startWindow?: string;
+  briefLink?: string;
+};
+
+const receipts = new Map<string, Receipt>();
+const receiptListeners = new Set<() => void>();
+const requestKeys = new Map<string, string>();
+
+function emitReceipts() {
+  for (const listener of receiptListeners) listener();
+}
+
+export function setReceipt(key: string, receipt: Receipt | undefined) {
+  if (receipt) receipts.set(key, receipt);
+  else receipts.delete(key);
+  emitReceipts();
+}
+
+export function updateReceipt(key: string, change: Partial<Receipt>) {
+  const current = receipts.get(key);
+  if (!current) return;
+  receipts.set(key, { ...current, ...change });
+  emitReceipts();
+}
+
+function subscribeReceipts(listener: () => void) {
+  receiptListeners.add(listener);
+  return () => receiptListeners.delete(listener);
+}
+
+/** The receipt of a sent enquiry for this draft key, if this tab sent one. */
+export function useReceipt(key: string): Receipt | undefined {
+  return useSyncExternalStore(
+    subscribeReceipts,
+    () => receipts.get(key),
+    () => undefined,
+  );
+}
+
+function newKey(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** The request key of this draft's next send: the same one until a send is confirmed. */
+export function requestKeyFor(key: string): string {
+  let value = requestKeys.get(key);
+  if (!value) {
+    value = newKey();
+    requestKeys.set(key, value);
+  }
+  return value;
+}
+
+/** A send was confirmed: the next one from this draft is a new enquiry with a new key. */
+export function retireRequestKey(key: string) {
+  requestKeys.delete(key);
 }

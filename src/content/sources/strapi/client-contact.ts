@@ -1,5 +1,5 @@
 import type {
-  ContactFollowUp,
+  ContactDetailUpdate,
   ContactFormSubmission,
   ContactSubmissionResult,
 } from '../../types';
@@ -12,27 +12,10 @@ const CREATE_CLIENT_CONTACT = `
       createdAt
       publishedAt
       followUpToken
+      replayed
     }
   }
 `;
-
-const ANSWER_CLIENT_CONTACT = `
-  mutation AnswerClientContact($documentId: ID!, $token: String!, $heardAbout: [String!]!) {
-    answerClientContact(documentId: $documentId, token: $token, heardAbout: $heardAbout)
-  }
-`;
-
-/**
- * The submission as the CMS's input type takes it today. `intent` is held back until the CMS has the
- * field (F.9 in docs/TRACKER.md, tcules-cms-2026): GraphQL refuses an input key it does not know, so
- * sending it now would fail every enquiry. When the field lands, delete this and send the submission
- * whole.
- */
-function cmsFields(submission: ContactFormSubmission) {
-  const data: Partial<ContactFormSubmission> = { ...submission };
-  delete data.intent;
-  return data;
-}
 
 export async function createClientContact(
   submission: ContactFormSubmission,
@@ -43,7 +26,7 @@ export async function createClientContact(
     body: JSON.stringify({
       query: CREATE_CLIENT_CONTACT,
       operationName: 'CreateClientContact',
-      variables: { data: cmsFields(submission) },
+      variables: { data: submission },
     }),
     cache: 'no-store',
     signal: AbortSignal.timeout(12_000),
@@ -60,26 +43,46 @@ export async function createClientContact(
   return contact;
 }
 
+const UPDATE_CLIENT_CONTACT_DETAIL = `
+  mutation UpdateClientContactDetail(
+    $documentId: ID!
+    $token: String!
+    $startWindow: String
+    $briefLink: String
+    $clearBriefLink: Boolean
+  ) {
+    updateClientContactDetail(
+      documentId: $documentId
+      token: $token
+      startWindow: $startWindow
+      briefLink: $briefLink
+      clearBriefLink: $clearBriefLink
+    )
+  }
+`;
+
 /**
- * Saves the sent view's answers onto the enquiry (F.4). The CMS checks the one-time key against the
- * hash it kept, accepts known answers only and replaces what was saved before, so a reader who
- * unpicks a chip is heard too. Resolves false when the CMS refuses.
+ * Saves a receipt's optional detail onto its enquiry (spec § 3): the capacity start window, or the
+ * quote's brief link. The CMS checks the enquiry's key and allows only the detail its intent takes;
+ * a repeat of the same value changes nothing. Resolves false when the CMS refuses.
  */
-export async function answerClientContact(followUp: ContactFollowUp): Promise<boolean> {
+export async function updateClientContactDetail(update: ContactDetailUpdate): Promise<boolean> {
   const response = await fetch(publicGraphqlUrl(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      query: ANSWER_CLIENT_CONTACT,
-      operationName: 'AnswerClientContact',
-      variables: followUp,
+      query: UPDATE_CLIENT_CONTACT_DETAIL,
+      operationName: 'UpdateClientContactDetail',
+      variables: update,
     }),
     cache: 'no-store',
     signal: AbortSignal.timeout(12_000),
   });
   const result = (await response.json().catch(() => null)) as {
-    data?: { answerClientContact?: boolean | null };
+    data?: { updateClientContactDetail?: boolean | null };
     errors?: unknown[];
   } | null;
-  return Boolean(response.ok && !result?.errors?.length && result?.data?.answerClientContact);
+  return Boolean(
+    response.ok && !result?.errors?.length && result?.data?.updateClientContactDetail,
+  );
 }

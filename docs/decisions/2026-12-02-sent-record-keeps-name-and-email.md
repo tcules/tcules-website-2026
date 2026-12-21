@@ -1,7 +1,7 @@
 ---
 title: The form store, with one exception, a sent sales record keeps the name and email it was sent from
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms]
 source: "Devagya, 30 Nov 2026 (\"what happens if someone presses send another and then refreshes the page? anyway, i think it's okay to remember the name and email\"); the form store as ruled 26 and 27 Nov 2026 (2026-11-27-form-store-sent-and-drafts)"
 supersedes: [2026-11-27-form-store-sent-and-drafts]

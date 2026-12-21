@@ -87,6 +87,8 @@ export { Input, type InputOption, type InputProps } from './Input';
    (19 Oct 2026). Like Button it takes its glyph (the tick) as a ReactNode; the question a set of
    chips answers is the pattern's fieldset, and the row is a Cluster's. */
 export { Chip, type ChipProps } from './Chip';
+/* Checkbox is a CONTROL: one yes-or-no question, a real checkbox drawn as a box beside its label. */
+export { Checkbox, type CheckboxProps } from './Checkbox';
 export {
   BAR_PATH,
   Logo,

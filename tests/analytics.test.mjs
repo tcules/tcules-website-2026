@@ -25,17 +25,17 @@ test('an unknown intent leaves the parameter out rather than sending undefined',
 });
 
 test('a sales send is the lead, an application its own event, a privacy request none', () => {
-  assert.equal(conversionFor('sales'), 'generate_lead');
+  assert.equal(conversionFor('sales'), 'enquiry_accepted');
   assert.equal(conversionFor('careers'), 'application_submitted');
   assert.equal(conversionFor('privacy'), null);
 });
 
 test('an event is pushed to the data layer as names and values, and never throws', () => {
   globalThis.window = {};
-  track('generate_lead', { origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' });
+  track('enquiry_accepted', { origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' });
   track('form_validation_error', { form_type: 'sales', field_names: 'email,name' });
   assert.deepEqual(globalThis.window.dataLayer, [
-    { event: 'generate_lead', origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' },
+    { event: 'enquiry_accepted', origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' },
     { event: 'form_validation_error', form_type: 'sales', field_names: 'email,name' },
   ]);
   Object.defineProperty(globalThis.window, 'dataLayer', { value: Object.freeze([]), writable: false });

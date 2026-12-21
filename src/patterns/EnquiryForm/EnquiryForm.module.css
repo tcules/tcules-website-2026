@@ -194,6 +194,11 @@
   text-wrap: var(--text-title-wrap);
 }
 
+/* It takes focus only to start a screen reader there, so it draws no ring. */
+.sentHeading:focus {
+  outline: none;
+}
+
 .sentBody {
   color: var(--enq-hint-ink);
   font: var(--text-body);
@@ -341,62 +346,14 @@
   }
 }
 
-/* A sales form held invisible, at its full height, while a remembered send's card is on its way
-   (the head script's mark, cleared by the form before paint). Visibility, not display, so the card
-   still measures the form's height. */
-:global(html[data-sales-sent]) .form[data-form-type='sales'] {
-  visibility: hidden;
-}
-
-/* The question's timer (F.4): a line over the hairline above the question, shrinking back towards
-   its start over the question's time (`--enq-ask-for`, set by the component from ASK_FOR, so the
-   drawn time and the real one are one number). A plain countdown runs backwards, right to left
-   (owner, 30 Nov 2026); the slider's bar empties towards its next slide, which this has none of.
-   With reduced motion it does not move: the line stays full until the question gives way. */
-.sentTimed {
-  --enq-ask-for: 0ms;
-
-  position: relative;
-}
-
-.sentTimer {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: calc(-1 * var(--enq-divider-width));
-  block-size: var(--enq-sent-timer-width);
-  background: var(--enq-sent-timer-ink);
-  transform-origin: left center;
-  animation: enq-ask-timer var(--enq-ask-for) linear both;
-}
-
-@keyframes enq-ask-timer {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
-/* The question giving way to "Send another" on the sent view: the same plain fade the view
-   arrived with. */
-.sentSwap {
-  animation: enq-sent-in var(--enq-sent-duration) var(--enq-transition-easing) both;
-}
-
-/* The already-sent card draws the tray at rest. */
+/* A receipt drawn again (its intent reopened) shows the tray at rest. */
 .trayStill .traySlide,
 .trayStill .trayPop {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sentTimer {
-    animation: none;
-  }
-
   .sent,
-  .sentSwap,
   .traySlide,
   .trayPop {
     animation: none;
@@ -684,4 +641,36 @@
 .suggestionButton:focus-visible {
   outline: var(--enq-focus-ring-width) solid currentColor;
   outline-offset: var(--focus-ring-offset);
+}
+
+/* The quote receipt's brief link (spec § 3): a labelled field across the receipt, read from the
+   start edge like every field, inside the centred receipt. */
+.receiptLink {
+  inline-size: 100%;
+  text-align: start;
+}
+
+/* The overlay's head (EnquiryOverlayHead): the intent's heading at h3, so it sits under a page's own
+   h1 and h2 in the outline it is read in, and its line in body ink. A heading takes focus only to
+   start the reader there, so it draws no ring. */
+/* A receipt in the overlay stands alone: the intent's head would be a second heading over it. */
+.overlay:has(.sent) .overlayHead {
+  display: none;
+}
+
+.overlayHeading {
+  padding-inline-end: var(--gap-stack);
+  font: var(--text-h3);
+  letter-spacing: var(--text-h3-tracking);
+  text-wrap: var(--text-title-wrap);
+}
+
+.overlayHeading:focus {
+  outline: none;
+}
+
+.overlayLead {
+  font: var(--text-body);
+  color: var(--enq-hint-ink);
+  text-wrap: var(--text-running-wrap);
 }

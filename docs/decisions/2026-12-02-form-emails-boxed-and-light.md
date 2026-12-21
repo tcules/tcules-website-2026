@@ -1,7 +1,7 @@
 ---
 title: Form emails are a paper card on the site's tint, light only; acknowledgements centre their opening
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms, content]
 source: "Devagya, inbox tests, 2 Dec 2026 (\"test the sender facing emails with a center alignment but clearly boxed or something so it doesn't read as floating or misaligned\"; \"B is good. lock it in\"; on the team email, \"center and box this as well\"; \"corner radii for the box needs to be explicitly added. i also like the bg color for the entire body and a white/paper color bg for the card itself. we can keep this for both internal and external emails\"; \"add all social platforms at the bottom\"; \"to the sender facing templates, can we add some illustration?\"; \"we can't really control stuff on emails in terms of responsiveness or themes so i'll take whatever it is\"; \"lets just get rid of the dark mode stuff so the emails are light in size and clean\"); canvas Round 4 (PttbKqYgYZubiWnGG2ta6v, version 26)"
 supersedes: []
