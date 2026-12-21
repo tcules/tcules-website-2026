@@ -43,6 +43,15 @@
   --bsh-height: auto;
   /* The phone's own safe area at the bottom edge (a home indicator), added under the foot inset. */
   --bsh-safe-block-end: env(safe-area-inset-bottom, 0px);
+  /* From 768 the sheet may stand as a popup in the middle of the screen (`laptop="dialog"`, the
+     enquiry spec's contextual popup, 19 Dec 2026): a form's width, every corner rounded, the
+     gutter's air inside, and a short rise in place of the climb from the bottom edge. */
+  --bsh-dialog-inline: 560px;
+  --bsh-dialog-inset: var(--gap-gutter);
+  --bsh-dialog-ceiling: 88dvh;
+  --bsh-dialog-travel: 16px;
+  /* The labelled Close control's place: in from the corner by the sheet's own inset. */
+  --bsh-close-inset: var(--gap-tight);
 }
 
 /* ── Surface: paper (the root layout's) ───────────────────────────────────── */

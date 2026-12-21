@@ -157,7 +157,14 @@ export type {
   CtaContact,
 } from './CtaSection';
 
-export { EnquiryForm, usePageForm } from './EnquiryForm';
+export {
+  EnquiryForm,
+  EnquiryOverlayHead,
+  SalesCopyProvider,
+  usePageForm,
+  useSalesCopy,
+  type SalesCopy,
+} from './EnquiryForm';
 export type {
   AuditUrlLabel,
   EnquiryChoice,

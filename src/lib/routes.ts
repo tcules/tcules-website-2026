@@ -453,6 +453,7 @@ export const ENDPOINTS = {
   contact: '/api/contact',
   enquiry: '/api/enquiry',
   /* The sent view's follow-up answers (F.4). */
-  enquiryFollowUp: '/api/enquiry/follow-up',
+  /* A sent enquiry's optional detail: the capacity start window or the quote's brief link. */
+  enquiryDetail: '/api/enquiry/detail',
   enquiryDesign: '/api/design/enquiry',
 } as const;

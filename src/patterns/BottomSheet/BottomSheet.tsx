@@ -2,6 +2,8 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 
+import { Button, Icon } from '@/components';
+
 import styles from './BottomSheet.module.css';
 
 export type BottomSheetProps = {
@@ -26,6 +28,12 @@ export type BottomSheetProps = {
    * air under its button when a keyboard is up.
    */
   flushEnd?: boolean;
+  /**
+   * What it is from 768. `sheet` (default): a sheet at the bottom edge at every width. `dialog`: a
+   * popup in the middle of the screen (the enquiry spec's contextual popup, 19 Dec 2026), the same
+   * dialog with the same focus, Escape, Close and Back behaviour, only placed and moved differently.
+   */
+  laptop?: 'sheet' | 'dialog';
   children: ReactNode;
 };
 
@@ -57,6 +65,7 @@ export function BottomSheet({
   label,
   busy = false,
   flushEnd = false,
+  laptop = 'sheet',
   children,
 }: BottomSheetProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -74,8 +83,40 @@ export function BottomSheet({
        before the reader has chosen to type, and the page jumps under it. The next Tab reaches the
        first field. */
     dialog.setAttribute('autofocus', '');
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      /* What it holds may name its heading (`data-sheet-focus`): focus moves to the first one shown,
+         so a screen reader starts on what the sheet is for (enquiry spec § 2). */
+      Array.from(dialog.querySelectorAll<HTMLElement>('[data-sheet-focus]'))
+        .find((element) => element.getClientRects().length > 0)
+        ?.focus({ preventScroll: true });
+    }
     if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  /* Back closes it (enquiry spec § 2: "The first Back action from a sheet should close it"): opening
+     adds one history entry with the page's own state, so the framework still recognises it, and
+     Back leaves that entry. Closed any other way, the entry is taken back off, so the history the
+     reader had is the history they keep. */
+  useEffect(() => {
+    if (!open) return;
+    const marked = { ...(window.history.state ?? {}), __bottomSheet: true };
+    try {
+      window.history.pushState(marked, '');
+    } catch {
+      return;
+    }
+    let left = false;
+    const onPop = () => {
+      left = true;
+      ref.current?.close();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (!left && (window.history.state as { __bottomSheet?: boolean } | null)?.__bottomSheet)
+        window.history.back();
+    };
   }, [open]);
 
   /* The keyboard: the sheet stands on it and its ceiling is the room above it. */
@@ -143,7 +184,7 @@ export function BottomSheet({
   return (
     <dialog
       ref={ref}
-      className={styles.sheet}
+      className={laptop === 'dialog' ? `${styles.sheet} ${styles.dialog}` : styles.sheet}
       aria-label={label}
       /* Escape, a press outside and a swipe all end in the native close event. */
       onClose={onClose}
@@ -212,6 +253,19 @@ export function BottomSheet({
           >
             <span className={styles.handle} />
           </div>
+          <span className={styles.close}>
+            <Button
+              type="button"
+              iconOnly
+              emphasis="ghost"
+              tone="neutral"
+              size="sm"
+              aria-label="Close"
+              disabled={busy}
+              icon={<Icon name="chrome-close" />}
+              onClick={() => ref.current?.close()}
+            />
+          </span>
           <div className={styles.body}>{children}</div>
         </div>
       </div>

@@ -24,7 +24,6 @@
      (-60.6, -35 in the drawing's units) and the check pops (the canvas's 4.2s loop, played once). */
   /* Sending's spinner in the submit: a component size, the ring's width and one turn's time. */
   /* The sent view's question timer: a 2px line over the hairline above the question. */
-  --enq-sent-timer-width: var(--border-width-2);
   /* The bottom sheet's foot (F.5): the sheet's own 20 bottom inset, carried by the foot, plus the
      phone's safe area. */
   --enq-sheet-end: 20px;
@@ -100,7 +99,6 @@
   --enq-sheet-ground: var(
     --color-paper
   ); /* the bottom sheet's foot (F.5): the sheet is paper */
-  --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Neutral-600 is the text floor for hint/caption at 4.92:1 on paper. Danger-600 carries invalid
      copy at 6.48:1; the success check takes the accent. */
   --enq-hint-ink: var(--color-neutral-600);
@@ -133,7 +131,6 @@
   --enq-sheet-ground: var(
     --color-paper
   ); /* the bottom sheet's foot (F.5): the sheet is paper */
-  --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Deep paper raises the ground: hint and caption step to neutral-700 because neutral-600 would
      fail at 4.39:1. Danger-600 remains 5.78:1 for invalid and error copy. */
   --enq-hint-ink: var(--color-neutral-700);
@@ -166,7 +163,6 @@
   --enq-sheet-ground: var(
     --color-paper
   ); /* the bottom sheet's foot (F.5): the sheet is paper */
-  --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Text polarity inverts without borrowing Input tokens. Neutral-400 keeps hint/caption above the
      text floor, while danger-300 carries error copy at 8.65:1 on neutral-950. */
   --enq-hint-ink: var(--color-neutral-400);
@@ -197,7 +193,6 @@
   --enq-sheet-ground: var(
     --color-paper
   ); /* the bottom sheet's foot (F.5): the sheet is paper */
-  --enq-sent-timer-ink: var(--enq-accent-ink); /* the question's timer line (F.4) */
   /* Brand-100 is the quiet text floor at 4.91:1. Danger-100 reaches 5.03:1; the accent turns white. */
   --enq-hint-ink: var(--color-brandeis-100);
   --enq-message-invalid-ink: var(--color-danger-100);

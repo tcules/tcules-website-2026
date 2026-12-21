@@ -1,3 +1,4 @@
+import type { Intent } from './analytics';
 import { readStorage, writeStorage } from './storage';
 
 /*
@@ -8,10 +9,12 @@ import { readStorage, writeStorage } from './storage';
 
 /** The window event a press on a link to this page's form sends, naming the button pressed. */
 export const PRESS_EVENT = 'tcules:enquiry-press';
-export type PressEventDetail = { ctaId: string };
+export type PressEventDetail = { ctaId: string; intent?: Intent };
 
-/** The window event that opens the phone's enquiry sheet (F.5), sent after PRESS_EVENT. */
+/** The window event that opens the enquiry overlay (the phone's sheet, the laptop's popup), sent
+    after PRESS_EVENT, naming the intent to draw. */
 export const SHEET_EVENT = 'tcules:enquiry-sheet';
+export type SheetEventDetail = { intent: Intent };
 
 /**
  * Where a reader came from when an ask sent them to /contact: kept for a few minutes in their own

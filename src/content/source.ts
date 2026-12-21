@@ -146,6 +146,7 @@ export const listPages = source.listPages.bind(source);
 export const getNavigation = getPublishedNavigation;
 /** The organisation and site name from SEO Settings, for the site-wide structured data. */
 export const getSiteIdentity = getPublishedSiteIdentity;
+export { getPublishedEnquiryCopy as getEnquiryCopy } from './sources/strapi/enquiry-copy';
 export const getAboutPage = aboutPagesSource.getAboutPage.bind(aboutPagesSource);
 export const getAuditPage = auditSource.getAuditPage.bind(auditSource);
 export const getCareerPage = careersPagesSource.getCareerPage.bind(careersPagesSource);
@@ -199,7 +200,7 @@ export const idealServiceSlugs = Object.keys(IDEAL_SERVICE_STORIES);
 export function getIdealServiceStory(slug: string) {
   return IDEAL_SERVICE_STORIES[slug] ?? null;
 }
-export { answerClientContact, createClientContact } from './sources/strapi/client-contact';
+export { createClientContact, updateClientContactDetail } from './sources/strapi/client-contact';
 export const getExpertisePage = expertisesSource.getExpertisePage.bind(expertisesSource);
 export const getFutureInterfacesLabJoinPage =
   futureInterfacesLabJoinPagesSource.getFutureInterfacesLabJoinPage.bind(

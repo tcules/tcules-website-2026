@@ -1,10 +1,9 @@
 'use client';
 
-import type { CSSProperties, FocusEvent, FormEvent, ReactNode } from 'react';
+import type { FocusEvent, FormEvent, ReactNode } from 'react';
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -23,17 +22,21 @@ import {
 import {
   conversionFor,
   type FormType,
+  type Intent,
   intentOf,
+  isIntent,
   pressedCtaRecently,
   recentCtaId,
+  type Surface,
   track,
   withIntent,
 } from '@/lib/analytics';
 import { submitProtectedForm } from '@/lib/client-contact-submit';
+import { mentionsConfidentiality } from '@/lib/confidential';
+import { INTENT_PARAM } from '@/lib/enquiry-intent';
 import { cx } from '@/lib/cx';
 import { suggestEmail } from '@/lib/email-suggest';
 import { FORMS_MOCKED, mockSubmit } from '@/lib/form-mock';
-import { HEARD_ABOUT } from '@/lib/heard-about';
 import { loadPhoneKit, type PhoneKit } from '@/lib/phone';
 import { guessRegion } from '@/lib/phone-region';
 import {
@@ -42,8 +45,11 @@ import {
   firstOnPage,
   markSent,
   readDraft,
+  requestKeyFor,
+  retireRequestKey,
+  setReceipt,
   subscribeDraft,
-  useSent,
+  useReceipt,
   writeDraft,
 } from '@/lib/form-store';
 import { PRESS_EVENT, type PressEventDetail, readEntry } from '@/lib/enquiry-entry';
@@ -52,6 +58,8 @@ import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
 import { registerPageForm } from './page-form';
+import { type SalesCopy, useSalesCopy } from './sales-copy';
+import { SalesReceipt } from './SalesReceipt';
 import { SentTray } from './SentTray';
 
 /* The plain noun first; the two longer labels stay for the placements whose page asks a different
@@ -90,61 +98,6 @@ export type EnquiryContextBase = {
   campaign: string;
 };
 
-/* Journey 2's dates, in the site's British English: "27 Nov" on the card and the tag, "Monday 30
-   November" for the reply. Read in the browser only, so the server never formats them. */
-/* Written out by hand rather than by Intl, whose en-GB output gains a comma after the weekday in
-   some browsers: the site's British form, day before month, no comma ("Tuesday 1 December"). */
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const DAY_MONTH = {
-  format: (at: number) => {
-    const day = new Date(at);
-    return `${day.getDate()} ${(MONTHS[day.getMonth()] ?? '').slice(0, 3)}`;
-  },
-};
-const LONG_DAY = {
-  format: (at: number) => {
-    const day = new Date(at);
-    return `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
-  },
-};
-
-/**
- * Fit a sent or already-sent view to the form's height (F.4): its drawing gives up height first,
- * down to its floor, so a shorter form keeps its card's size. Below its floor the drawing steps out;
- * only if the words alone still do not fit does the view run taller.
- */
-function fitSentArt(view: HTMLElement, art: HTMLElement, block: number) {
-  view.style.setProperty('--enq-sent-block', `${block}px`);
-  const style = getComputedStyle(view);
-  const full = parseFloat(style.getPropertyValue('--enq-sent-art-block'));
-  const floor = parseFloat(style.getPropertyValue('--enq-sent-art-floor'));
-  view.style.removeProperty('--enq-sent-art-fit');
-  art.hidden = false;
-  const rest = view.scrollHeight - art.offsetHeight;
-  const room = Math.min(full, block - rest);
-  art.hidden = room < floor;
-  view.style.setProperty('--enq-sent-art-fit', `${Math.max(floor, room)}px`);
-}
-
-/** How long the sent view asks "How did you hear about us?" (owner, 30 Nov 2026): one timer. When
-    it ends the picks are recorded, once, and the question gives way. A reader who leaves sooner has
-    their picks recorded as they go. */
-const ASK_FOR = 20_000;
-
 /** How long a phone's keyboard takes to rise after a field takes focus, before the field is brought
     fully into view in the room left above it. */
 const KEYBOARD_SETTLE = 300;
@@ -158,6 +111,16 @@ type SharedProps = {
    */
   formType?: FormType;
   /**
+   * The engagement a sales form is for (Jatin's enquiry spec, 19 Dec 2026, § 1): `review` (default),
+   * `capacity`, `quote` or `unsure`. The page's own form is always the review, whatever button was
+   * pressed; the phone's sheet and the laptop's popup draw the intent the button's link names.
+   * It picks the form's words from the CMS's enquiry copy (SalesCopyProvider), keeps its own draft
+   * and its own receipt, and travels with the send. Contact asks instead (the card's `intent` group).
+   */
+  intent?: Intent;
+  /** Where the form is drawn, for its analytics: the page (default), the sheet or the popup. */
+  surface?: Surface;
+  /**
    * Asks for a phone number: optional on a sales form, required on an application, never on the
    * privacy request. Off by default: Jatin ruled no phone on the forms (3 Dec 2026;
    * decisions/2026-12-03-forms-ask-no-phone). The field and its country-aware entry
@@ -166,11 +129,11 @@ type SharedProps = {
    */
   asksPhone?: boolean;
   /**
-   * Opens on the sent view, as if this form had just been sent (F.4): the specimen's state, and the
-   * way a later visit will show a send the browser remembers (Journey 2, once designed). Nothing is
-   * posted from it, the follow-up answers included.
+   * Opens on the sent view, as if this form had just been sent: the specimen's state. A sales form
+   * shows its intent's receipt, or with `'nda'` / `'neutral'` the NDA or the neutral receipt
+   * (enquiry spec § 3). Nothing is posted from it; a receipt's optional step plays without saving.
    */
-  showSent?: boolean;
+  showSent?: boolean | 'nda' | 'neutral';
   /**
    * Drawn inside the phone's bottom sheet (F.5, the locked bottom-sheet boards): the reply line over a
    * full-width send in a foot that stays at the sheet's foot while the fields scroll, and the sent
@@ -521,10 +484,12 @@ function stripScheme(value: string): string {
   return value.replace(/^\s*https?:\/\//i, '').trim();
 }
 
-/** Whether the rest of an address after `https://` makes a link: a host with a dot in it. */
+/** Whether the rest of an address after `https://` makes a link: a host with a dot in it, and no
+    name or password written into it (spec § 2: "Reject embedded credentials"). */
 function validLink(value: string): boolean {
   try {
     const url = new URL(normaliseUrl(value));
+    if (url.username || url.password) return false;
     return url.hostname.includes('.') && !url.hostname.endsWith('.');
   } catch {
     return false;
@@ -659,10 +624,10 @@ function FieldGroup({
 
 /** A field's message for its current value: empty, malformed, or none. Submit sets it; editing only clears it. */
 function messageFor(spec: FieldSpec, control: HTMLInputElement | HTMLTextAreaElement): string {
-  if (control.value.trim() === '') return spec.empty;
-  if (spec.type === 'url') return validLink(control.value) ? '' : 'Enter a valid link';
+  if (control.value.trim() === '') return spec.optional ? '' : spec.empty;
+  if (spec.type === 'url') return validLink(control.value) ? '' : (spec.invalid ?? 'Enter a valid link');
   if (control instanceof HTMLInputElement && control.validity.typeMismatch)
-    return 'Enter a valid email';
+    return spec.invalid ?? 'Enter a valid email';
   return '';
 }
 
@@ -707,6 +672,10 @@ type FieldSpec = {
   };
   /** The message when a send finds the field empty. */
   empty: string;
+  /** The message when it holds something malformed, where the field's own words differ. */
+  invalid?: string;
+  /** A visible line under the label (the sales message's hint). */
+  hint?: string;
   /** Not required: a send checks it only when it holds something, and its label says "Optional". */
   optional?: boolean;
 };
@@ -846,43 +815,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The sent view keeps the form's height (F.4: no state changes the card's height), so the form is
      measured the moment before it is replaced. */
   const [sentBlock, setSentBlock] = useState(0);
-  /* The enquiry just sent and its one-time key: the sent view's answers join it (F.4). */
-  const sentEnquiry = useRef<{ documentId: string; token: string } | undefined>(undefined);
-  const sentArt = useRef<HTMLSpanElement>(null);
-  /* The sent view's question has had its time (ASK_FOR) and given way to "Send another". */
-  const [askDone, setAskDone] = useState(false);
-  /* Whether the sent view asks its question: only when the answers have an enquiry to join. */
-  const [asksHeard, setAsksHeard] = useState(false);
-  /* The answers wait for the question's timer (ASK_FOR): the latest set replaces anything still
-     waiting, and goes when the timer ends, or at once when the page is left. A beacon outlives the page; where it is refused, a keepalive fetch does the same job. Best
-     effort: the enquiry has already gone, so a lost answer is silent. */
-  const followUpWaiting = useRef<FormData | null>(null);
-  const followUpFlush = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    function flush() {
-      const body = followUpWaiting.current;
-      if (!body) return;
-      followUpWaiting.current = null;
-      if (FORMS_MOCKED) {
-        console.info(
-          '[forms mock] follow-up',
-          Object.fromEntries(body),
-          body.getAll('heard_about'),
-        );
-        return;
-      }
-      if (navigator.sendBeacon?.(ENDPOINTS.enquiryFollowUp, body)) return;
-      void fetch(ENDPOINTS.enquiryFollowUp, { method: 'POST', body, keepalive: true }).catch(
-        () => undefined,
-      );
-    }
-    window.addEventListener('pagehide', flush);
-    followUpFlush.current = flush;
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      flush();
-    };
-  }, []);
+  /* The commercial enquiry's words, from the CMS (the root layout's SalesCopyProvider). */
+  const salesCopy = useSalesCopy();
+  /* "Need an NDA first?" (spec § 2): an explicit flag, reversible, that lets the message and the
+     website go empty and changes the send's words. */
+  const [nda, setNda] = useState(false);
 
   const variant = props.variant ?? 'enquiry';
   const onSubmitted = props.onSubmitted;
@@ -903,6 +840,25 @@ export function EnquiryForm(props: EnquiryFormProps) {
 
   /* The journey's analytics (spec § 6): names and IDs only, never what is typed. */
   const formType: FormType = props.formType ?? 'sales';
+  const sales = formType === 'sales';
+  const surface: Surface = props.surface ?? 'inline';
+  /* Contact's form asks which engagement (the card's `intent` group); every other sales form is for
+     one intent, the review unless a button's link named another (spec § 1). */
+  const contactAsks =
+    (props.variant === undefined || props.variant === 'enquiry') &&
+    props.dress?.kind === 'card' &&
+    props.dress.intent !== undefined;
+  const fixedIntent: Intent = props.intent ?? 'review';
+  /* The draft (lib/form-store): one per sales intent, so a quote typed in the popup never turns up
+     in the page's review form; the page's form and the phone's review sheet share `sales:review`.
+     Contact's form keeps its own. Careers and privacy keep theirs. */
+  /* One draft and one receipt per intent across the page's form and the overlay (spec § 1). A
+     specimen's form (it posts to the design endpoint) keeps its own, so the proving ground's many
+     forms, and its rehearsed sends, never stand in for each other. */
+  const specimen = 'action' in props && props.action.startsWith(ENDPOINTS.enquiryDesign);
+  const draftKey = sales
+    ? `sales:${contactAsks ? 'contact' : fixedIntent}${specimen ? `:${instanceId}` : ''}`
+    : formType;
   /* The page's sales form registers itself for the phone's bottom sheet to draw the same form (F.5).
      Once per mount: a page's form does not change its props while the page is open. */
   useEffect(() => {
@@ -928,19 +884,23 @@ export function EnquiryForm(props: EnquiryFormProps) {
   );
   /* The sheet's form mounts after the press that opened it, so it takes the button from the press
      just made (F.11: a send in the sheet was arriving with no `cta_id`). */
+  /* Only a press for this form's own intent attributes it (spec § 5): a quote pressed, closed, and
+     the page's review form then reached by scrolling is inline discovery, not the quote's click. */
   const [pressedCta, setPressedCta] = useState<string | undefined>(() =>
-    props.inSheet ? recentCtaId() : undefined,
+    props.inSheet ? recentCtaId(contactAsks ? undefined : fixedIntent) : undefined,
   );
   const ctaId = pressedCta ?? entryCta;
   const entryRoute = entryFrom;
   useEffect(() => {
     if (formType !== 'sales') return;
     function onPress(event: Event) {
-      setPressedCta((event as CustomEvent<PressEventDetail>).detail.ctaId);
+      const detail = (event as CustomEvent<PressEventDetail>).detail;
+      if (!contactAsks && detail.intent !== fixedIntent) return;
+      setPressedCta(detail.ctaId);
     }
     window.addEventListener(PRESS_EVENT, onPress);
     return () => window.removeEventListener(PRESS_EVENT, onPress);
-  }, [formType]);
+  }, [formType, contactAsks, fixedIntent]);
   /* A field moved into on the page (a keyboard's Next, a tap) comes fully into view once the
      keyboard is up: its label and air above, kept by its scroll margin (the stylesheet's .field).
      Already in view, it does not move. The sheet does the same for what it holds. */
@@ -1056,19 +1016,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
      has typed or picked lives in memory on this page only (lib/form-store), never in storage. Every
      placement of a form of this type on the page shares it, so the page's form and the phone's sheet
      are one form, typing included. Hidden context is never part of it, it is the placement's. */
-  const draftKey = formType;
-
-  const rememberedSales = useSent('sales');
-  const remembered = formType === 'sales' && !props.showSent ? rememberedSales : undefined;
-  const [pressedAgain, setPressedAgain] = useState(0);
-  const writingAgain = Boolean(remembered && pressedAgain === remembered.sentAt);
-  const showAlready =
-    Boolean(remembered) &&
-    !writingAgain &&
-    lifecycle !== 'success' &&
-    lifecycle !== 'submitting';
-  /* Observed again whenever the form itself comes back: the already-sent card stands in its place
-     until "Send another enquiry" (F.11), and the form's return then counts as its view. */
+  /* A sales enquiry this tab sent from this draft: its receipt stands in the form's place until
+     "Start another enquiry" (spec § 1, § 3). In memory only. */
+  const storedReceipt = useReceipt(draftKey);
+  const receipt = sales ? storedReceipt : undefined;
+  const hasReceipt = Boolean(receipt);
+  /* Observed again whenever the form itself comes back: a receipt stands in its place until "Start
+     another enquiry", and the form's return then counts as a view. */
   useEffect(() => {
     const form = formRef.current;
     if (!form || typeof IntersectionObserver === 'undefined') return;
@@ -1076,15 +1030,14 @@ export function EnquiryForm(props: EnquiryFormProps) {
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
-        /* One view per form type per page, whichever placement the reader saw first. */
-        if (!firstOnPage(`form_view:${formType}`)) return;
+        /* Once per opening of a sheet or popup (each opening mounts a new form), once per page
+           inline, whichever placement of the draft the reader saw first. */
+        if (!firstOnPage(`form_view:${draftKey}:${surface === 'inline' ? 'inline' : instanceId}`))
+          return;
         track('form_view', {
           form_type: formType,
-          trigger: writingAgain
-            ? 'send_another'
-            : pressedCtaRecently()
-              ? 'cta'
-              : 'scroll',
+          trigger: pressedCtaRecently() && (contactAsks || recentCtaId(fixedIntent)) ? 'cta' : 'scroll',
+          surface,
           ...withIntent(intentOf(formRef.current)),
         });
       },
@@ -1092,20 +1045,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
     observer.observe(form);
     return () => observer.disconnect();
-    // `writingAgain` is read as the view happens; the form's return is what re-observes.
+    // The form's return (its receipt gone) is what re-observes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formType, showAlready]);
-  /* The head script's mark (lib/form-store SENT_EARLY_SCRIPT) holds a sales form invisible until
-     the browser's answer is in; this is the commit where it is, so the mark goes before paint. */
-  const hydrated = useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
-  useLayoutEffect(() => {
-    if (hydrated && formType === 'sales')
-      document.documentElement.removeAttribute('data-sales-sent');
-  }, [hydrated, formType]);
+  }, [formType, hasReceipt]);
 
   /** Put a draft's values into this placement's controls, leaving the one being typed in alone. */
   function applyDraft(form: HTMLFormElement, draft: Draft | undefined) {
@@ -1122,6 +1064,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
       ) {
         control.checked = values.includes(control.value);
         if (control.checked && control.name === 'intent') setIntentValue(control.value);
+        if (control.name === 'nda') setNda(control.checked);
         if (control.checked && control.name === 'needs') restoredNeeds.push(control.value);
         if (control.checked && control.name === 'stage') restoredStage = control.value;
       } else if (control !== document.activeElement && control.value !== (values[0] ?? '')) {
@@ -1144,7 +1087,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
       if (formRef.current) applyDraft(formRef.current, next);
     });
     // The form mounts again when the already-sent card gives way to it.
-  }, [draftKey, instanceId, showAlready]);
+  }, [draftKey, instanceId, hasReceipt]);
 
   /* A link elsewhere on the page that names a role (`ENQUIRY_ROLE_ATTRIBUTE`, /careers' open roles):
      following it picks that chip here, so a reader who found their role does not pick it twice. The
@@ -1168,6 +1111,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
       ? props.dress.intent
       : undefined;
   const [intentValue, setIntentValue] = useState<string | undefined>(intentGroup?.initial);
+  /* A link to Contact may name the engagement (`/contact?intent=quote`, spec § 1): it is picked once
+     the page is here, unless the reader's own draft already picked one. Only the four values count. */
+  useEffect(() => {
+    if (!intentGroup) return;
+    const named = new URLSearchParams(window.location.search).get(INTENT_PARAM);
+    if (isIntent(named) && intentGroup.options.some((option) => option.value === named))
+      setIntentValue(named);
+    // Once per mount: the link that brought the reader here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!hasRoleGroup) return;
     function pick(event: MouseEvent) {
@@ -1218,87 +1171,23 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
   }, [lifecycle, onSubmitted]);
 
-  /* The sent view fits the form's height (F.4): the drawing gives up height first, down to its
-     floor, so a shorter form (the contact set, a phone's wrapped chips) keeps its card's size. Below
-     its floor the drawing steps out altogether; only if the words and the question alone still do
-     not fit does the view run taller. Refitted on resize. */
-  useLayoutEffect(() => {
-    const view = successRef.current;
-    const art = sentArt.current;
-    if (lifecycle !== 'success' || !sentBlock || !view || !art) return;
-    const fit = () => fitSentArt(view, art, sentBlock);
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [lifecycle, sentBlock, askDone]);
-
-  /* The question's one timer on the sent view (sales): when it ends, the picks are recorded and the
-     question gives way. */
-  useEffect(() => {
-    if (lifecycle !== 'success' || formType !== 'sales' || askDone) return;
-    const timer = window.setTimeout(() => {
-      followUpFlush.current();
-      setAskDone(true);
-    }, ASK_FOR);
-    return () => window.clearTimeout(timer);
-  }, [lifecycle, formType, askDone]);
-
-  /* Journey 2 (F.4): a sales enquiry this browser still remembers as sent opens on the
-     already-sent card (board 1 on the canvas) instead of the empty form. "Send another enquiry"
-     brings the form back, its name and email filled from the send, with a quiet tag beside the
-     button saying when the last one went (board 2). It always starts on the card: a refresh or
-     another page shows the card again (owner, 30 Nov 2026). */
-  /* The form's height at rest, kept up to date while it shows, so the card keeps it when the
-     already-sent card takes its place. */
-  const restingBlockRef = useRef(0);
-  const alreadyRef = useRef<HTMLDivElement>(null);
-  const alreadyArt = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    if (formRef.current) restingBlockRef.current = formRef.current.offsetHeight;
-  });
-  useLayoutEffect(() => {
-    const view = alreadyRef.current;
-    const art = alreadyArt.current;
-    const block = restingBlockRef.current;
-    if (!showAlready || props.inSheet || !view || !art || !block) return;
-    const fit = () => fitSentArt(view, art, block);
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-    // A sheet never holds a height, so its flag needs no dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showAlready]);
-  function sendAnother() {
-    /* From the sent view too: its answers go, and the form comes back as the send-again form. */
-    followUpFlush.current();
-    setAskDone(false);
-    if (lifecycle === 'success') setLifecycle('idle');
-    if (remembered) setPressedAgain(remembered.sentAt);
+  /* "Start another enquiry" (spec § 1, § 3): the quiet reset. The receipt goes, the form comes back
+     empty with a fresh request key, and focus lands on its first field. */
+  const [startedAgain, setStartedAgain] = useState(0);
+  function startAnother() {
+    setReceipt(draftKey, undefined);
+    retireRequestKey(draftKey);
+    clearDraft(draftKey);
+    setNda(false);
+    setLifecycle('idle');
+    setStartedAgain((count) => count + 1);
   }
-  /* The name and email of the remembered send go into the form as a draft (once, if nothing is typed
-     yet), and focus lands on the first field still empty, so a keyboard reader writes on at once. */
-  const contactName = remembered?.contact?.name ?? '';
-  const contactEmail = remembered?.contact?.email ?? '';
   useEffect(() => {
-    if (!writingAgain || readDraft(draftKey) || (!contactName && !contactEmail)) return;
-    writeDraft(
-      draftKey,
-      {
-        ...(contactName ? { name: [contactName] } : {}),
-        ...(contactEmail ? { email: [contactEmail] } : {}),
-      },
-      'again',
-    );
-  }, [writingAgain, contactName, contactEmail, draftKey]);
-  useEffect(() => {
-    if (!pressedAgain) return;
-    const empty = Array.from(
-      formRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea',
-      ) ?? [],
-    ).find((control) => control.value === '');
-    empty?.focus({ preventScroll: true });
-  }, [pressedAgain]);
+    if (!startedAgain) return;
+    formRef.current
+      ?.querySelector<HTMLElement>('input:not([type=hidden]), textarea')
+      ?.focus({ preventScroll: true });
+  }, [startedAgain]);
 
   function setMessage(field: keyof FieldMessages, message: string) {
     setMessages((current) => ({ ...current, [field]: message }));
@@ -1370,6 +1259,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
       );
     }
     body.delete('phone_country');
+    if (sales) {
+      /* The request key (spec § 5): the same for every try of this draft until one is confirmed, so
+         a retry after a lost answer gets the enquiry that was saved, never a second one. */
+      body.set('request_key', requestKeyFor(draftKey));
+      if (nda) body.set('nda', '1');
+      else body.delete('nda');
+    }
     submissionCount.current += 1;
     const submissionId = `${instanceId}:${submissionCount.current}`;
     submissionInFlight.current = true;
@@ -1400,35 +1296,42 @@ export function EnquiryForm(props: EnquiryFormProps) {
             },
           );
       if (response.ok) {
-        /* Sent: the draft goes for every placement, and the browser remembers the send for the
-           type's own time (lib/form-sent). Privacy requests are not remembered. */
+        /* Sent: the draft goes for every placement. */
         clearDraft(draftKey);
-        sentEnquiry.current = response.followUp;
-        setAsksHeard(Boolean(response.followUp));
         /* A sheet changes height to fit; only the page's card keeps the form's (F.4, F.5). */
         setSentBlock(props.inSheet ? 0 : restingBlock);
-        /* A specimen's form (it posts to the design endpoint) is never remembered as a send, so
-           opening /design pages does not put the visitor's own browser into Journey 2. */
-        const specimen = props.action.startsWith(ENDPOINTS.enquiryDesign);
-        if ((formType === 'sales' || formType === 'careers') && !specimen) {
-          const field = (name: string) => {
-            const value = body.get(name);
-            return typeof value === 'string' ? value : undefined;
-          };
-          markSent(
-            formType,
-            formType === 'sales' ? { name: field('name'), email: field('email') } : undefined,
-          );
+        if (sales) {
+          retireRequestKey(draftKey);
+          const sentIntent = isIntent(intent) ? intent : fixedIntent;
+          const email = body.get('email');
+          const message = body.get('what_are_you_working_on');
+          setReceipt(draftKey, {
+            intent: sentIntent,
+            email: typeof email === 'string' ? email : '',
+            nda,
+            neutral: !nda && typeof message === 'string' && mentionsConfidentiality(message),
+            documentId: response.followUp?.documentId,
+            token: response.followUp?.token,
+          });
+        } else if (formType === 'careers' && !specimen) {
+          /* A specimen's form (it posts to the design endpoint) is never remembered as a send. */
+          markSent(formType);
         }
       }
-      /* Counted once per submission (F.1), however many placements of the form are on the page.
-         The lead reaches Tag Manager from here alone (lib/client-contact-submit no longer sends one). */
+      /* Counted once per enquiry: a retried send the CMS answers with the enquiry it already had
+         (`replayed`) is not a second lead, however many placements of the form are on the page. */
       const received = conversionFor(formType);
-      if (response.ok && received && firstOnPage(`${received}:${submissionId}`)) {
+      if (
+        response.ok &&
+        !response.replayed &&
+        received &&
+        firstOnPage(`${received}:${response.followUp?.documentId ?? submissionId}`)
+      ) {
         track(received, {
           origin_route: window.location.pathname,
           placement,
-          ...(ctaId ? { cta_id: ctaId } : {}),
+          surface,
+          ...(ctaId ? { cta_id: ctaId, entry: 'cta' as const } : { entry: 'inline_discovery' as const }),
           ...withIntent(intent),
         });
       }
@@ -1447,15 +1350,52 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
   }
 
+  /* "Need an NDA first?" (spec § 2): a quiet chip after the fields, a real checkbox posting `nda`, so
+     it travels with the draft like any answer. Picked, it says what happens and the message and
+     website may stay empty; unpicked, the form is as it was. */
+  function ndaControl(copy: SalesCopy) {
+    return (
+      <Layout rowGap="tight" justifyItems="start">
+        <Chip
+          type="checkbox"
+          name="nda"
+          value="1"
+          checked={nda}
+          disabled={submitting}
+          aria-describedby={nda ? idFor('nda-note') : undefined}
+          onChange={(event) => setNda(event.currentTarget.checked)}
+        >
+          {copy.nda.toggle}
+        </Chip>
+        {nda ? (
+          <p className={styles.dressLine} id={idFor('nda-note')}>
+            {copy.nda.note}
+          </p>
+        ) : null}
+      </Layout>
+    );
+  }
+
   /* The rows, in order. A row is one field or a PAIR side by side: compact pairs name and email,
      contact pairs name with company and email with phone (cmp-form final round — stacked one per
      row, the five-field set was 1021 tall and ran past the fold). A pair sits side by side wherever
      the form's own width holds two 192px tracks (`fit`, `xs`) and stacks where it does not, so the
      form decides from its track, not from the viewport. The optional link field is a row of its
      own at the end of the enquiry and audit sets. */
-  /* The free-text question, in the page's wording where the enquiry set names one. */
-  const work: FieldSpec =
-    (props.variant === undefined || props.variant === 'enquiry') && props.workLabel
+  /* The engagement whose words the form shows: Contact's pick, else the form's own (spec § 2). */
+  const shownIntent: Intent = contactAsks && isIntent(intentValue) ? intentValue : fixedIntent;
+  const intentCopy = sales ? salesCopy?.intents[shownIntent] : undefined;
+  /* The free-text question: on a sales form the intent's label and hint from the CMS (spec § 2),
+     optional once an NDA is asked for; elsewhere the page's wording where the set names one. */
+  const work: FieldSpec = intentCopy
+    ? {
+        ...FIELD.work,
+        label: intentCopy.messageLabel,
+        hint: intentCopy.hint,
+        empty: 'Tell us a little about what you need.',
+        optional: nda,
+      }
+    : (props.variant === undefined || props.variant === 'enquiry') && props.workLabel
       ? { ...FIELD.work, label: props.workLabel }
       : FIELD.work;
   /* An application set with no free-text question (`workLabel: null`). */
@@ -1466,7 +1406,15 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The link asked for rather than offered (`urlRequired`): a validating field like the email. */
   const urlRequired =
     (props.variant === undefined || props.variant === 'enquiry') && props.urlRequired === true;
-  const urlField = FIELD.url(urlLabel);
+  /* A sales form's link is the product's website: optional, checked only when it holds something,
+     and never with a name or password in it (spec § 2). */
+  const urlField: FieldSpec = sales && salesCopy
+    ? {
+        ...FIELD.url('Product or company website'),
+        optional: true,
+        invalid: 'Enter a website such as example.com, or leave this blank.',
+      }
+    : FIELD.url(urlLabel);
   /* The phone where it is asked for (`asksPhone`), on every set but the contact set (whose rows
      carry their own): optional on a sales form, required on an application
      (decisions/2026-12-03-forms-ask-no-phone, for when it is on). */
@@ -1492,6 +1440,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The dress, when the enquiry set wears one (see EnquiryDress). */
   const dress =
     props.variant === undefined || props.variant === 'enquiry' ? props.dress : undefined;
+  /* A sales card in the spec's shape (spec § 2): name, work email, the optional website and the
+     message, every label visible, the spec's own error words. */
+  const salesCard = Boolean(sales && salesCopy && dress?.kind === 'card');
+  const nameSpec: FieldSpec = salesCard
+    ? { ...FIELD.name('name'), empty: 'Enter your name.' }
+    : FIELD.name('name');
+  const emailSpec: FieldSpec = salesCard
+    ? {
+        ...FIELD.email('email'),
+        label: 'Work email',
+        empty: 'Enter an email address we can reply to.',
+        invalid: 'Enter an email address we can reply to.',
+      }
+    : FIELD.email('email');
 
   /* The required fields a send checks, in the order they render, so focus lands on the FIRST
      failing field on the page. The plain sets read their rows; the dresses that add a name state
@@ -1500,14 +1462,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const validated: readonly FieldSpec[] =
     dress?.kind === 'choice'
       ? [FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : []), work]
-      : dress?.kind === 'card' && (dress.name || dress.order === 'work-first')
+      : salesCard
+        ? [nameSpec, emailSpec, urlField, work]
+        : dress?.kind === 'card' && (dress.name || dress.order === 'work-first')
         ? [
-            ...(dress.name ? [FIELD.name('name')] : []),
+            ...(salesCard || dress.name ? [nameSpec] : []),
             ...(dress.order === 'work-first' && asksWork ? [work] : []),
-            FIELD.email('email'),
+            emailSpec,
             ...(phone ? [phone] : []),
             ...(dress.order !== 'work-first' && asksWork ? [work] : []),
-            ...(urlRequired ? [urlField] : []),
+            ...(urlRequired || salesCard ? [urlField] : []),
           ]
         : dress?.kind === 'message'
           ? [work, FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : [])]
@@ -1613,7 +1577,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
       appearance: dressed.look ?? appearance,
       scale: props.fieldScale ?? 'md',
       invalid: Boolean(messages[spec.key]),
-      'aria-describedby': messageId,
+      'aria-describedby': spec.hint ? `${idFor(`${spec.key}-hint`)} ${messageId}` : messageId,
       ...spec.keys,
       ...(spec.keys?.autoCapitalize === 'off' ? { autoCorrect: 'off' } : {}),
     } as const;
@@ -1652,6 +1616,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
         label={spec.label}
         optional={spec.optional}
         visibleLabel={dressed.visibleLabel}
+        hint={spec.hint ? { id: idFor(`${spec.key}-hint`), text: spec.hint } : undefined}
         fill={dressed.fill}
         validation={{ id: messageId, message: messages[spec.key] }}
         suggestion={suggestion}
@@ -1912,144 +1877,35 @@ export function EnquiryForm(props: EnquiryFormProps) {
     );
   }
 
-  /* "Something new to tell us?" and the way to write again: the already-sent card's foot, and the
-     sent view's once its question has had its time. */
-  /* "Done", in a sheet: it closes the sheet, under a hairline at the view's foot (the locked sent
-     sheet). */
-  const doneFoot = props.onDone ? (
-    <div className={cx(styles.sentAsk, props.inSheet && styles.sheetEnd)}>
-      <Button
-        type="button"
-        emphasis="solid"
-        tone="primary"
-        size="md"
-        block="until-md"
-        onClick={props.onDone}
-      >
-        Done
-      </Button>
-    </div>
-  ) : null;
-
-  const sendAnotherFoot = (
-    <div className={cx(styles.sentAsk, askDone && styles.sentSwap)}>
-      <Layout rowGap="text" justifyItems="center">
-        <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
-          <span className={styles.labelVisible}>Something new to tell us?</span>
-          <span className={styles.labelAside}>It reaches us as a new enquiry.</span>
-        </Cluster>
-        <Button type="button" emphasis="outline" tone="primary" size="md" onClick={sendAnother}>
-          Send another enquiry
-        </Button>
-      </Layout>
-    </div>
-  );
-
-  /* The sales sent view (F.4, "Sent · Into the tray" on the Enquiry Sent State canvas, picked 30 Nov
-     2026): the drawing of the card sliding into the tray, "Enquiry received" and when we reply,
-     centred in the space above the one optional question, "How did you hear about us?", whose picks
-     join the enquiry just sent. It keeps the form's height, so the card never changes size, and its
-     copy is the screen's own: plain, no thanks, no name, no steps (owner, 27 Nov 2026). */
-  if (lifecycle === 'success' && formType === 'sales') {
-    const asks = asksHeard || props.showSent;
-    const heardId = idFor('heard');
-    return (
-      <div
-        className={cx(styles.sent, bounds)}
-        role="status"
-        aria-live="polite"
-        tabIndex={-1}
-        ref={successRef}
-        style={
-          sentBlock ? ({ '--enq-sent-block': `${sentBlock}px` } as CSSProperties) : undefined
+  /* The receipt (spec § 3): a sent sales enquiry, in the form's place, until "Start another
+     enquiry". It stands for its draft wherever that draft is drawn, so reopening the same intent
+     shows it. `showSent` draws one for the specimen. */
+  const shownReceipt =
+    receipt ??
+    (sales && props.showSent
+      ? {
+          intent: fixedIntent,
+          email: 'maya@example.com',
+          nda: props.showSent === 'nda',
+          neutral: props.showSent === 'neutral',
         }
-      >
-        <Layout rowGap="block" fillFirst align="center" className={styles.sentStack}>
-          <Layout rowGap="block" justifyItems="center">
-            <span className={styles.sentArt} ref={sentArt}>
-              <SentTray />
-            </span>
-            <Layout rowGap="tight" justifyItems="center">
-              <h3 className={styles.sentHeading}>Enquiry received</h3>
-              <p className={styles.sentBody}>
-                We&rsquo;ll get back to you within one business day.
-              </p>
-            </Layout>
-          </Layout>
-          {askDone ? (
-            sendAnotherFoot
-          ) : asks ? (
-            <fieldset
-              className={cx(styles.group, styles.sentAsk, styles.sentTimed)}
-              aria-labelledby={heardId}
-              style={{ '--enq-ask-for': `${ASK_FOR}ms` } as CSSProperties}
-            >
-              {/* The question's timer, shown (owner, 30 Nov 2026): a blue line along the hairline
-                  above it, shrinking back right to left over ASK_FOR, a plain countdown. When it is empty the picks go and the question gives way. */}
-              <span className={styles.sentTimer} aria-hidden="true" />
-              <Layout rowGap="text" justifyItems="center">
-                <Cluster colGap="tight" rowGap="inline" align="baseline" justify="center">
-                  <span id={heardId} className={styles.labelVisible}>
-                    How did you hear about us?
-                  </span>
-                  <span className={styles.labelAside}>Optional, pick any</span>
-                </Cluster>
-                <Cluster colGap="tight" rowGap="tight" justify="center">
-                  {HEARD_ABOUT.map((option) => (
-                    <Chip
-                      key={option.value}
-                      type="checkbox"
-                      name="heard_about"
-                      value={option.value}
-                      onChange={(event) => {
-                        const enquiry = sentEnquiry.current;
-                        if (!enquiry) return;
-                        const group = event.currentTarget.closest('fieldset');
-                        const body = new FormData();
-                        body.set('documentId', enquiry.documentId);
-                        body.set('token', enquiry.token);
-                        for (const input of Array.from(
-                          group?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
-                        ))
-                          body.append('heard_about', input.value);
-                        /* Held until the question's timer ends, or the reader leaves. */
-                        followUpWaiting.current = body;
-                      }}
-                    >
-                      {option.label}
-                    </Chip>
-                  ))}
-                </Cluster>
-              </Layout>
-            </fieldset>
-          ) : null}
-          {doneFoot}
-        </Layout>
-      </div>
-    );
-  }
-
-  if (showAlready && remembered) {
+      : undefined);
+  if (sales && salesCopy && shownReceipt) {
     return (
-      <div className={cx(styles.sent, bounds)} ref={alreadyRef}>
-        <Layout rowGap="block" fillFirst align="center" className={styles.sentStack}>
-          <Layout rowGap="block" justifyItems="center">
-            <span className={styles.sentArt} ref={alreadyArt}>
-              <SentTray still />
-            </span>
-            <Layout rowGap="tight" justifyItems="center">
-              <h3 className={styles.sentHeading}>
-                Enquiry received on {DAY_MONTH.format(remembered.sentAt)}
-              </h3>
-              <p className={styles.sentBody}>
-                We&rsquo;ll get back to you by the end of {LONG_DAY.format(remembered.until)}.
-              </p>
-            </Layout>
-          </Layout>
-          {sendAnotherFoot}
-          {doneFoot}
-        </Layout>
-      </div>
+      <SalesReceipt
+        className={cx(styles.sent, bounds)}
+        draftKey={draftKey}
+        receipt={shownReceipt}
+        copy={salesCopy}
+        art={<SentTray still={!receipt || submissionCount.current === 0} />}
+        /* Focus moves to its heading only when it has just replaced the form. */
+        justSent={lifecycle === 'success' && submissionCount.current > 0}
+        minBlock={sentBlock || undefined}
+        inSheet={props.inSheet}
+        onDone={props.onDone}
+        onStartAnother={props.showSent ? undefined : startAnother}
+        preview={Boolean(props.showSent) && !receipt}
+      />
     );
   }
 
@@ -2143,14 +1999,19 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const heard = announce ? <span className={styles.hidden}>{announce}</span> : null;
   const status =
     lifecycle === 'error'
-      ? verificationError || 'That did not send. Your answers are still here — try again.'
+      ? verificationError ||
+        (sales && salesCopy
+          ? salesCopy.errors.send
+          : 'That did not send. Your answers are still here — try again.')
       : lifecycle === 'invalid' && invalidCount > 0
         ? invalidCount === 1
           ? 'One answer needs a look before this can send'
           : `${invalidCount} answers need a look before this can send`
         : '';
 
+  /* A sales form's send says what it asks for (spec § 2): the intent's words, or "Request an NDA". */
   const submitLabel =
+    (sales && salesCopy ? (nda ? salesCopy.nda.submit : intentCopy?.submit) : undefined) ||
     intentGroup?.options.find((option) => option.value === intentValue)?.submit?.trim() ||
     props.submitLabel?.trim() ||
     (variant === 'audit'
@@ -2186,7 +2047,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
             className={styles.sendingNow}
           >
             <span className={styles.spinner} aria-hidden="true" />
-            Sending
+            Sending…
           </Cluster>
         </span>
       ) : (
@@ -2274,6 +2135,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const submissionContext = (
     <>
       <input type="hidden" name="form_type" value={formType} />
+      {sales && !contactAsks ? <input type="hidden" name="intent" value={fixedIntent} /> : null}
       {ctaId ? <input type="hidden" name="cta_id" value={ctaId} /> : null}
       {entryRoute ? <input type="hidden" name="entry_route" value={entryRoute} /> : null}
     </>
@@ -2342,8 +2204,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
         {heard}
       </p>
     );
-    const email = FIELD.email('email');
-    const name = FIELD.name('name');
+    const email = emailSpec;
+    const name = nameSpec;
 
     /* The message field's example: the latest picked need's own follow-up question, else the
        dress's prompt. */
@@ -2480,12 +2342,14 @@ export function EnquiryForm(props: EnquiryFormProps) {
         >
           {status ? (
             status
-          ) : dress.reply ? (
+          ) : (salesCard ? salesCopy?.reply : dress.reply) ? (
             <Cluster nowrap colGap="tight" align="center">
               <span className={styles.dressReplyMark}>
                 <Icon name="bolt-circle" />
               </span>
-              <span className={styles.dressReplyText}>{dress.reply}</span>
+              <span className={styles.dressReplyText}>
+                {salesCard ? salesCopy?.reply : dress.reply}
+              </span>
             </Cluster>
           ) : null}
           {heard}
@@ -2521,15 +2385,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   />
                 </FieldGroup>
               ) : null}
-              {dress.name
+              {salesCard || dress.name
                 ? renderField(name, { visibleLabel: true, placeholder: null, look: 'fill' })
                 : null}
-              {dress.order === 'work-first' ? cardWork : null}
-              {renderField(dress.emailLabel ? { ...email, label: dress.emailLabel } : email, {
-                visibleLabel: true,
-                placeholder: null,
-                look: 'fill',
-              })}
+              {dress.order === 'work-first' && !salesCard ? cardWork : null}
+              {renderField(
+                dress.emailLabel && !salesCard ? { ...email, label: dress.emailLabel } : email,
+                {
+                  visibleLabel: true,
+                  placeholder: null,
+                  look: 'fill',
+                },
+              )}
+              {/* The spec's order: the website before the message (§ 2). */}
+              {salesCard ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' }) : null}
               {phone
                 ? renderField(phone, {
                     visibleLabel: true,
@@ -2537,13 +2406,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
                     look: 'fill',
                   })
                 : null}
-              {dress.order === 'work-first' ? null : cardWork}
-              {urlRequired
-                ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
-                : (props.variant === undefined || props.variant === 'enquiry') &&
-                    props.asksUrl === false
-                  ? null
-                  : renderDressedUrl('fill', true)}
+              {dress.order === 'work-first' && !salesCard ? null : cardWork}
+              {salesCard
+                ? null
+                : urlRequired
+                  ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
+                  : (props.variant === undefined || props.variant === 'enquiry') &&
+                      props.asksUrl === false
+                    ? null
+                    : renderDressedUrl('fill', true)}
+              {salesCard && salesCopy ? ndaControl(salesCopy) : null}
             </Layout>
             {props.inSheet ? (
               /* The sheet's foot (the locked sheet): the reply line over the full-width send. It

@@ -10,7 +10,7 @@ type OpenAiPixel = (
 
 /*
  * The lead's report to the site's own pixel. Tag Manager hears the lead from the data layer instead
- * (`generate_lead`, pushed by EnquiryForm with the page, placement, button and intent): the custom
+ * (`enquiry_accepted`, pushed by EnquiryForm with the page, placement, button and intent): the custom
  * window event and the page address rewritten for Tag Manager's old listener to read are gone, since
  * that listener and the data layer push together counted every lead twice.
  */
@@ -47,18 +47,22 @@ export async function submitProtectedForm(
   }
   const response = await fetch(ENDPOINTS.clientContact, { method: 'POST', body });
   if (response.ok) {
-    // Tracking must not change or delay the result of a successful submission.
-    if (lead) trackLead().catch(() => {});
-    /* The enquiry and its one-time follow-up key, for the sent view's answers (F.4). */
+    /* The enquiry and the key that lets its receipt add an optional detail (spec § 3). `replayed`:
+       the CMS answered a repeated request key with the enquiry it already had, so this is not a
+       new lead. */
     const sent = (await response.json().catch(() => null)) as {
       documentId?: string;
       followUpToken?: string;
+      replayed?: boolean;
     } | null;
+    const replayed = sent?.replayed === true;
+    // Tracking must not change or delay the result of a successful submission.
+    if (lead && !replayed) trackLead().catch(() => {});
     const followUp =
       sent?.documentId && sent.followUpToken
         ? { documentId: sent.documentId, token: sent.followUpToken }
         : undefined;
-    return { ok: true, followUp };
+    return { ok: true, followUp, replayed };
   }
 
   const result = (await response.json().catch(() => null)) as {
