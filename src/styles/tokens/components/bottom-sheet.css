@@ -54,7 +54,7 @@
      16 below its place, at 0.98 and transparent, to its place at full size and opacity. Travel,
      scale and opacity share one duration and one curve, both ways. */
   --bsh-dialog-scale: 0.98;
-  --bsh-dialog-duration: var(--duration-slow);
+  --bsh-dialog-duration: var(--duration-medium);
   --bsh-dialog-easing: var(--easing-standard);
   /* The labelled Close control's place: in from the corner by the sheet's own inset. */
   --bsh-close-inset: var(--gap-tight);
