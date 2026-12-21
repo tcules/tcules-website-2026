@@ -237,7 +237,8 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 - Jatin: the careers fields; dialog yes or no; how long CVs are kept; the Cloudflare setup with Devagya.
   At F.17, edits to the first-draft copy: the acknowledgements' next steps per intent, the "While you
   wait" items per page, and the form section's copy per button. The email recipients are set by Devagya
-  for now (decisions/2026-12-02-form-email-recipients-by-type).
+  in the CMS's Form Email Settings (decisions/2026-12-21-form-email-recipients); at F.17 Jatin confirms
+  keeping them editable there, which departs from his spec's "controlled application settings".
 - Cookie consent banner (backlog): F.1 is built ready for it.
 
 ### Not now
