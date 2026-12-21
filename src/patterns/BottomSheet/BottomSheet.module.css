@@ -142,28 +142,50 @@
 }
 
 /* From 768, `laptop="dialog"`: the same dialog stands in the middle of the screen as a popup, a
-   form's width, every corner rounded, rising a little into place and leaving down out of the
-   screen, as the sheet does. No grab mark: nothing to swipe. */
+   form's width, every corner rounded. It has one move (owner, 21 Dec 2026): from its starting
+   position (16 below its place, 0.98, transparent) to its place, and closing plays the same move
+   backward, on the same duration and curve. No grab mark: nothing to swipe. */
 @media (min-width: 768px) {
+  .dialog,
+  .dialog[open],
+  .dialog[open][data-settled] {
+    transition:
+      transform var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete;
+  }
+
   .dialog {
     inset: 0;
     inline-size: min(var(--bsh-dialog-inline), calc(100% - 2 * var(--bsh-dialog-inset)));
     max-block-size: min(var(--bsh-dialog-ceiling), var(--bsh-room));
     margin: auto;
     border-radius: var(--bsh-radius);
-    /* The leaving value: down out of the screen, so it is gone by the time display steps to none.
-       It arrives from a short rise below its place (the starting style), not from here. */
-    transform: translateY(var(--bsh-dialog-leave));
+    /* The starting position, which is also where closing ends. */
+    opacity: 0;
+    transform: translateY(var(--bsh-dialog-travel)) scale(var(--bsh-dialog-scale));
   }
 
   .dialog[open] {
+    opacity: 1;
     transform: none;
   }
 
   @starting-style {
     .dialog[open] {
-      transform: translateY(var(--bsh-dialog-travel));
+      opacity: 0;
+      transform: translateY(var(--bsh-dialog-travel)) scale(var(--bsh-dialog-scale));
     }
+  }
+
+  /* The dimmed page fades on the popup's own duration and curve, both ways. */
+  .dialog::backdrop,
+  .dialog[open]::backdrop {
+    transition:
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete;
   }
 
   .dialog .content {
