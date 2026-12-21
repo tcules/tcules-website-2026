@@ -149,7 +149,7 @@ acknowledgement to the sender.
 The API sends to HubSpot when `form_type` is `sales`, and only then. Careers applications go to HubSpot
 today (they post to the enquiry endpoint); this moves them to Strapi and email alone. HubSpot gains
 properties for `intent`, `intent_initial` and `cta_id` (Devagya creates them; I list the exact names in
-the PR). Each type's team email has its own recipients (Devagya, 2 Dec 2026, for now; decisions/2026-12-02-form-email-recipients-by-type): sales to hello@, Jatin, Rakesh, Anshu, Yash and Dhrumil; careers to hello@, Jatin and Shoghi; privacy to hello@ and Jatin.
+the PR). Each type's team email has its own recipients (Devagya, 21 Dec 2026; decisions/2026-12-21-form-email-recipients): sales to hello@, Jatin, Rakesh, Anshu and Yash; careers to hello@, Jatin and Shoghi; privacy to hello@ and Jatin. A test address (devagya+test@tcules.com) emails only Devagya. The lists and the test addresses are edited by hand in the CMS's Form Email Settings.
 
 ## 6 · Analytics events
 
@@ -262,7 +262,7 @@ deploys.
 
 Devagya brings these up when reviewing the forms with Jatin:
 
-1. **Who receives the careers and privacy emails.** Settled 2 Dec 2026: decisions/2026-12-02-form-email-recipients-by-type.
+1. **Who receives the careers and privacy emails.** Settled 2 Dec 2026, and again 21 Dec 2026 with Dhrumil removed and the lists editable in the CMS: decisions/2026-12-21-form-email-recipients.
 2. **The wording of the seven sales intents** in § 4, which can be edited in Strapi.
 3. **The wording Claude wrote:** the privacy close's heading, line and thank-you, and the careers and privacy emails' subjects and acknowledgements (CMS `client-contact-emails.ts`).
 4. **Careers keeps its role chips** rather than the dropdown.
