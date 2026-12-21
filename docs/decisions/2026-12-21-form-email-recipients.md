@@ -7,7 +7,7 @@ source: "Devagya, 21 Dec 2026 (\"Dhrumil has left the org, remove him from the l
 supersedes: [2026-12-02-form-email-recipients-by-type]
 dbf: []
 dbf_status: none
-enforced_by: "code (CMS src/utils/client-contact-emails.ts, RECIPIENTS and teamRecipients; tcules-cms-2026#13)"
+enforced_by: "CMS Form Email Settings, edited by hand and seeded with these lists (tcules-cms-2026#13)"
 ---
 
 | Form | Team email goes to |
@@ -16,9 +16,12 @@ enforced_by: "code (CMS src/utils/client-contact-emails.ts, RECIPIENTS and teamR
 | Careers | hello@, Jatin, Shoghi (shoghi@tcules.com) |
 | Privacy | hello@, Jatin |
 
-An enquiry sent from a test address (`devagya+test@tcules.com` by default; the CMS variable
-`ENQUIRY_TEST_ADDRESSES`) sends its team email only to devagya@tcules.com (`ENQUIRY_TEST_RECIPIENT`).
-Its acknowledgement goes to the address it came from.
+An enquiry sent from a test address (`devagya+test@tcules.com`) sends its team email only to
+devagya@tcules.com. Its acknowledgement goes to the address it came from.
+
+The lists, the test addresses and the test recipient live in the CMS's **Form Email Settings** and are
+edited there by hand (Devagya, 21 Dec 2026: "add the Form Email Settings page"). A list left empty sends
+to hello@. A later change of who is on a list needs no new ruling: this one is the starting lists.
 
 Replying to a team email replies to the person who wrote in.
 
@@ -29,5 +32,5 @@ production share one CMS, so a test on staging would otherwise email the whole s
 type still went to hello@, Jatin, Rakesh and Dhrumil, so Anshu, Yash and Shoghi received nothing and
 applications reached the sales team.
 
-**How to apply.** One recipient list per type in the CMS, never one shared list. Test on staging only
-from a test address.
+**How to apply.** One recipient list per type in Form Email Settings, never one shared list. Test on
+staging only from a test address.
