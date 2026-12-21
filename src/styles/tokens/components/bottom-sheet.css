@@ -56,6 +56,10 @@
   --bsh-dialog-scale: 0.98;
   --bsh-dialog-duration: var(--duration-medium);
   --bsh-dialog-easing: var(--easing-standard);
+  /* Closing runs the standard curve reversed in time (0.2,0,0,1 → 1,0,0.8,1), so the close is the
+     open played backward: slow to leave, gone at speed. On the standard curve the fade spent its
+     last frames almost transparent, a ghost of the popup (owner, 21 Dec 2026). */
+  --bsh-dialog-easing-out: cubic-bezier(1, 0, 0.8, 1);
   /* The labelled Close control's place: in from the corner by the sheet's own inset. */
   --bsh-close-inset: var(--gap-tight);
 }

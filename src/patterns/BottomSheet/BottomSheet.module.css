@@ -146,7 +146,15 @@
    position (16 below its place, 0.98, transparent) to its place, and closing plays the same move
    backward, on the same duration and curve. No grab mark: nothing to swipe. */
 @media (min-width: 768px) {
-  .dialog,
+  /* Closing (the closed state's transition) runs the curve reversed; opening runs it forward. */
+  .dialog {
+    transition:
+      transform var(--bsh-dialog-duration) var(--bsh-dialog-easing-out),
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing-out),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing-out) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing-out) allow-discrete;
+  }
+
   .dialog[open],
   .dialog[open][data-settled] {
     transition:
@@ -180,7 +188,13 @@
   }
 
   /* The dimmed page fades on the popup's own duration and curve, both ways. */
-  .dialog::backdrop,
+  .dialog::backdrop {
+    transition:
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing-out),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing-out) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing-out) allow-discrete;
+  }
+
   .dialog[open]::backdrop {
     transition:
       opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
