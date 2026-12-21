@@ -149,7 +149,7 @@ acknowledgement to the sender.
 The API sends to HubSpot when `form_type` is `sales`, and only then. Careers applications go to HubSpot
 today (they post to the enquiry endpoint); this moves them to Strapi and email alone. HubSpot gains
 properties for `intent`, `intent_initial` and `cta_id` (Devagya creates them; I list the exact names in
-the PR). Each type's team email has its own recipients (Devagya, 2 Dec 2026, for now; decisions/2026-12-02-form-email-recipients-by-type): sales to hello@, Jatin, Rakesh, Anshu, Yash and Dhrumil; careers to hello@, Jatin and Shoghi; privacy to hello@ and Jatin.
+the PR). Each type's team email has its own recipients (Devagya, 21 Dec 2026; decisions/2026-12-21-form-email-recipients): sales to hello@, Jatin, Rakesh, Anshu and Yash; careers to hello@, Jatin and Shoghi; privacy to hello@ and Jatin. A test address (devagya+test@tcules.com) emails only Devagya.
 
 ## 6 · Analytics events
 

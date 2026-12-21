@@ -1,7 +1,7 @@
 ---
 title: Each form type emails its own team; sales to six people, careers to three, privacy to two
 date: 2026-12-02
-status: active
+status: superseded
 area: [forms, process]
 source: "Devagya, 2 Dec 2026 (\"who receives which email. Sales -> hello, Jatin, Rakesh, Anshu, Yash, Dhrumil. Careers -> hello, Jatin, Shoghi. Privacy -> hello, Jatin. (for now, will change as needed)\"; the addresses anshu@tcules.com and yashr@tcules.com confirmed the same day)"
 supersedes: []
