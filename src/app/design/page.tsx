@@ -68,6 +68,11 @@ const SPECIMENS = [
         note: 'one choice in a set — a real checkbox or radio drawn as a pill; edge at rest, blue fill and tick when checked, a lift on hover; rest · checked · disabled on 4 surfaces, long labels wrapping; and look=index, the rail entry (no pill, the blue start-edge bar when checked) the insights finder’s filters are, on 4 surfaces',
       },
       {
+        href: '/design/checkbox',
+        name: 'Checkbox',
+        note: 'one yes-or-no question — a real checkbox drawn as a box beside its label, filled with a tick when checked, its description always under the label; rest · checked · disabled · long labels on 4 surfaces',
+      },
+      {
         href: '/design/tag',
         name: 'Tag',
         note: 'inert mark and filter chip — one box, inverted enclosure, four surfaces, held state',

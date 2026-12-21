@@ -1,0 +1,133 @@
+/* Checkbox — built to docs/specs/Checkbox.md. Every value is a --chk-* token
+   (tokens/components/checkbox.css), re-declared per surface.
+
+   The box column and the text column are the control laying out its own inside: a two-track grid,
+   the box in the first, the label and its line in the second, so the line starts under the label
+   and wraps there. Not an arrangement of siblings; no margin anywhere. State is read from the input
+   with the sibling combinator (`.input:checked + .face`), never from a class React sets. */
+
+.checkbox {
+  display: inline-grid;
+  grid-template-columns: var(--chk-box-size) minmax(0, 1fr);
+  column-gap: var(--chk-gap);
+  row-gap: var(--chk-note-gap);
+  max-inline-size: 100%;
+}
+
+/* The label spans both columns so the box and the words are one click target. */
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+  color: var(--chk-fg);
+  font: var(--chk-text);
+  text-wrap: pretty;
+  cursor: pointer;
+}
+
+/* Optical: centres the box on the label's first line rather than its top. */
+.box {
+  position: relative;
+  inline-size: var(--chk-box-size);
+  block-size: var(--chk-box-size);
+  translate: 0 calc((1lh - var(--chk-box-size)) / 2);
+}
+
+/* The real control, over the box. Transparent rather than clipped so the pointer hits it;
+   `margin: 0` resets the UA's checkbox margin inside the box, not outer spacing. */
+.input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1;
+}
+
+.face {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: var(--chk-rule-width) solid var(--chk-rule);
+  border-radius: var(--chk-box-radius);
+  transition:
+    background-color var(--chk-transition-duration) var(--chk-transition-easing),
+    border-color var(--chk-transition-duration) var(--chk-transition-easing);
+}
+
+.tick {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: var(--chk-fg-checked);
+  stroke-width: var(--chk-tick-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.label {
+  min-inline-size: 0;
+}
+
+.note {
+  grid-column: 2;
+  color: var(--chk-note-fg);
+  font: var(--chk-note-text);
+  text-wrap: pretty;
+}
+
+.row:hover .input:not(:disabled, :checked) + .face {
+  border-color: var(--chk-rule-hover);
+  background-color: var(--chk-bg-hover);
+}
+
+/* Checking swaps at once: the hover's colour curve is for the pointer, not the answer. */
+.input:checked + .face {
+  transition: none;
+  border-color: var(--chk-bg-checked);
+  background-color: var(--chk-bg-checked);
+}
+
+.input:checked + .face .tick {
+  opacity: 1;
+}
+
+.input:focus-visible + .face {
+  outline: var(--chk-ring-width) solid var(--chk-ring-color);
+  outline-offset: var(--chk-ring-offset);
+}
+
+/* Disabled last, so an unavailable box reads unavailable whether or not it is checked. */
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.row:has(.input:disabled),
+.checkbox:has(.input:disabled) .note {
+  color: var(--chk-fg-disabled);
+}
+
+.row:has(.input:disabled) {
+  cursor: not-allowed;
+}
+
+.input:disabled + .face {
+  border-color: var(--chk-rule-disabled);
+  background: none;
+}
+
+.input:disabled:checked + .face {
+  border-color: var(--chk-bg-checked-disabled);
+  background-color: var(--chk-bg-checked-disabled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition-duration: var(--duration-instant);
+  }
+}

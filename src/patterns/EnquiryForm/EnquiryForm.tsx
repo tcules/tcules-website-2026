@@ -1,16 +1,11 @@
 'use client';
 
 import type { FocusEvent, FormEvent, ReactNode } from 'react';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 
 import {
   Button,
+  Checkbox,
   Chip,
   Cluster,
   Icon,
@@ -625,7 +620,8 @@ function FieldGroup({
 /** A field's message for its current value: empty, malformed, or none. Submit sets it; editing only clears it. */
 function messageFor(spec: FieldSpec, control: HTMLInputElement | HTMLTextAreaElement): string {
   if (control.value.trim() === '') return spec.optional ? '' : spec.empty;
-  if (spec.type === 'url') return validLink(control.value) ? '' : (spec.invalid ?? 'Enter a valid link');
+  if (spec.type === 'url')
+    return validLink(control.value) ? '' : (spec.invalid ?? 'Enter a valid link');
   if (control instanceof HTMLInputElement && control.validity.typeMismatch)
     return spec.invalid ?? 'Enter a valid email';
   return '';
@@ -1032,11 +1028,16 @@ export function EnquiryForm(props: EnquiryFormProps) {
         observer.disconnect();
         /* Once per opening of a sheet or popup (each opening mounts a new form), once per page
            inline, whichever placement of the draft the reader saw first. */
-        if (!firstOnPage(`form_view:${draftKey}:${surface === 'inline' ? 'inline' : instanceId}`))
+        if (
+          !firstOnPage(`form_view:${draftKey}:${surface === 'inline' ? 'inline' : instanceId}`)
+        )
           return;
         track('form_view', {
           form_type: formType,
-          trigger: pressedCtaRecently() && (contactAsks || recentCtaId(fixedIntent)) ? 'cta' : 'scroll',
+          trigger:
+            pressedCtaRecently() && (contactAsks || recentCtaId(fixedIntent))
+              ? 'cta'
+              : 'scroll',
           surface,
           ...withIntent(intentOf(formRef.current)),
         });
@@ -1331,7 +1332,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
           origin_route: window.location.pathname,
           placement,
           surface,
-          ...(ctaId ? { cta_id: ctaId, entry: 'cta' as const } : { entry: 'inline_discovery' as const }),
+          ...(ctaId
+            ? { cta_id: ctaId, entry: 'cta' as const }
+            : { entry: 'inline_discovery' as const }),
           ...withIntent(intent),
         });
       }
@@ -1350,29 +1353,21 @@ export function EnquiryForm(props: EnquiryFormProps) {
     }
   }
 
-  /* "Need an NDA first?" (spec § 2): a quiet chip after the fields, a real checkbox posting `nda`, so
-     it travels with the draft like any answer. Picked, it says what happens and the message and
-     website may stay empty; unpicked, the form is as it was. */
+  /* "Need an NDA first?" (spec § 2): a Checkbox (owner, 21 Dec 2026: a single yes or no, not a chip),
+     posting `nda`, so it travels with the draft like any answer. Its line is always there, so ticking
+     it moves nothing; the message's "Optional" and the send's "Request an NDA" say it took. */
   function ndaControl(copy: SalesCopy) {
     return (
-      <Layout rowGap="tight" justifyItems="start">
-        <Chip
-          type="checkbox"
-          name="nda"
-          value="1"
-          checked={nda}
-          disabled={submitting}
-          aria-describedby={nda ? idFor('nda-note') : undefined}
-          onChange={(event) => setNda(event.currentTarget.checked)}
-        >
-          {copy.nda.toggle}
-        </Chip>
-        {nda ? (
-          <p className={styles.dressLine} id={idFor('nda-note')}>
-            {copy.nda.note}
-          </p>
-        ) : null}
-      </Layout>
+      <Checkbox
+        name="nda"
+        value="1"
+        checked={nda}
+        disabled={submitting}
+        description={copy.nda.note}
+        onChange={(event) => setNda(event.currentTarget.checked)}
+      >
+        {copy.nda.toggle}
+      </Checkbox>
     );
   }
 
@@ -1408,13 +1403,14 @@ export function EnquiryForm(props: EnquiryFormProps) {
     (props.variant === undefined || props.variant === 'enquiry') && props.urlRequired === true;
   /* A sales form's link is the product's website: optional, checked only when it holds something,
      and never with a name or password in it (spec § 2). */
-  const urlField: FieldSpec = sales && salesCopy
-    ? {
-        ...FIELD.url('Product or company website'),
-        optional: true,
-        invalid: 'Enter a website such as example.com, or leave this blank.',
-      }
-    : FIELD.url(urlLabel);
+  const urlField: FieldSpec =
+    sales && salesCopy
+      ? {
+          ...FIELD.url('Product or company website'),
+          optional: true,
+          invalid: 'Enter a website such as example.com, or leave this blank.',
+        }
+      : FIELD.url(urlLabel);
   /* The phone where it is asked for (`asksPhone`), on every set but the contact set (whose rows
      carry their own): optional on a sales form, required on an application
      (decisions/2026-12-03-forms-ask-no-phone, for when it is on). */
@@ -1465,17 +1461,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
       : salesCard
         ? [nameSpec, emailSpec, urlField, work]
         : dress?.kind === 'card' && (dress.name || dress.order === 'work-first')
-        ? [
-            ...(salesCard || dress.name ? [nameSpec] : []),
-            ...(dress.order === 'work-first' && asksWork ? [work] : []),
-            emailSpec,
-            ...(phone ? [phone] : []),
-            ...(dress.order !== 'work-first' && asksWork ? [work] : []),
-            ...(urlRequired || salesCard ? [urlField] : []),
-          ]
-        : dress?.kind === 'message'
-          ? [work, FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : [])]
-          : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
+          ? [
+              ...(salesCard || dress.name ? [nameSpec] : []),
+              ...(dress.order === 'work-first' && asksWork ? [work] : []),
+              emailSpec,
+              ...(phone ? [phone] : []),
+              ...(dress.order !== 'work-first' && asksWork ? [work] : []),
+              ...(urlRequired || salesCard ? [urlField] : []),
+            ]
+          : dress?.kind === 'message'
+            ? [work, FIELD.name('name'), FIELD.email('email'), ...(phone ? [phone] : [])]
+            : rows.flatMap((row) => (row === 'url' ? (urlRequired ? [urlField] : []) : row));
 
   /** The link field's control, wherever it is drawn: `https://` shown before the value, a pasted or
       typed scheme taken off, the right keyboard (F.3). */
@@ -2398,7 +2394,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
                 },
               )}
               {/* The spec's order: the website before the message (§ 2). */}
-              {salesCard ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' }) : null}
+              {salesCard
+                ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
+                : null}
               {phone
                 ? renderField(phone, {
                     visibleLabel: true,
@@ -2410,7 +2408,11 @@ export function EnquiryForm(props: EnquiryFormProps) {
               {salesCard
                 ? null
                 : urlRequired
-                  ? renderField(urlField, { visibleLabel: true, placeholder: null, look: 'fill' })
+                  ? renderField(urlField, {
+                      visibleLabel: true,
+                      placeholder: null,
+                      look: 'fill',
+                    })
                   : (props.variant === undefined || props.variant === 'enquiry') &&
                       props.asksUrl === false
                     ? null

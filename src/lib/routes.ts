@@ -116,6 +116,7 @@ export const ROUTES = {
   designEnquiryForm: '/design/enquiry-form',
   designSiteNav: '/design/site-nav',
   designChip: '/design/chip',
+  designCheckbox: '/design/checkbox',
   designIsland: '/design/island',
   designKitForm: '/design/kit/form',
   designProof: '/design/proof',
