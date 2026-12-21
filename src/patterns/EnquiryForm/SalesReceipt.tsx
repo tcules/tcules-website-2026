@@ -414,9 +414,6 @@ function QuoteStep({
         <label className={styles.labelVisible} htmlFor={`${id}-link`}>
           {copy.quote.fieldLabel}
         </label>
-        <p className={styles.hint} id={`${id}-hint`}>
-          {copy.quote.hint}
-        </p>
         <Cluster colGap="tight" rowGap="tight" nowrap align="center">
           <Input
             id={`${id}-link`}
@@ -436,13 +433,19 @@ function QuoteStep({
             {copy.quote.add}
           </Button>
         </Cluster>
-        <div className={styles.message} id={`${id}-msg`} aria-live="polite">
-          {message ? (
-            <Cluster colGap="tight" align="center" nowrap>
-              <Icon name="close-circle" />
-              <span>{message}</span>
-            </Cluster>
-          ) : null}
+        {/* The hint and the message share one line, as the form's fields do. */}
+        <div>
+          <p className={styles.hint} id={`${id}-hint`} hidden={Boolean(message)}>
+            {copy.quote.hint}
+          </p>
+          <div className={styles.message} id={`${id}-msg`} aria-live="polite">
+            {message ? (
+              <Cluster colGap="tight" align="center" nowrap>
+                <Icon name="close-circle" />
+                <span>{message}</span>
+              </Cluster>
+            ) : null}
+          </div>
         </div>
       </Layout>
     </form>

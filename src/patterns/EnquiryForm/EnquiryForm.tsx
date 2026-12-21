@@ -590,12 +590,12 @@ function FieldGroup({
     );
   }
   return (
-    /* The control and its message group at `tight`, but ONLY while there is a message: an empty
-       message row is mounted (it is the live region) and must cost nothing, so with no message the
-       group states no row gap and the empty row is zero tall. A visible label always opens a
-       `tight` above its control. */
+    /* The control and its message group at `tight`, but ONLY while there is a message (or a hint,
+       which holds the message's line): an empty message row is mounted (it is the live region) and
+       must cost nothing, so with neither the group states no row gap and the empty row is zero tall.
+       A visible label always opens a `tight` above its control. */
     <Layout
-      rowGap={message || visibleLabel || suggestion ? 'tight' : undefined}
+      rowGap={message || visibleLabel || suggestion || hint ? 'tight' : undefined}
       className={styles.field}
     >
       {visibleLabel ? (
@@ -606,13 +606,21 @@ function FieldGroup({
           {optional ? ' (optional)' : null}
         </label>
       )}
-      {hint ? (
-        <p className={styles.hint} id={hint.id}>
-          {hint.text}
-        </p>
-      ) : null}
       {children}
-      {messageRow}
+      {hint ? (
+        /* The hint and the message share one line under the control (owner, 21 Dec 2026): the
+           hint at rest, the message in its place once the field fails, so nothing below moves.
+           The hint stays in the document while hidden, so the control's description still
+           resolves; it sits outside the live region, so its return is not announced. */
+        <div>
+          <p className={styles.hint} id={hint.id} hidden={Boolean(message || suggestion)}>
+            {hint.text}
+          </p>
+          {messageRow}
+        </div>
+      ) : (
+        messageRow
+      )}
     </Layout>
   );
 }
