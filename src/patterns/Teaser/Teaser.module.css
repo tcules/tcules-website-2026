@@ -94,7 +94,9 @@
 }
 
 /* A ledger row's meta column (`metaAside`): from md, at a fixed width, so every title down the list
-   starts on one edge. Below md it is not drawn and the meta line over the title stands in. */
+   starts on one edge. Below md it is not drawn and the meta line over the title stands in. Both
+   classes sit on plain wrappers, never on a Layout or Cluster, whose own `display` would tie on
+   specificity and leave the winner to stylesheet order. */
 .markerAside {
   display: none;
   inline-size: var(--tsr-marker-aside-inline);
@@ -102,7 +104,7 @@
 
 @media (min-width: 768px) {
   .markerAside {
-    display: grid;
+    display: block;
   }
 
   .metaInline {

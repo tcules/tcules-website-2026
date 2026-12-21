@@ -274,7 +274,7 @@ export function Teaser({
       </span>
     ) : null;
   const metaLine = hasMeta ? (
-    <p className={cx(styles.meta, asideMeta && !glyph && styles.metaInline)}>
+    <p className={styles.meta}>
       {label ? <span className={styles.label}>{label}</span> : null}
       {metaParts.map((part, i) =>
         /* The first fact always shows; the rest drop on a phone's narrow row. */
@@ -291,11 +291,7 @@ export function Teaser({
 
   const metaRow =
     metaLine && glyph ? (
-      <Cluster
-        colGap="tight"
-        rowGap="inline"
-        className={asideMeta ? styles.metaInline : undefined}
-      >
+      <Cluster colGap="tight" rowGap="inline">
         {glyph}
         {metaLine}
       </Cluster>
@@ -312,7 +308,10 @@ export function Teaser({
      it), and a `display: none` item takes no row and no gap. */
   const copy = asideMeta ? (
     <Layout rowGap="text">
-      {metaRow}
+      {/* Visibility sits on a plain wrapper, never on the primitive: Cluster's own `display` has the
+          same specificity, so which one wins would be the bundle's stylesheet order (production
+          showed both copies, 21 Dec 2026). ContentSection's `untilLg` / `fromLg` is the same idiom. */}
+      {metaRow ? <div className={styles.metaInline}>{metaRow}</div> : null}
       <Layout rowGap="tight">
         {titleEl}
         {bodyEl}
@@ -360,21 +359,23 @@ export function Teaser({
             the phone's meta line sets it; the length under it a `text` (16) down — a second fact
             about the piece, not the format's unit, so it reads as its own line, never stacked
             glyph above label. */}
-        <Layout rowGap="text" className={styles.markerAside}>
-          <Cluster colGap="tight" rowGap="inline" align="center">
-            {glyph}
-            <span className={cx(styles.meta, label && styles.label)}>{firstFact}</span>
-          </Cluster>
-          {moreFacts.length > 0 ? (
-            <Layout rowGap="inline">
-              {moreFacts.map((fact, i) => (
-                <span key={i} className={styles.meta}>
-                  {fact}
-                </span>
-              ))}
-            </Layout>
-          ) : null}
-        </Layout>
+        <div className={styles.markerAside}>
+          <Layout rowGap="text">
+            <Cluster colGap="tight" rowGap="inline" align="center">
+              {glyph}
+              <span className={cx(styles.meta, label && styles.label)}>{firstFact}</span>
+            </Cluster>
+            {moreFacts.length > 0 ? (
+              <Layout rowGap="inline">
+                {moreFacts.map((fact, i) => (
+                  <span key={i} className={styles.meta}>
+                    {fact}
+                  </span>
+                ))}
+              </Layout>
+            ) : null}
+          </Layout>
+        </div>
         {copy}
         {thumb ? (
           <span className={styles.thumb} aria-hidden={picture ? undefined : 'true'}>
