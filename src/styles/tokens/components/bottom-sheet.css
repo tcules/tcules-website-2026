@@ -50,6 +50,18 @@
   --bsh-dialog-inset: var(--gap-gutter);
   --bsh-dialog-ceiling: 88dvh;
   --bsh-dialog-travel: 16px;
+  /* The popup's one move, played forward to open and backward to close (owner, 21 Dec 2026): from
+     16 below its place, at 0.98 and transparent, to its place at full size and opacity. Travel,
+     scale and opacity share one duration and one curve, both ways. */
+  --bsh-dialog-scale: 0.98;
+  --bsh-dialog-duration: var(--duration-medium);
+  --bsh-dialog-easing: var(--easing-standard);
+  /* Closing takes shadcn's Dialog timing (owner, 21 Dec 2026): the gentle ease-in-out (CSS `ease`)
+     played forward, in the fast beat (140ms; shadcn takes 200), and the dimmed page clears faster, in 100ms. The standard
+     curve left a ghost; reversed, it sped away and felt imminent. Opening stays as it is. */
+  --bsh-dialog-easing-out: var(--easing-ease);
+  --bsh-dialog-duration-out: var(--duration-fast);
+  --bsh-dialog-backdrop-duration-out: 100ms;
   /* The labelled Close control's place: in from the corner by the sheet's own inset. */
   --bsh-close-inset: var(--gap-tight);
 }

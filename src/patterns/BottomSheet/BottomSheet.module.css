@@ -142,25 +142,64 @@
 }
 
 /* From 768, `laptop="dialog"`: the same dialog stands in the middle of the screen as a popup, a
-   form's width, every corner rounded, rising a little into place. No grab mark: nothing to swipe. */
+   form's width, every corner rounded. It has one move (owner, 21 Dec 2026): from its starting
+   position (16 below its place, 0.98, transparent) to its place, and closing plays the same move
+   backward, on the same duration and curve. No grab mark: nothing to swipe. */
 @media (min-width: 768px) {
+  /* Closing (the closed state's transition) has its own duration and curve; opening runs the standard. */
+  .dialog {
+    transition:
+      transform var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out),
+      opacity var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out),
+      overlay var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete,
+      display var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete;
+  }
+
+  .dialog[open],
+  .dialog[open][data-settled] {
+    transition:
+      transform var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete;
+  }
+
   .dialog {
     inset: 0;
     inline-size: min(var(--bsh-dialog-inline), calc(100% - 2 * var(--bsh-dialog-inset)));
     max-block-size: min(var(--bsh-dialog-ceiling), var(--bsh-room));
     margin: auto;
     border-radius: var(--bsh-radius);
-    transform: translateY(var(--bsh-dialog-travel));
+    /* The starting position, which is also where closing ends. */
+    opacity: 0;
+    transform: translateY(var(--bsh-dialog-travel)) scale(var(--bsh-dialog-scale));
   }
 
   .dialog[open] {
+    opacity: 1;
     transform: none;
   }
 
   @starting-style {
     .dialog[open] {
-      transform: translateY(var(--bsh-dialog-travel));
+      opacity: 0;
+      transform: translateY(var(--bsh-dialog-travel)) scale(var(--bsh-dialog-scale));
     }
+  }
+
+  /* The dimmed page fades on the popup's own duration and curve, both ways. */
+  .dialog::backdrop {
+    transition:
+      opacity var(--bsh-dialog-backdrop-duration-out) var(--bsh-dialog-easing-out),
+      overlay var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete,
+      display var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete;
+  }
+
+  .dialog[open]::backdrop {
+    transition:
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete;
   }
 
   .dialog .content {
