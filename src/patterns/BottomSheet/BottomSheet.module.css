@@ -142,7 +142,8 @@
 }
 
 /* From 768, `laptop="dialog"`: the same dialog stands in the middle of the screen as a popup, a
-   form's width, every corner rounded, rising a little into place. No grab mark: nothing to swipe. */
+   form's width, every corner rounded, rising a little into place and leaving down out of the
+   screen, as the sheet does. No grab mark: nothing to swipe. */
 @media (min-width: 768px) {
   .dialog {
     inset: 0;
@@ -150,7 +151,9 @@
     max-block-size: min(var(--bsh-dialog-ceiling), var(--bsh-room));
     margin: auto;
     border-radius: var(--bsh-radius);
-    transform: translateY(var(--bsh-dialog-travel));
+    /* The leaving value: down out of the screen, so it is gone by the time display steps to none.
+       It arrives from a short rise below its place (the starting style), not from here. */
+    transform: translateY(var(--bsh-dialog-leave));
   }
 
   .dialog[open] {
