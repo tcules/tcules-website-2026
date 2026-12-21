@@ -126,9 +126,8 @@ PR per step, in this order.
 - [x] **F.5** Phone: a bottom sheet opens on every CTA, whether or not the page has a form, linked to the
       page's form when it has one. The submit button stays in a footer; the sheet fits the space above the
       keyboard and the field being typed in stays in view. Built (#355; decisions/2026-12-02-phone-sheet-foot).
-- [ ] **F.6** Laptop: CTAs scroll to the page's form, as now. Jatin decides whether a dialog replaces that.
-      If yes, it opens on every CTA, form on the page or not, linked to the page's form exactly as the
-      bottom sheet is, and arrives as a switch on top of F.1 and F.4.
+- [x] **F.6** Laptop: decided by Jatin's spec (19 Dec): a review scrolls to the page's form, capacity and
+      quote open a popup. Built in F.19.
 - [ ] **F.7** Careers application experience, designed from scratch. Assumed fields until Jatin gives the
       real ones: CV, portfolio link, two or three qualifying questions, the role. How the role is
       chosen (chips, a dropdown or something else) is decided in this design. Jatin decides the fields.
@@ -147,7 +146,8 @@ PR per step, in this order.
       and candidates. Designed and tested in Gmail on 2 Dec (canvas PttbKqYgYZubiWnGG2ta6v, Round 4); the
       rulings and Rakesh's review are in docs/research/forms-review-2026-12-01.md and the 2026-12-02
       decisions. Next: build in the CMS (worktree tcules-cms-form-emails), then F.18 on the website.
-- [ ] **F.18** The website's half of the 2 Dec rulings (decisions/2026-12-02-intent-comes-from-the-button,
+- [x] **F.18** Replaced by F.19: Jatin's spec puts the intent in the link, not the button's words, and
+      keeps the page form's heading fixed. Was: the website's half of the 2 Dec rulings (decisions/2026-12-02-intent-comes-from-the-button,
       2026-12-03-forms-ask-no-phone):
       - each button passes its intent (`review`, `capacity` or `quote`) with its `cta_id`; Contact's
         engagement question (F.8) sets it there, opening on `unsure`;
@@ -160,6 +160,21 @@ PR per step, in this order.
         work:"); HubSpot gets intent.
 
       Needs the CMS fields from F.9 first. How a button declares its intent is decided in this step.
+
+- [ ] **F.19** Jatin's commercial enquiry spec v1.0 (19 Dec; docs/research/enquiry-spec-2026-12-19.md;
+      decisions/2026-12-21-commercial-enquiry-follows-jatins-spec), without booking:
+      - [x] website: intent in the link, the entry matrix, the popup and sheet with the intent's words and
+            proof, the form per intent with the NDA chip, request keys, receipts with the optional step,
+            `enquiry_accepted`, the heard-about question and the stored send removed
+            (worktree tcules-enquiry-spec, local);
+      - [x] CMS: intent, NDA, start window, brief link and request key on Client Contact; replayed
+            sends; the receipt's key and `updateClientContactDetail`; the delayed plain acknowledgement;
+            Enquiry Settings (worktree tcules-cms-enquiry-spec, local);
+      - [ ] owner review on staging, then the CMS deploy before the website;
+      - [ ] at go-live: the "Add design capacity" and "Ask for a quote" buttons in the CMS link to
+            `/contact?intent=capacity` and `/contact?intent=quote` (today `#enquiry`), and the Tag Manager
+            lead trigger takes both names (guide § 4);
+      - [ ] later: booking on the review receipt; holding the acknowledgement once a person has replied.
 
 ### P1 · Build, then waiting on Jatin
 
@@ -211,7 +226,7 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 
       **GROUP B · ON THE DAY F.17 GOES LIVE. Not before.**
       - [ ] § 6 GA4: Form interactions off, after checking `form_submit` is not a key event.
-      - [ ] § 7 One real enquiry: one `generate_lead`, one GA4 `form_submission`, one Google Ads
+      - [ ] § 7 One real enquiry: one `enquiry_accepted`, one GA4 `form_submission`, one Google Ads
             conversion.
 
       **GROUP C · AFTER § 7 PASSES. Never before F.17: until then this listener counts production's leads.**

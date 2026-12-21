@@ -1,5 +1,11 @@
 # Enquiry forms: types, pickers, buttons and tracking
 
+> **The commercial enquiry follows Jatin's spec, 21 Dec 2026**
+> (docs/research/enquiry-spec-2026-12-19.md; decisions/2026-12-21-commercial-enquiry-follows-jatins-spec).
+> For a sales enquiry it holds over everything below: the intent is in the link (`#enquiry`, or
+> `/contact?intent=`), capacity and quote open a popup on a laptop, the receipt replaces the sent view,
+> and the lead event is `enquiry_accepted`. Careers and privacy are as below.
+
 > **Superseded in part, 27 Nov 2026.** Enquiries carry no intent (decisions/2026-11-27-enquiries-carry-no-intent;
 > docs/TRACKER.md F.2). Everything here about intents is retired: the picker (§ 4), `?intent=` and the
 > intent preselection (§ 2), `intent` and `intent_initial` (§ 5), the intent parameters and
@@ -169,8 +175,8 @@ queued before it arrived.
 | 4 | clicks or tabs into a text field, once per form type per page | `form_start` | `form_type`, `intent` |
 | 5a | presses send with fields to fix | `form_validation_error` | `form_type`, `field_names` (comma-separated: `email,name`) |
 | 5b | presses send with every field right, and it does not go | `form_send_error` | `form_type`, `reason` (`verification`: the bot check failed; `server`: the site refused it; `network`: it never reached the site) |
-| 6a | sends a sales enquiry and the site confirms it (never before), once per send | `generate_lead` | `origin_route` (the page it was sent from), `placement` (`enquiry`: the page's form; `sheet`; `contact`), `cta_id` (absent when they scrolled to the form; a send from the sheet carries the button that opened it), `intent` |
-| 6b | sends a careers application, confirmed | `application_submitted` | as `generate_lead` |
+| 6a | sends a sales enquiry and the site confirms it (never before), once per send | `enquiry_accepted` | `origin_route` (the page it was sent from), `placement` (`enquiry`: the page's form; `sheet`; `contact`), `cta_id` (absent when they scrolled to the form; a send from the sheet carries the button that opened it), `intent` |
+| 6b | sends a careers application, confirmed | `application_submitted` | as `enquiry_accepted` |
 
 A privacy request has events 3 to 5 and no 6: it is neither a lead nor an application.
 

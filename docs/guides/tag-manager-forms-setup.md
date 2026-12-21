@@ -45,9 +45,12 @@ first.
 | --- | --- | --- | --- |
 | CTA ID | Event | The enquiry button pressed: page and position | `cta_id` |
 | Placement | Event | Where the button or form sits on the page | `placement` |
-| CTA destination | Event | Where the button led: inline, contact or sheet | `destination` |
+| CTA destination | Event | Where the button led: inline, contact, sheet or popup | `destination` |
 | Form type | Event | sales, careers or privacy | `form_type` |
-| Form view trigger | Event | How the form was reached: cta, scroll or send_another | `trigger` |
+| Form view trigger | Event | How the form was reached: cta or scroll | `trigger` |
+| Form surface | Event | Where the form was drawn: inline, sheet or popup | `surface` |
+| Enquiry entry | Event | How a sent enquiry began: cta or inline_discovery | `entry` |
+| Optional detail | Event | What was added after sending: start_window or brief_link | `detail_type` |
 | Enquiry intent | Event | review, capacity, quote or unsure | `intent` |
 | Fields with errors | Event | Fields to fix when send was pressed, comma-separated | `field_names` |
 | Send error reason | Event | Why a send failed: verification, server or network | `reason` |
@@ -81,17 +84,20 @@ The tags read each value from the website's data layer through a Data Layer Vari
 | DLV - intent | `intent` |
 | DLV - field_names | `field_names` |
 | DLV - reason | `reason` |
+| DLV - surface | `surface` |
+| DLV - entry | `entry` |
+| DLV - detail_type | `detail_type` |
 
 Leaving the default value empty matters: an event that does not carry a value then sends nothing for it,
 rather than a placeholder that would show up in reports.
 
-### 3 · Tag Manager: one tag for the seven new events
+### 3 · Tag Manager: one tag for the eight new events
 
 **The trigger**
 
 1. Click **Triggers**, then **New**.
 2. Click **Trigger Configuration** and choose **Custom Event**.
-3. **Event name:** `^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted|newsletter_signup)$`
+3. **Event name:** `^(cta_click|form_view|form_start|form_validation_error|form_send_error|application_submitted|optional_detail_saved|newsletter_signup)$`
 4. Tick **Use regex matching**.
 5. **This trigger fires on:** All Custom Events.
 6. Name it `CE - Form events` and click **Save**.
@@ -116,6 +122,8 @@ rather than a placeholder that would show up in reports.
 | `intent` | `{{DLV - intent}}` |
 | `field_names` | `{{DLV - field_names}}` |
 | `reason` | `{{DLV - reason}}` |
+| `surface` | `{{DLV - surface}}` |
+| `detail_type` | `{{DLV - detail_type}}` |
 | `origin_route` | the existing origin_route variable from section 2, step 2 |
 
 6. Click **Triggering** and choose `CE - Form events`.
@@ -124,23 +132,33 @@ rather than a placeholder that would show up in reports.
 Each event only uses some of these parameters. The rest are empty for that event and are not sent.
 `newsletter_signup`, the footer newsletter's sign-up, uses none of them.
 
-### 4 · Tag Manager: two more parameters on the lead tag
+### 4 · Tag Manager: the lead's new name, and three more parameters on the lead tag
 
-1. Click **Tags** and open the **GA4 Event** tag whose **Event Name** is `form_submission`. Its trigger is a
-   Custom Event called `generate_lead`.
-2. Leave the **Event Name** as `form_submission`. Reports stay comparable with past months (Devagya,
+The website now names a lead `enquiry_accepted` (Jatin's enquiry spec, 19 Dec 2026): the server has
+accepted a new enquiry, counted once per enquiry. Until the new website reaches production, production
+still sends `generate_lead`, so the lead trigger hears both names.
+
+1. Click **Triggers** and open the Custom Event trigger whose **Event name** is `generate_lead`. Change
+   the **Event name** to `^(generate_lead|enquiry_accepted)$`, tick **Use regex matching**, rename it
+   `CE - Lead` and click **Save**. Both the GA4 lead tag and the Google Ads conversion use this trigger,
+   so both now count either name. A lead is never counted twice: a page sends one name or the other.
+2. Click **Tags** and open the **GA4 Event** tag whose **Event Name** is `form_submission`. Its trigger is
+   `CE - Lead`.
+3. Leave the **Event Name** as `form_submission`. Reports stay comparable with past months (Devagya,
    3 Dec 2026).
-3. Under **Event Parameters**, keep the two rows already there (`origin_route` and `placement`) and click
-   **Add parameter** twice:
+4. Under **Event Parameters**, keep the two rows already there (`origin_route` and `placement`) and click
+   **Add parameter** four times:
 
 | Event Parameter | Value |
 | --- | --- |
 | `cta_id` | `{{DLV - cta_id}}` |
 | `intent` | `{{DLV - intent}}` |
+| `surface` | `{{DLV - surface}}` |
+| `entry` | `{{DLV - entry}}` |
 
-4. Click **Save**.
+5. Click **Save**.
 
-The Google Ads conversion tag, which fires on the same `generate_lead` trigger, stays as it is.
+The Google Ads conversion tag, which fires on the same `CE - Lead` trigger, stays as it is.
 
 ### 5 · Tag Manager: fire each site-wide tag once per page, and remove the old site's leftovers
 
@@ -172,7 +190,7 @@ trigger not in the "Keep" column with the **minus** button on its right, and cli
 3. **Variables:** delete the Data Layer Variable named for `attributes.response.msg`, which only the
    `ajaxComplete` trigger read.
 
-Do **not** touch the Custom Event trigger `generate_lead`, the Custom HTML tag that listens for
+Do **not** touch the lead trigger (`CE - Lead`, from section 4), the Custom HTML tag that listens for
 `tcules:client-contact-success` (that is section 8, much later), the Conversion Linker, or the Google tag
 `AW-11278509028`.
 
@@ -220,11 +238,11 @@ conversion can be discounted.
 3. On the site that opens, press the first enquiry button near the top of the page (it scrolls down to
    the form at the end of the page), fill in the form, and send it. Wait for "Enquiry received".
 4. In the Tag Assistant tab, the event list on the left should read, in order: `cta_click`, `form_view`,
-   `form_start`, `generate_lead` (among Tag Manager's own events). Click `generate_lead` and check
+   `form_start`, `enquiry_accepted` (among Tag Manager's own events). Click `enquiry_accepted` and check
    **Tags Fired**:
    - the GA4 Event tag sending `form_submission`, **once**;
    - the Google Ads Conversion Tracking tag, **once**;
-   - `generate_lead` appears **once** in the list, not twice.
+   - `enquiry_accepted` appears **once** in the list, and `generate_lead` not at all.
 5. Click `cta_click`, `form_view` and `form_start` in turn: each should show `GA4 - Form events` under
    **Tags Fired**.
 6. In GA4 DebugView, click the `form_submission` event and check its parameters: `origin_route`
@@ -244,8 +262,7 @@ the website no longer sends the event it listens for, so it does nothing.
 1. Click **Tags** and find the **Custom HTML** tag whose code contains `tcules:client-contact-success`
    and `__tcLeadListener`. It fires on All Pages.
 2. Open it, click the three dots (top right), then **Delete**.
-3. Keep the Custom Event trigger `generate_lead`: the GA4 lead tag and the Google Ads conversion both use
-   it.
+3. Keep the lead trigger `CE - Lead`: the GA4 lead tag and the Google Ads conversion both use it.
 4. Click **Submit**. **Version Name:** `Forms: remove the old lead listener (group C)`. Click **Publish**.
 
 Then send a second test enquiry only if Devagya asks for one; section 7 has already shown the lead counts
