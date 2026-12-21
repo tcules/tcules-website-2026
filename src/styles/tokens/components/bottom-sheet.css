@@ -57,11 +57,11 @@
   --bsh-dialog-duration: var(--duration-medium);
   --bsh-dialog-easing: var(--easing-standard);
   /* Closing takes shadcn's Dialog timing (owner, 21 Dec 2026): the gentle ease-in-out (CSS `ease`)
-     played forward, over 200ms, and the dimmed page clears faster, in the fast beat. The standard
+     played forward, in the fast beat (140ms; shadcn takes 200), and the dimmed page clears faster, in 100ms. The standard
      curve left a ghost; reversed, it sped away and felt imminent. Opening stays as it is. */
   --bsh-dialog-easing-out: var(--easing-ease);
-  --bsh-dialog-duration-out: 200ms;
-  --bsh-dialog-backdrop-duration-out: var(--duration-fast);
+  --bsh-dialog-duration-out: var(--duration-fast);
+  --bsh-dialog-backdrop-duration-out: 100ms;
   /* The labelled Close control's place: in from the corner by the sheet's own inset. */
   --bsh-close-inset: var(--gap-tight);
 }
