@@ -16,11 +16,13 @@ enforced_by: "CMS Form Email Settings, edited by hand and seeded with these list
 | Careers | hello@, Jatin, Shoghi (shoghi@tcules.com) |
 | Privacy | hello@, Jatin |
 
-An enquiry sent from a test address (`devagya+test@tcules.com`) sends its team email only to
-devagya@tcules.com. Its acknowledgement goes to the address it came from.
+An enquiry sent from a test address (`devagya+test@tcules.com`) sends its team email back to that same
+address, never to the team, so it lands in Devagya's inbox. Its acknowledgement goes there too. (21 Dec,
+later: the separate test recipient was folded into the test list, after Devagya asked why
+"testAddresses and testRecipient are 2 fields but act as one".)
 
-The lists, the test addresses and the test recipient live in the CMS's **Form Email Settings** and are
-edited there by hand. A later change of who is on a list needs no new ruling: this one sets the
+The lists and the test addresses live in the CMS's **Form Email Settings** and are
+edited there by hand, one address per line in a plain text box so every address is in view. A later change of who is on a list needs no new ruling: this one sets the
 starting lists. The page guards against a slip, since a wrong list means missed leads:
 
 - an address that is not a valid email is refused on save;
