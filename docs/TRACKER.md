@@ -207,6 +207,9 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
 ### Then
 
 - [ ] **F.17** One review of the whole system with Jatin on staging. After approval, a new-cms PR per step.
+      - [ ] at go-live: bring `docs/decisions/` on `new-cms` level with `main`, in a PR of its own: every
+            missing ruling and every changed one (51 and 4 on 22 Dec 2026; compare again on the day)
+            (owner, 22 Dec 2026)
 
       **Tag Manager and GA4 changes**, for the container's owners. Exact steps, menu by menu, in
       docs/guides/tag-manager-forms-setup.md (§ numbers below). Tag Manager loads on production only, and

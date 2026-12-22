@@ -73,7 +73,6 @@ issue why you can't. Never leave half the work for someone else.
 6. **Branch, commit, PR.**
    - `git switch -c graphics/issue-$ARGUMENTS`, commit with a message naming the page and band, and push.
    - Run `gh pr create --base main --label graphics`, titled `Graphics: <page> · <band>`.
-   - Put the PR last, because a project hook moves the checkout back to `main` afterwards.
    - The PR body has:
      - `Closes #$ARGUMENTS`;
      - one line per item: action → what was done, and for a redraw, the idea in one sentence;

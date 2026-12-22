@@ -88,10 +88,10 @@ is in the file:
 - **A control laying out its own inside** — `Button`'s `inline-flex` centring a label and a glyph,
   and `SiteNav`'s equivalents — is legitimate and must carry a comment saying so. Report it only if
   the comment is missing or if it is arranging *siblings*.
-- **`icon.css` and `layout.css` declare no surface blocks at all.** `icon.css` argues why in its
-  header (every glyph is `currentColor`, so four identical blocks would assert a variation that does
-  not exist); `layout.css` holds only track geometry and does not say so — which is itself a small
-  finding if you are auditing that file, not a licence to copy the silence.
+- **Some layers declare no surface blocks, and say why in a comment**: `icon.css`, `layout.css`,
+  `arena.css`, `clip.css` and `situation-figure.css`. `icon.css`'s reason is typical: every glyph is
+  `currentColor`, so four identical blocks would assert a variation that does not exist. Report a
+  layer with no surface blocks when it gives no reason.
 - **`src/app/design/_specimen/`** is the one sanctioned place a component may be defined under
   `src/app/design/**`. It is the harness; it is never the thing under test.
 - **`reset.css` and `globals.css` are the shell, not components** — `reset.css` carries an argued
@@ -120,11 +120,11 @@ argument, and where it is stated`.
 6. **Step vocabulary** — distances take gap-scale role names; component sizes take t-shirt names.
 7. **Space-ramp reaches are annotated** — every `var(--space-N)` in the token file carries a comment
    naming the optical correction it makes.
-8. **No cross-component token reads.** The real prefixes are `--btn- --sec- --lay- --icn- --prose-
-   --nav- --foot- --logo-`; take the live list from `npm run design:brief` rather than trusting this
-   line. Strip comments, and exclude the target's own prefix:
+8. **No cross-component token reads.** Build the prefix list from the token layer, strip comments,
+   and ignore hits on the target's own prefix:
    ```bash
-   perl -0pe 's{/\*.*?\*/}{}gs' <files> | grep -nE -- '--(btn|sec|lay|icn|prose|nav|foot|logo)-'
+   P=$(grep -rhoE '^ *--[a-z0-9]+-[a-z0-9-]*:' src/styles/tokens/components | grep -oE -- '--[a-z0-9]+-' | sort -u | paste -sd'|' -)
+   perl -0pe 's{/\*.*?\*/}{}gs' <files> | grep -nE -- "($P)"
    ```
    Only the component's own prefix, the `--gap-*` / `--text-*` usage tokens and `primitives.css`
    names may appear. Note the sanctioned direction: a component may read a **primitive**
@@ -150,7 +150,8 @@ argument, and where it is stated`.
     legitimate; `SiteNav.module.css` is the model for how to argue it.
 15. **`Section` not overridden from outside** — no `padding-inline`, `max-width`, `background` or
     `color` applied to a `Section` through `className`.
-16. **`data-surface` read, not written** — only `Section` and a band-owning pattern set it.
+16. **`data-surface` read, not written** — only `Section`, `Island` and a band-owning pattern set it, plus the
+    two approved paper panels CLAUDE.md names (`CtaSection`, `Bento`).
 
 ### TSX
 17. **Tier boundary, upward and into content** — no import from a higher tier and none from
@@ -159,7 +160,7 @@ argument, and where it is stated`.
     path. Lint now proves this too, but check the *idiom* rather than the rule: a sibling should
     arrive as a `ReactNode` prop, as `Button` takes `icon`. A component that takes no such prop and
     needs a sibling is mis-tiered and belongs in `src/patterns/**`.
-19. **No new dependency** — `git diff package.json`; runtime deps stay `next`, `react`, `react-dom`.
+19. **No new dependency** — `git diff package.json`; a new runtime dependency needs the owner's reason.
 20. **No inline `style` object** for anything a class can express. A custom property computed from a
     prop is the exception (`Layout`'s `columnsToVars`) and requires a `JS_INJECTED` entry in
     `scripts/tokens-check.mjs`.
@@ -176,9 +177,8 @@ argument, and where it is stated`.
     npm run build && npm run aria:check
     ```
     If you cannot build, read every idref and say for each whether its target is unconditional.
-24. **`'use client'` only where it is earned** — state, an effect, a ref or a DOM handler. Only
-    `SiteNav` carries it today; `SiteFooter` is deliberately a server component. A presentational
-    component must not carry it.
+24. **`'use client'` only where it is earned** — state, an effect, a ref or a DOM handler. A
+    presentational component must not carry it.
 
 ### Wiring
 25. **Barrel** — the folder `index.ts` and the tier barrel export the component and every exported

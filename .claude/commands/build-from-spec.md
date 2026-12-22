@@ -14,9 +14,9 @@ and stop — do not infer a component from the conversation.
 `src/styles/tokens/index.css`. The reference implementation is `src/components/Button/**` +
 `src/styles/tokens/components/button.css` + `src/app/design/button/page.tsx`, and its spec is
 `docs/specs/Button.md` — read the spec and the code side by side before you write anything. Match
-their shape, their comment density and their argued reasoning, not just their syntax. That is about
-1,150 lines of code plus a 700-line spec before you write your first file, and it is deliberate: the
-comment density is the house style and cannot be inferred from the rules.
+their shape, their comment density and their argued reasoning, not just their syntax. It is a lot to
+read before your first file, and that is deliberate: the comment density is the house style and
+cannot be inferred from the rules.
 
 Work the gates in order. A gate means: **state the answer in one line, then stop if the gate says
 stop.** Do not batch gates. Do not write a file before its gate has passed.
@@ -84,10 +84,10 @@ Then **stop and ask** if any of these is true. Do not guess, and do not "pick th
   spec must say either that the target is always rendered, or what the attribute does when it is not.
 
 A **NEW GLYPH REQUEST** is not a stop. A glyph is an asset, not a system change: add it to
-`src/lib/icon-glyphs.ts` at Step 7. But read how the set is drawn first — the glyphs are
-**solid shapes filled in `currentColor` with counters cut through the mass** (`fill-rule: evenodd`,
-`stroke: none`). There is no stroke-width token. A glyph described in the spec as strokes or line
-work must be redrawn as a filled shape, or it renders **nothing** and no check will tell you.
+`src/lib/icon-glyphs.ts` at Step 7. Read that file's header first. Content glyphs are Solar Icons
+Bold, copied verbatim from source and never redrawn, traced or combined. If Solar has no glyph for
+the idea, report that instead of drawing one. The set is filled in `currentColor` with no stroke, so
+a path that relies on strokes renders **nothing** and no check will tell you.
 
 Grep before you claim something is missing:
 `grep -n "<value>" src/styles/tokens/primitives.css`.
@@ -132,11 +132,9 @@ Four answers, one line each. Stop for confirmation if any is a close call.
    ```
 
    and read the header comments you hit. An existing layer may have already named your component
-   and reserved its prefix — `footer.css`'s header says its `--foot-field-*` block "belongs in
-   `src/components/Input` with its own `--inp-*` layer … when Input lands, this block moves here
-   unchanged." A spec's designer cannot see that, so a spec will happily propose `TextField` and
-   `--fld-*`; a rehearsal did exactly that and renamed 23 tokens after the fact. An empty collision
-   grep is not evidence that nobody has planned this component.
+   and reserved its prefix, and a spec's designer cannot see that. A rehearsal proposed `TextField`
+   and `--fld-*` for what the token layer already called `Input` and `--inp-*`, and renamed 23 tokens
+   after the fact. An empty collision grep is not evidence that nobody has planned this component.
 
 ## GATE 3 — The matrix, before any file
 
@@ -190,8 +188,8 @@ distance, radius, duration and easing is a `var(--<abbrev>-*)`; type is `font: v
 Then `src/<tier>/<Name>/index.ts`, re-exporting the component and every exported type.
 
 **`'use client'`**: needed only if the component holds state, an effect, a ref or a DOM event
-handler. `SiteNav` is the only file in the tree that carries it — `SiteFooter` is deliberately a
-server component, because it holds no state and reads no URL, so it ships no client bundle. A
+handler. Keep it on the smallest part that needs it: `SiteFooter` is a server component, and only the
+newsletter form inside it is a client component. A
 presentational component must not carry it. If a component takes an `onChange`-style prop but holds no state itself, the
 directive belongs to whatever owns the state — which is usually the page, including the specimen page.
 
@@ -230,21 +228,17 @@ is a spec nobody runs.
 
 Only if they apply, and say which you are doing and why:
 
-- `src/lib/icon-glyphs.ts` — a glyph the set does not have, drawn as a **filled** shape.
-  Then **rasterise it and look at it**, because a stroke-described glyph renders nothing at all and
-  no check can see an empty box:
+- `src/lib/icon-glyphs.ts` — a glyph the set does not have, copied verbatim from Solar Icons Bold,
+  with its source recorded in the header. Then **rasterise it and look at it**, because no check can
+  see an empty box:
 
   ```bash
   qlmanage -t -s 240 -o . /tmp/glyph.svg     # or any renderer; then read the image
   ```
 
-  State the smallest counter's size in px at 16 and at 14 — `glyphs.ts`'s own header warns that "two
-  marks that read alike at row size are worse than none", and arithmetic is not the same as looking.
-
   **Then update the hand-pinned copy of the glyph set**, or `design:check` fails:
-  `.design-sync/previews/Icon.tsx` → `NAMES`. The Design System artifact's declarations come straight
-  from `tsc` now, so the old `dtsPropsFor` pin is gone, but a glyph missing from that list is still a
-  glyph the fallback card does not show;
+  `.design-sync/previews/Icon.tsx` → `NAMES`. A glyph missing from that list is one the fallback card
+  does not show;
 - `src/lib/routes.ts` — the component needs a path (never a literal at a call site);
 - `scripts/tokens-check.mjs` → `JS_INJECTED` — the component writes a custom property from an inline
   `style` object, as `Layout` does with `--tmpl-*`. Without the entry `tokens:check` fails; the entry
@@ -312,7 +306,7 @@ why`. Fix every FAIL, then re-run the list. An unnumbered "all good" is not a re
 npm run verify
 ```
 
-That chains `lint`, `typecheck`, `tokens:check`, `specimens:check` and `design:check`. Paste the
+That chains every check in the `verify` script in `package.json`. Paste the
 actual output. If it fails, fix and re-run — do not report a failure as a caveat.
 
 If the component is interactive or carries any ARIA relationship, also run:
@@ -391,7 +385,7 @@ section and still failed its own § 14 greps, which is the single most likely th
    pattern or template.
 9. A component reading another component's tokens.
 10. Restating a font size, weight, family or line height instead of a `--text-*` composite.
-11. Adding an npm dependency — runtime deps are `next`, `react`, `react-dom`, and a fourth needs a
+11. Adding an npm dependency — the list is `package.json`, and a new one needs a
     reason from the owner, not from you.
 12. Defining a component the site could use inside `src/app/design/**`. `_specimen/` is the one
     sanctioned exception and it is for the harness, never the thing under test.
