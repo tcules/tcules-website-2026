@@ -38,8 +38,8 @@ app  →  templates  →  patterns  →  components  →  lib / styles
 |---|---|---|
 | — | `src/app/**` | routes. Composition only; read content, pass props |
 | 3 | `src/templates/**` | whole page-type layouts (article shape, service-page shape) |
-| 2 | `src/patterns/**` | composed blocks — `SiteNav`, `SiteFooter`, `Breadcrumbs`, `TableOfContents`, `PageHero`, `ContentSection`, `CtaSection`, `CtaRow`, `EnquiryForm`, `ProcessFlow`, `ListCard`, `BlockCard`, `Accordion`, `Proof`, `Callout`, `DataTable`, `Figure`, `Bento` and the kit's `Slider` today; `Statement`, `Banner`, `Contrast` and `Thread` as they land |
-| 1 | `src/components/**` | primitives, controls and marks — `Section`, `Layout`, `Cluster`, `Button`, `Icon`, `Logo`, `Prose` |
+| 2 | `src/patterns/**` | composed blocks, such as `SiteNav`, `PageHero`, `ContentSection`, `CtaSection`, `BlockCard`. The full list is `src/patterns/index.ts` |
+| 1 | `src/components/**` | primitives, controls and marks, such as `Section`, `Layout`, `Cluster`, `Button`, `Icon`. The full list is `src/components/index.ts` |
 | — | `src/content/**` | the CMS seam. Imported by pages and nothing else |
 | — | `src/lib/**`, `src/styles/**` | leaves. Import nothing above them |
 
@@ -101,7 +101,7 @@ The token system lives in `src/styles/tokens/` and is imported by `src/app/globa
 | Layer | Where | What it holds |
 |---|---|---|
 | 1 · primitives | `primitives.css` | ramps and ladders. `--color-brandeis-500`, `--space-24`, `--font-size-h1`, `--line-height-h1`. Declared once, consumed through a usage token wherever one exists |
-| 2 · usage | `primitives.css` | one curated answer per question. **`--gap-*` (9 steps)** and `--text-*` (20 roles). Surface-independent, therefore shared |
+| 2 · usage | `primitives.css` | one curated answer per question. **`--gap-*` (9 steps)** and the `--text-*` roles. Surface-independent, therefore shared |
 | 3 · components | `components/*.css` | what a value MEANS for one component. `--sec-ground`, `--btn-solid-primary-bg`. Re-declared once per surface |
 
 **Colour has no usage layer, deliberately.** What a colour means depends entirely on the surface
@@ -139,7 +139,9 @@ Nine steps, named for what they separate:
    split the difference.
 4. **A step is chosen by what it separates, never by how it looks at one width.** The scale does
    not shift responsively — the *layout* changes at a breakpoint, the distance does not. Do not
-   add a media query that swaps one step for another. One exception (owner, 7 Oct 2026): `Section`'s
+   add a media query that swaps one step for another. A component's own padding or inset is different:
+   it may step at a breakpoint, one fixed value per breakpoint and never a `clamp()` (owner, 19 Nov
+   2026; decisions/2026-11-19-one-value-per-breakpoint). The one shared case (owner, 7 Oct 2026): `Section`'s
    own vertical padding is one value per width — 96, 64 below 768 — and the page's first band
    takes 48 / 32 above its content below 1024, in `tokens/components/section.css` and nowhere else. It is the band's air against the screen, not a
    distance between two things. The same exception covers the gutter (16 below 768) and `Island`'s
@@ -159,7 +161,7 @@ wrapping row has no use for a column or section beat.
    `globals.css` are the shell and carry argued literals); a component layer `tokens/index.css`
    never `@import`s; and **surface self-containment** (below). Know what it still does not see: a
    font stack, a colour written as `rgb()` / `hsl()` / a CSS keyword, and anything in a TSX inline
-   style. Those are on you and on review. `npm run verify` runs it with the other four checks.
+   style. Those are on you and on review. `npm run verify` runs it with the other checks.
 2. **Every surface block declares every surface-dependent token — not just the deltas from
    paper.** A block carrying only deltas is not self-contained: nest that surface inside a
    non-paper one and it inherits the enclosing surface's values for whatever it omitted. A tint
@@ -184,7 +186,9 @@ wrapping row has no use for a column or section beat.
    Section — never on the control itself. That is what lets a button three components deep get
    the right treatment without being told where it is. The one other surface declarer is `Island`
    (owner, 13 Oct 2026): a bounded ground inside a band whose surface is set per instance, so it
-   declares its own `data-surface` exactly as a band does.
+   declares its own `data-surface` exactly as a band does. Inside the pattern that owns them, two
+   approved paper panels also write `data-surface="paper"`: `CtaSection`'s form panel (owner, 19 Oct
+   2026) and `Bento`'s `panels` tiles (owner, 4 Nov 2026).
 8. **Type is consumed as a composite:** `font: var(--text-h2)` plus
    `letter-spacing: var(--text-h2-tracking)`. Never restate a size or a ratio. Title roles
    re-declare themselves at 1023px and 767px, so a rule needs no breakpoint of its own for type.
@@ -259,8 +263,8 @@ src/components/Section/
 ```
 
 CSS Modules only — no Tailwind, no CSS-in-JS, no inline style objects for anything a class can
-express. Runtime dependencies are `next`, `react`, `react-dom`, and adding a fourth needs a
-reason. `src/lib/cx.ts` joins class names; it is three lines and needs no package.
+express. The runtime dependencies are the ones in `package.json`, and adding another needs a
+reason from the owner. `src/lib/cx.ts` joins class names; it is three lines and needs no package.
 
 Re-export from the tier barrel (`src/components/index.ts`) so call sites import
 `@/components`, not a deep path.
@@ -283,18 +287,18 @@ a five-file blast radius for exactly this reason.
 src/content/
 ├── index.ts              the front door — pages and the root layout import THIS
 ├── types.ts              view models — the shapes a PAGE consumes
-├── source.ts             getPage · listPages · getNavigation — the one source assignment
+├── source.ts             picks the source for every reader the front door exports
 └── sources/
-    ├── fixtures/         active — index.ts, navigation.ts
-    └── strapi.ts         stub
+    ├── strapi.ts, strapi/   live: queries, CMS types and the mapping to view models
+    └── fixtures/            supplements the CMS does not hold yet
 ```
 
-**Pages import `@/content`. Nothing imports `@/content/sources/*` directly.** Switching the site
-from fixtures to Strapi is one assignment in `source.ts`.
+**Pages import `@/content`. Nothing imports `@/content/sources/*` directly.** The site's copy comes
+from Strapi; `source.ts` decides where each reader gets its data.
 
 **Type against the view model, never against the CMS response.** If pages type against Strapi's
 shape then every Strapi remodel is a change to every page. The mapping from CMS shape to view
-model lives inside `sources/strapi.ts` and nowhere else — nothing above it learns that Strapi
+model lives inside `sources/strapi.ts` and `sources/strapi/`, and nowhere else — nothing above it learns that Strapi
 exists.
 
 Patterns and templates may not import `@/content` at all; they take what they render as props.
@@ -351,10 +355,9 @@ get a spec. That step was manual, and Claude Design cannot see this repo.)
 the chain. `docs/briefs/` is the record of what was asked for under the old workflow; `docs/briefs/README.md`
 indexes it.
 
-**`npm run verify`** includes `lint`, `typecheck`, `tokens:check`, `classes:check`,
-`design:check` and `photos:check` (the kit photo catalogue's measured tone tags,
-derived widths and generated registry are current; `npm run photos:tone && npm run photos:derive`
-refreshes them). Two more gates run separately:
+**`npm run verify`** chains the checks listed in the `verify` script in `package.json`. If
+`photos:check` fails (the kit photo catalogue's tone tags, derived widths or registry are out of
+date), `npm run photos:tone && npm run photos:derive` refreshes them. Two more gates run separately:
 - `npm run build && npm run aria:check` proves every ARIA idref in the rendered output resolves and that
   no id is duplicated. It needs a build.
 - `npm run shots` catches horizontal overflow and page errors. It needs a server.
