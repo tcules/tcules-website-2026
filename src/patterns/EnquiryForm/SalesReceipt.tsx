@@ -326,7 +326,9 @@ function IconAction({
         id={id}
         iconOnly
         emphasis="ghost"
-        tone="primary"
+        {...(icon === 'trash-bin-trash'
+          ? ({ tone: 'destructive' } as const)
+          : ({ tone: 'neutral' } as const))}
         size="md"
         extendHitArea
         aria-label={label}

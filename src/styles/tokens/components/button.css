@@ -133,6 +133,9 @@
   --btn-ghost-neutral-bg-pressed: var(--color-neutral-200);
   --btn-ghost-neutral-bg-busy: var(--color-neutral-200);
   --btn-ghost-neutral-fg-busy: var(--color-neutral-950);
+  --btn-ghost-destructive-fg: var(--color-danger-600);
+  --btn-ghost-destructive-bg-hover: var(--color-danger-100);
+  --btn-ghost-destructive-bg-pressed: var(--color-danger-300);
   --btn-link-primary-fg: var(--color-brandeis-500);
   --btn-link-primary-fg-hover: var(--color-brandeis-600);
   --btn-link-primary-fg-pressed: var(--color-brandeis-700);
@@ -178,6 +181,9 @@
   --btn-ghost-neutral-bg-pressed: var(--color-neutral-300);
   --btn-ghost-neutral-bg-busy: var(--color-neutral-300);
   --btn-ghost-neutral-fg-busy: var(--color-neutral-950);
+  --btn-ghost-destructive-fg: var(--color-danger-600);
+  --btn-ghost-destructive-bg-hover: var(--color-danger-100);
+  --btn-ghost-destructive-bg-pressed: var(--color-danger-300);
   --btn-link-primary-fg: var(--color-brandeis-500);
   --btn-link-primary-fg-hover: var(--color-brandeis-600);
   --btn-link-primary-fg-pressed: var(--color-brandeis-700);
@@ -229,6 +235,9 @@
   --btn-ghost-neutral-bg-pressed: var(--color-neutral-800);
   --btn-ghost-neutral-bg-busy: var(--color-neutral-800);
   --btn-ghost-neutral-fg-busy: var(--color-white);
+  --btn-ghost-destructive-fg: var(--color-danger-300);
+  --btn-ghost-destructive-bg-hover: var(--color-neutral-900);
+  --btn-ghost-destructive-bg-pressed: var(--color-neutral-800);
   --btn-link-primary-fg: var(--color-brandeis-300);
   --btn-link-primary-fg-hover: var(--color-brandeis-200);
   --btn-link-primary-fg-pressed: var(--color-brandeis-100);
@@ -280,6 +289,9 @@
   --btn-ghost-neutral-bg-pressed: var(--color-brandeis-700);
   --btn-ghost-neutral-bg-busy: var(--color-brandeis-700);
   --btn-ghost-neutral-fg-busy: var(--color-white);
+  --btn-ghost-destructive-fg: var(--color-danger-100);
+  --btn-ghost-destructive-bg-hover: var(--color-brandeis-600);
+  --btn-ghost-destructive-bg-pressed: var(--color-brandeis-700);
   --btn-link-primary-fg: var(--color-white);
   --btn-link-primary-fg-hover: var(--color-brandeis-50);
   --btn-link-primary-fg-pressed: var(--color-brandeis-100);

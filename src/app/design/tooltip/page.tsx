@@ -23,10 +23,10 @@ export default function TooltipSpecimen() {
           <Specimen title={`surface · ${surface}`} note="Point at each, then Tab through them.">
             <Cluster colGap="tight">
               <Tooltip label="Replace link">
-                <Button type="button" iconOnly emphasis="ghost" aria-label="Replace link" icon={<Icon name="pen" />} />
+                <Button type="button" iconOnly emphasis="ghost" tone="neutral" aria-label="Replace link" icon={<Icon name="pen" />} />
               </Tooltip>
               <Tooltip label="Remove link">
-                <Button type="button" iconOnly emphasis="ghost" tone="neutral" aria-label="Remove link" icon={<Icon name="trash-bin-trash" />} />
+                <Button type="button" iconOnly emphasis="ghost" tone="destructive" aria-label="Remove link" icon={<Icon name="trash-bin-trash" />} />
               </Tooltip>
             </Cluster>
           </Specimen>

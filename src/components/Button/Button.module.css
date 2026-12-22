@@ -342,6 +342,19 @@
   color: var(--btn-ghost-neutral-fg-pressed);
 }
 
+.ghost.destructive {
+  color: var(--btn-ghost-destructive-fg);
+}
+
+.ghost.destructive.live:hover,
+.ghost.destructive.live:focus-visible {
+  background: var(--btn-ghost-destructive-bg-hover);
+}
+
+.ghost.destructive.live:active {
+  background: var(--btn-ghost-destructive-bg-pressed);
+}
+
 /* ── Link ──────────────────────────────────────────────────────────────────────
    Colour only, no fill — so its hover step is a label colour rather than a field. On paper a
    neutral link runs 900 → blue 500 → blue 600: without that move a neutral link would have no
