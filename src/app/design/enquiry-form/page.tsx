@@ -649,7 +649,9 @@ export default function EnquiryFormSpecimenPage() {
         [
           ['review', undefined, 'Review: the no-calendar line', 'tint'],
           ['capacity', undefined, 'Capacity: when should someone start', 'paper'],
-          ['quote', undefined, 'Quote: a link to the brief', 'tint'],
+          ['capacity', 'saved', 'Capacity: answered, a pen to change it', 'tint'],
+          ['quote', undefined, 'Quote: a link to the brief', 'paper'],
+          ['quote', 'saved', 'Quote: the link saved, a pen and a bin', 'tint'],
           ['unsure', undefined, 'Not sure yet: no step', 'paper'],
           ['capacity', 'nda', 'NDA requested: no step, nothing asked', 'tint'],
           ['quote', 'neutral', 'The message mentions an NDA: the neutral receipt', 'paper'],
@@ -677,7 +679,7 @@ export default function EnquiryFormSpecimenPage() {
         />
       ))}
       {/* The form per intent, as the overlay draws it: the intent's message label and hint, the
-          website optional, the NDA chip, and the send in the intent's words. */}
+          website optional, the NDA checkbox, and the send in the intent's words. */}
       {(['review', 'capacity', 'quote'] as const).map((intent, i) => (
         <CtaSection
           key={`form-${intent}`}

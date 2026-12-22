@@ -1,8 +1,8 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
-import { Button, Chip, Cluster, Icon, Input, Layout } from '@/components';
+import { Button, Chip, Cluster, Icon, Input, Layout, Tooltip } from '@/components';
 import { track } from '@/lib/analytics';
 import { cx } from '@/lib/cx';
 import { FORMS_MOCKED } from '@/lib/form-mock';
@@ -10,6 +10,8 @@ import { type Receipt, updateReceipt } from '@/lib/form-store';
 import { ENDPOINTS } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
+import { OverlaySplit } from './EnquiryOverlay';
+import { type Flight, ReplyFlight, ReplyStill } from './ReplyDrawing';
 import { type SalesCopy, withEmail } from './sales-copy';
 
 /*
@@ -18,10 +20,14 @@ import { type SalesCopy, withEmail } from './sales-copy';
  * at most one optional step, which never gates anything: the enquiry is complete already.
  *
  *   review     no step in this release (booking comes later): the "no calendar" line.
- *   capacity   "When would you ideally like someone to start?": one tap saves it, "Change" reopens.
- *   quote      "Already have a brief?": a link field, saved, then Replace or Remove.
+ *   capacity   "When would you ideally like someone to start?": one tap saves it, a pen reopens it.
+ *   quote      "Already have a brief?": a link field, saved, then a pen replaces and a bin removes.
  *   unsure     no step.
  *   NDA, or a message that mentions confidentiality: their own words and no step.
+ *
+ * The drawing says the message went and a reply is coming (ReplyDrawing): beside the words in the
+ * popup, over them in the sheet and on the page. A step left alone is simply left: there is no Skip
+ * (Devagya, 22 Dec 2026).
  *
  * A step is saved onto the same enquiry with the key the CMS handed back (lib/form-store holds it for
  * the tab), and its result is kept on the receipt, so reopening the intent shows what was saved. A
@@ -29,14 +35,16 @@ import { type SalesCopy, withEmail } from './sales-copy';
  */
 
 type Props = {
-  className: string;
+  className?: string;
   draftKey: string;
   receipt: Receipt;
   copy: SalesCopy;
-  art: ReactNode;
+  /** The form as it stood at the send, while the drawing plays from it. */
+  flight?: Flight;
+  onLanded?: () => void;
   /** The receipt has just replaced the form: focus moves to its heading. */
   justSent: boolean;
-  /** The form's height, which the page's card keeps. */
+  /** The height the form had, which the page's card and the popup keep. */
   minBlock?: number;
   inSheet?: boolean;
   onDone?: () => void;
@@ -66,7 +74,8 @@ export function SalesReceipt({
   draftKey,
   receipt,
   copy,
-  art,
+  flight,
+  onLanded,
   justSent,
   minBlock,
   inSheet = false,
@@ -144,38 +153,54 @@ export function SalesReceipt({
     return true;
   }
 
-  const failure =
-    saving === 'failed' ? (
-      <Layout rowGap="tight" justifyItems="center">
-        <p className={cx(styles.dressLine, styles.statusError)} role="alert">
-          {copy.errors.update}
-        </p>
-        <Button
-          type="button"
-          emphasis="outline"
-          tone="primary"
-          size="sm"
-          onClick={() => {
-            const detail = pending.current;
-            if (detail) void save(detail, detailToReceipt(detail));
-          }}
-        >
-          Try again
-        </Button>
-      </Layout>
+  function retry() {
+    const detail = pending.current;
+    if (detail) void save(detail, detailToReceipt(detail));
+  }
+
+  const playing = Boolean(flight);
+  const rise = (order: 1 | 2 | 3) =>
+    playing ? { className: styles.rise, 'data-rise': String(order) } : {};
+
+  const pane = (
+    <div
+      className={cx(styles.pane, !inSheet && styles.paneCard)}
+      data-reply-pane=""
+      data-playing={playing ? '' : undefined}
+      data-sheet-cover=""
+    >
+      <div className={styles.paneArt}>
+        <ReplyStill moment="sent" hidden={playing} />
+      </div>
+    </div>
+  );
+  const ask =
+    step === 'capacity' ? (
+      <CapacityStep
+        receipt={receipt}
+        copy={copy}
+        saving={saving}
+        onRetry={retry}
+        onSave={(value) => save({ startWindow: value }, { startWindow: value || undefined })}
+      />
+    ) : step === 'quote' ? (
+      <QuoteStep
+        receipt={receipt}
+        copy={copy}
+        saving={saving}
+        onSave={(link) =>
+          link
+            ? save({ briefLink: link }, { briefLink: link })
+            : save({ clearBriefLink: true }, { briefLink: undefined })
+        }
+      />
     ) : null;
 
-  return (
-    <div
-      className={className}
-      style={minBlock ? ({ '--enq-sent-block': `${minBlock}px` } as CSSProperties) : undefined}
-    >
-      <Layout rowGap="block" fillFirst align="center" className={styles.sentStack}>
-        <Layout rowGap="block" justifyItems="center">
-          <span className={styles.sentArt} aria-hidden="true">
-            {art}
-          </span>
-          <Layout rowGap="tight" justifyItems="center">
+  const main = (
+    <Layout rowGap="block" fillFirst align={inSheet ? 'center' : 'start'}>
+      <Layout rowGap="block">
+        <div {...rise(1)}>
+          <Layout rowGap="tight">
             <h3
               className={styles.sentHeading}
               ref={headingRef}
@@ -188,58 +213,71 @@ export function SalesReceipt({
             {/* The address as text, never as markup (spec § 3). */}
             <p className={styles.sentBody}>{withEmail(words.body, receipt.email)}</p>
           </Layout>
-        </Layout>
-        {step === 'capacity' ? (
-          <div className={styles.sentAsk}>
-            <CapacityStep
-              receipt={receipt}
-              copy={copy}
-              saving={saving}
-              onSave={(value) =>
-                save({ startWindow: value }, { startWindow: value || undefined })
-              }
-            />
-            {failure}
-          </div>
-        ) : step === 'quote' ? (
-          <div className={styles.sentAsk}>
-            <QuoteStep
-              receipt={receipt}
-              copy={copy}
-              saving={saving}
-              onSave={(link) =>
-                link
-                  ? save({ briefLink: link }, { briefLink: link })
-                  : save({ clearBriefLink: true }, { briefLink: undefined })
-              }
-            />
-            {failure}
-          </div>
-        ) : null}
-        {onStartAnother || onDone ? (
-          <div className={cx(styles.sentAsk, inSheet && styles.sheetEnd)}>
-            <Cluster colGap="block" rowGap="text" justify="center" align="center">
-              {onDone ? (
-                <Button
-                  type="button"
-                  emphasis="solid"
-                  tone="primary"
-                  size="md"
-                  block="until-md"
-                  onClick={onDone}
-                >
-                  Done
-                </Button>
-              ) : null}
-              {onStartAnother ? (
-                <Button type="button" emphasis="link" tone="neutral" size="md" onClick={onStartAnother}>
-                  {copy.startAnother}
-                </Button>
-              ) : null}
-            </Cluster>
+        </div>
+        {ask ? (
+          <div {...rise(2)}>
+            <div className={styles.sentAsk}>{ask}</div>
           </div>
         ) : null}
       </Layout>
+      {onStartAnother || onDone ? (
+        <div {...rise(3)}>
+          {/* Done first for the keyboard and on a phone, where the two stack; beside each other the
+              reset sits to its left (Devagya, 22 Dec 2026). */}
+          <Layout
+            columns={onDone ? { md: ['auto', 'auto'] } : undefined}
+            reverse={onDone ? { md: true } : undefined}
+            justify={onDone ? 'end' : 'start'}
+            justifyItems={onDone ? undefined : 'start'}
+            colGap="tight"
+            rowGap="tight"
+            className={inSheet ? styles.sheetEnd : undefined}
+          >
+            {onDone ? (
+              <Button
+                type="button"
+                emphasis="solid"
+                tone="primary"
+                size="md"
+                block="until-md"
+                onClick={onDone}
+              >
+                Done
+              </Button>
+            ) : null}
+            {onStartAnother ? (
+              <Button
+                type="button"
+                emphasis="ghost"
+                tone="neutral"
+                size="md"
+                block={onDone ? 'until-md' : undefined}
+                onClick={onStartAnother}
+              >
+                {copy.startAnother}
+              </Button>
+            ) : null}
+          </Layout>
+        </div>
+      ) : null}
+    </Layout>
+  );
+  const move = flight ? <ReplyFlight flight={flight} onEnd={() => onLanded?.()} /> : null;
+
+  return inSheet ? (
+    <OverlaySplit grow="aside" minBlock={minBlock} aside={pane} over={move}>
+      {main}
+    </OverlaySplit>
+  ) : (
+    <div
+      className={cx(styles.sentCard, className)}
+      style={minBlock ? { minBlockSize: minBlock } : undefined}
+    >
+      <Layout rowGap="block" fillLast>
+        {pane}
+        {main}
+      </Layout>
+      {move}
     </div>
   );
 }
@@ -251,46 +289,121 @@ function detailToReceipt(detail: Record<string, string | boolean>): Partial<Rece
   return { briefLink: detail.briefLink as string };
 }
 
+/** An answer already saved: what it is, and its icon controls at the row's end. */
+function SavedRow({ line, value, children }: { line: string; value: string; children: ReactNode }) {
+  return (
+    <Layout rowGap="inline">
+      <p className={styles.sentBody} role="status">
+        {line}
+      </p>
+      <Cluster nowrap colGap="text" align="center" justify="between">
+        <span className={styles.savedValue}>{value}</span>
+        <Cluster nowrap colGap="inline">
+          {children}
+        </Cluster>
+      </Cluster>
+    </Layout>
+  );
+}
+
+function IconAction({
+  id,
+  icon,
+  label,
+  disabled,
+  onClick,
+}: {
+  id?: string;
+  icon: 'pen' | 'trash-bin-trash';
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip label={label}>
+      <Button
+        type="button"
+        id={id}
+        iconOnly
+        emphasis="ghost"
+        tone="primary"
+        size="md"
+        extendHitArea
+        aria-label={label}
+        disabled={disabled}
+        icon={<Icon name={icon} />}
+        onClick={onClick}
+      />
+    </Tooltip>
+  );
+}
+
+/** A step's error, under it: the enquiry itself is safe. */
+function StepError({ id, message }: { id?: string; message: string }) {
+  return (
+    <div className={styles.message} id={id} role="alert">
+      <Cluster colGap="tight" align="start" nowrap>
+        <Icon name="danger-triangle" />
+        <span>{message}</span>
+      </Cluster>
+    </div>
+  );
+}
+
+/** Keep the keyboard where the reader was working when one control replaces another. */
+function useFocusAfter(id: string, when: unknown) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const root = document.getElementById(id);
+    const target = root?.matches('input, button')
+      ? root
+      : (root?.querySelector<HTMLElement>('input:checked') ?? root?.querySelector<HTMLElement>('input'));
+    target?.focus({ preventScroll: true });
+  }, [id, when]);
+}
+
 /* ── Capacity: when should someone start ───────────────────────────────────────────────────── */
 
 function CapacityStep({
   receipt,
   copy,
   saving,
+  onRetry,
   onSave,
 }: {
   receipt: Receipt;
   copy: SalesCopy;
   saving: Saving;
+  onRetry: () => void;
   onSave: (value: string) => Promise<boolean>;
 }) {
   const id = useId();
   const [open, setOpen] = useState(!receipt.startWindow);
-  const [skipped, setSkipped] = useState(false);
   const chosen = copy.capacity.choices.find((choice) => choice.value === receipt.startWindow);
-  if (skipped && !receipt.startWindow) return null;
+  useFocusAfter(id, open);
   if (!open && chosen) {
     return (
-      <Layout rowGap="tight" justifyItems="center">
-        <p className={styles.sentBody} role="status">
-          {copy.capacity.saved}
-        </p>
-        <Cluster colGap="text" align="baseline" justify="center">
-          <span className={styles.labelVisible}>{chosen.label}</span>
-          <Button type="button" emphasis="link" tone="primary" size="sm" onClick={() => setOpen(true)}>
-            {copy.capacity.change}
-          </Button>
-        </Cluster>
-      </Layout>
+      <SavedRow line={copy.capacity.saved} value={chosen.label}>
+        <IconAction id={id} icon="pen" label={copy.capacity.change} onClick={() => setOpen(true)} />
+      </SavedRow>
     );
   }
   return (
-    <fieldset className={styles.group} aria-labelledby={`${id}-q`} disabled={saving === 'saving'}>
-      <Layout rowGap="text" justifyItems="center">
+    <fieldset
+      id={id}
+      className={styles.group}
+      aria-labelledby={`${id}-q`}
+      disabled={saving === 'saving'}
+    >
+      <Layout rowGap="text">
         <span id={`${id}-q`} className={styles.labelVisible}>
           {copy.capacity.question}
         </span>
-        <Cluster colGap="tight" rowGap="tight" justify="center">
+        <Cluster colGap="tight" rowGap="tight">
           {copy.capacity.choices.map((choice) => (
             <Chip
               key={choice.value}
@@ -298,28 +411,26 @@ function CapacityStep({
               name={`${id}-start`}
               value={choice.value}
               checked={receipt.startWindow === choice.value}
+              /* Saved on tap: no second submit (spec § 3). The one already saved closes the question. */
+              onClick={() => {
+                if (receipt.startWindow === choice.value) setOpen(false);
+              }}
               onChange={async () => {
-                /* Saved on tap: no second submit (spec § 3). */
                 if (await onSave(choice.value)) setOpen(false);
               }}
             >
               {choice.label}
             </Chip>
           ))}
-          <Button
-            type="button"
-            emphasis="link"
-            tone="neutral"
-            size="sm"
-            onClick={async () => {
-              /* Skip leaves the date unset, clearing one saved before. */
-              if (receipt.startWindow && !(await onSave(''))) return;
-              setSkipped(true);
-            }}
-          >
-            {copy.capacity.skip}
-          </Button>
         </Cluster>
+        {saving === 'failed' ? (
+          <Layout rowGap="tight" justifyItems="start">
+            <StepError message={copy.errors.update} />
+            <Button type="button" emphasis="outline" tone="primary" size="sm" onClick={onRetry}>
+              Try again
+            </Button>
+          </Layout>
+        ) : null}
       </Layout>
     </fieldset>
   );
@@ -339,114 +450,84 @@ function QuoteStep({
   onSave: (link: string | null) => Promise<boolean>;
 }) {
   const id = useId();
-  const [mode, setMode] = useState<'ask' | 'field' | 'later'>('ask');
+  const [open, setOpen] = useState(!receipt.briefLink);
   const [message, setMessage] = useState('');
-  /* Input takes no ref: the field is found by its id. */
-  const field = () => {
-    const control = document.getElementById(`${id}-link`);
-    return control instanceof HTMLInputElement ? control : null;
-  };
-  useEffect(() => {
-    if (mode === 'field') field()?.focus();
-    // `field` reads the DOM by a stable id.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  useFocusAfter(id, open);
+  const shown = (link: string) => link.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
-  if (mode === 'later') return null;
-
-  if (receipt.briefLink && mode !== 'field') {
+  if (!open && receipt.briefLink) {
     return (
-      <Layout rowGap="tight" justifyItems="center">
-        <p className={styles.sentBody} role="status">
-          {copy.quote.saved}
-        </p>
-        <Cluster colGap="block" justify="center">
-          <Button type="button" emphasis="link" tone="primary" size="sm" onClick={() => setMode('field')}>
-            {copy.quote.replace}
-          </Button>
-          <Button
-            type="button"
-            emphasis="link"
-            tone="neutral"
-            size="sm"
+      <Layout rowGap="tight">
+        <SavedRow line={copy.quote.saved} value={shown(receipt.briefLink)}>
+          <IconAction id={id} icon="pen" label={copy.quote.replace} onClick={() => setOpen(true)} />
+          <IconAction
+            icon="trash-bin-trash"
+            label={copy.quote.remove}
             disabled={saving === 'saving'}
-            onClick={() => void onSave(null)}
-          >
-            {copy.quote.remove}
-          </Button>
-        </Cluster>
-      </Layout>
-    );
-  }
-
-  if (mode === 'ask') {
-    return (
-      <Layout rowGap="text" justifyItems="center">
-        <span className={styles.labelVisible}>{copy.quote.question}</span>
-        <Cluster colGap="block" rowGap="tight" justify="center" align="center">
-          <Button type="button" emphasis="outline" tone="primary" size="sm" onClick={() => setMode('field')}>
-            {copy.quote.share}
-          </Button>
-          <Button type="button" emphasis="link" tone="neutral" size="sm" onClick={() => setMode('later')}>
-            {copy.quote.later}
-          </Button>
-        </Cluster>
+            onClick={async () => {
+              if (await onSave(null)) setOpen(true);
+            }}
+          />
+        </SavedRow>
+        {saving === 'failed' ? <StepError message={copy.errors.update} /> : null}
       </Layout>
     );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = field()?.value ?? '';
-    const link = briefUrl(value);
+    const field = event.currentTarget.elements.namedItem('brief');
+    if (!(field instanceof HTMLInputElement)) return;
+    const link = briefUrl(field.value);
     if (!link) {
-      setMessage('Enter a link that starts with https://');
-      field()?.focus();
+      setMessage('Enter a link such as docs.example.com/brief');
+      field.focus();
       return;
     }
     setMessage('');
-    if (await onSave(link)) setMode('ask');
+    if (await onSave(link)) setOpen(false);
   }
 
+  const failed = saving === 'failed' && !message;
   return (
-    <form onSubmit={submit} noValidate className={styles.receiptLink}>
+    <form onSubmit={submit} noValidate>
       <Layout rowGap="tight">
-        <label className={styles.labelVisible} htmlFor={`${id}-link`}>
-          {copy.quote.fieldLabel}
+        <label className={styles.labelVisible} htmlFor={id}>
+          {copy.quote.question}
         </label>
-        <Cluster colGap="tight" rowGap="tight" nowrap align="center">
+        <Layout columns={{ base: [1, 'auto'] }} colGap="tight" align="center">
           <Input
-            id={`${id}-link`}
-            type="url"
+            id={id}
+            name="brief"
+            type="text"
+            affix="https://"
             inputMode="url"
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
             appearance="fill"
             scale="md"
-            defaultValue={receipt.briefLink ?? ''}
+            defaultValue={receipt.briefLink ? shown(receipt.briefLink) : ''}
             invalid={Boolean(message)}
             disabled={saving === 'saving'}
-            aria-describedby={`${id}-hint ${id}-msg`}
+            aria-describedby={message || failed ? `${id}-msg` : `${id}-hint`}
+            onInput={(event) => {
+              const control = event.currentTarget;
+              if (/^\s*https?:\/\//i.test(control.value)) control.value = control.value.replace(/^\s*https?:\/\//i, '');
+            }}
           />
-          <Button type="submit" emphasis="solid" tone="primary" size="md" busy={saving === 'saving'}>
-            {copy.quote.add}
+          <Button type="submit" emphasis="outline" tone="primary" size="md" busy={saving === 'saving'}>
+            {failed ? 'Try again' : copy.quote.add}
           </Button>
-        </Cluster>
+        </Layout>
         {/* The hint and the message share one line, as the form's fields do. */}
-        <div>
-          <p className={styles.hint} id={`${id}-hint`} hidden={Boolean(message)}>
+        {message || failed ? (
+          <StepError id={`${id}-msg`} message={message || copy.errors.update} />
+        ) : (
+          <p className={styles.hint} id={`${id}-hint`}>
             {copy.quote.hint}
           </p>
-          <div className={styles.message} id={`${id}-msg`} aria-live="polite">
-            {message ? (
-              <Cluster colGap="tight" align="center" nowrap>
-                <Icon name="close-circle" />
-                <span>{message}</span>
-              </Cluster>
-            ) : null}
-          </div>
-        </div>
+        )}
       </Layout>
     </form>
   );

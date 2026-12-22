@@ -38,7 +38,6 @@ type Setting = {
   capacityChoiceAsap: Text;
   capacityChoiceMonth: Text;
   capacityChoiceLater: Text;
-  capacityChoiceSkip: Text;
   proofProjects: Text;
   proofCountries: Text;
   proofRatingText: Text;
@@ -131,7 +130,6 @@ export const getPublishedEnquiryCopy = cache(async (): Promise<EnquiryCopy> => {
         ...choice,
         label: or(labels[choice.value], choice.label),
       })),
-      skip: or(setting.capacityChoiceSkip, base.capacity.skip),
     },
   };
 });

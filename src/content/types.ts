@@ -2014,15 +2014,11 @@ export type EnquiryCopy = {
   capacity: {
     question: string;
     choices: readonly { value: 'asap' | 'month' | 'later'; label: string }[];
-    skip: string;
     saved: string;
     change: string;
   };
   quote: {
     question: string;
-    share: string;
-    later: string;
-    fieldLabel: string;
     hint: string;
     add: string;
     saved: string;

@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { Button, Icon } from '@/components';
+import { cx } from '@/lib/cx';
 
 import styles from './BottomSheet.module.css';
 
@@ -23,17 +24,13 @@ export type BottomSheetProps = {
    */
   busy?: boolean;
   /**
-   * What it holds closes on its own foot (the enquiry form's send, kept at the sheet's foot while the
-   * fields scroll): the sheet then leaves out its own bottom inset, so the foot can carry it and keep
-   * air under its button when a keyboard is up.
+   * What it holds runs to the edges and carries its own insets (the enquiry form: a tinted half, a
+   * foot that stays put while the fields scroll). A part marked `data-sheet-cover` also runs up under
+   * the phone's grab strip (the sent view's drawing). Without it the sheet insets what it holds.
    */
-  flushEnd?: boolean;
-  /**
-   * What it is from 768. `sheet` (default): a sheet at the bottom edge at every width. `dialog`: a
-   * popup in the middle of the screen (the enquiry spec's contextual popup, 19 Dec 2026), the same
-   * dialog with the same focus, Escape, Close and Back behaviour, only placed and moved differently.
-   */
-  laptop?: 'sheet' | 'dialog';
+  flush?: boolean;
+  /** From 1024 the popup takes two halves side by side (960) rather than one column (560). */
+  wide?: boolean;
   children: ReactNode;
 };
 
@@ -44,18 +41,19 @@ const SWIPE_CLOSE = 80;
 const KEYBOARD_SETTLE = 300;
 
 /**
- * TIER 2 — BottomSheet, a sheet up from a phone's bottom edge over the dimmed page (F.5, the locked
- * bottom-sheet boards on the Enquiry Sent State canvas, 27 Nov 2026).
+ * TIER 2 — BottomSheet: a sheet over the dimmed page on a phone, a popup in the middle of the screen
+ * from 768 (F.5; Jatin's enquiry spec, 19 Dec 2026; the split popup and full-screen sheet, Devagya,
+ * 22 Dec 2026).
  *
  * A native `<dialog>` opened with `showModal()`: it sits in the top layer, the page behind is inert,
  * dimmed and held still, focus moves into it and goes back to whatever opened it when it closes.
- * Escape, a press on the dimmed page and a swipe down on the grab mark close it.
+ * Escape, Back, Close, a press on the dimmed page and, on a phone, a swipe down on the strip at its
+ * top close it.
  *
- * It fits the screen the keyboard leaves: while a keyboard is up the sheet stands on it and gives up
- * height, and the field being typed in is scrolled into view inside it. What it holds scrolls inside
- * it, so a part of the content can stick to its foot (the form's send). When what it holds changes
- * height (the form becoming its sent view), the sheet eases to the new height: the one height change
- * the form system allows (owner, 27 Nov 2026).
+ * On a phone it is the height of the screen, the page showing only at its rounded top corners. While a
+ * keyboard is up it stands on it and gives up height, and the field being typed in is scrolled into
+ * view inside it. Its strip (the grab mark and Close) stays put while what it holds scrolls under it,
+ * and draws a line and a soft shadow only while something is under it.
  *
  * It opens only because the caller says so: never on arrival, on scroll or on exit intent.
  */
@@ -64,8 +62,8 @@ export function BottomSheet({
   onClose,
   label,
   busy = false,
-  flushEnd = false,
-  laptop = 'sheet',
+  flush = false,
+  wide = false,
   children,
 }: BottomSheetProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -138,8 +136,8 @@ export function BottomSheet({
     };
   }, [open]);
 
-  /* More below: while what it holds runs on under the sheet's foot, the dialog says so
-     (`data-more-below`), so a foot that sticks there can draw a shadow above itself. */
+  /* What is hidden past its edges: `data-more-above` while something has scrolled under the strip,
+     `data-more-below` while what it holds runs on under its foot, so each edge can show it. */
   useEffect(() => {
     const dialog = ref.current;
     const scroll = scrollRef.current;
@@ -147,6 +145,7 @@ export function BottomSheet({
     const check = () => {
       const more = scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 1;
       dialog.toggleAttribute('data-more-below', more);
+      dialog.toggleAttribute('data-more-above', scroll.scrollTop > 1);
     };
     check();
     scroll.addEventListener('scroll', check, { passive: true });
@@ -159,32 +158,29 @@ export function BottomSheet({
     };
   }, [open]);
 
-  /* The height follows what it holds, and eases there once the sheet has been shown. */
+  /* The popup's height is what it holds. */
   useLayoutEffect(() => {
     const dialog = ref.current;
     const content = contentRef.current;
     if (!open || !dialog || !content || typeof ResizeObserver === 'undefined') return;
-    let first = true;
-    const follow = () => {
+    const follow = () =>
       dialog.style.setProperty('--bsh-height', `${Math.ceil(content.offsetHeight)}px`);
-      if (first) {
-        first = false;
-        window.requestAnimationFrame(() => dialog.setAttribute('data-settled', ''));
-      }
-    };
     follow();
     const observer = new ResizeObserver(follow);
     observer.observe(content);
-    return () => {
-      observer.disconnect();
-      dialog.removeAttribute('data-settled');
-    };
+    return () => observer.disconnect();
   }, [open]);
+
+  const release = () => {
+    swipe.current = null;
+    ref.current?.style.removeProperty('--bsh-drag');
+    ref.current?.removeAttribute('data-dragging');
+  };
 
   return (
     <dialog
       ref={ref}
-      className={laptop === 'dialog' ? `${styles.sheet} ${styles.dialog}` : styles.sheet}
+      className={cx(styles.sheet, wide && styles.wide)}
       aria-label={label}
       /* Escape, a press outside and a swipe all end in the native close event. */
       onClose={onClose}
@@ -219,55 +215,53 @@ export function BottomSheet({
         }, KEYBOARD_SETTLE);
       }}
     >
-      <div className={styles.scroll} ref={scrollRef}>
-        <div
-          className={flushEnd ? `${styles.content} ${styles.flushEnd}` : styles.content}
-          ref={contentRef}
-        >
-          {/* The grab mark, and the strip round it that takes a swipe down. Decoration to a screen
-              reader: Escape and the page's dimmed edge close the sheet for everyone. */}
-          <div
-            className={styles.grab}
-            aria-hidden="true"
-            onPointerDown={(event) => {
-              if (busy) return;
-              swipe.current = { start: event.clientY, dy: 0 };
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerMove={(event) => {
-              if (!swipe.current || !ref.current) return;
-              const dy = Math.max(0, event.clientY - swipe.current.start);
-              swipe.current.dy = dy;
-              ref.current.style.setProperty('--bsh-drag', `${dy}px`);
-            }}
-            onPointerUp={() => {
-              const dy = swipe.current?.dy ?? 0;
-              swipe.current = null;
-              ref.current?.style.removeProperty('--bsh-drag');
-              if (dy > SWIPE_CLOSE) ref.current?.close();
-            }}
-            onPointerCancel={() => {
-              swipe.current = null;
-              ref.current?.style.removeProperty('--bsh-drag');
-            }}
-          >
-            <span className={styles.handle} />
-          </div>
-          <span className={styles.close}>
-            <Button
-              type="button"
-              iconOnly
-              emphasis="ghost"
-              tone="neutral"
-              size="sm"
-              aria-label="Close"
-              disabled={busy}
-              icon={<Icon name="chrome-close" />}
-              onClick={() => ref.current?.close()}
-            />
-          </span>
-          <div className={styles.body}>{children}</div>
+      <div className={styles.scroll} ref={scrollRef} data-sheet-scroll="">
+        <div className={cx(styles.content, flush && styles.flush)} ref={contentRef}>
+          {children}
         </div>
+      </div>
+      {/* The strip along a phone's top edge: it takes the swipe, and what the sheet holds scrolls
+          under it. After the content in the DOM, so Close is reached after what it closes; decoration
+          to a screen reader apart from that button. */}
+      <div className={styles.strip}>
+        <div
+          className={styles.grab}
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            if (busy) return;
+            swipe.current = { start: event.clientY, dy: 0 };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            ref.current?.setAttribute('data-dragging', '');
+          }}
+          onPointerMove={(event) => {
+            if (!swipe.current || !ref.current) return;
+            const dy = Math.max(0, event.clientY - swipe.current.start);
+            swipe.current.dy = dy;
+            ref.current.style.setProperty('--bsh-drag', `${dy}px`);
+          }}
+          onPointerUp={() => {
+            const dy = swipe.current?.dy ?? 0;
+            release();
+            if (dy > SWIPE_CLOSE) ref.current?.close();
+          }}
+          onPointerCancel={release}
+        >
+          <span className={styles.handle} />
+        </div>
+        <span className={styles.close}>
+          <Button
+            type="button"
+            iconOnly
+            emphasis="ghost"
+            tone="neutral"
+            size="md"
+            extendHitArea
+            aria-label="Close"
+            disabled={busy}
+            icon={<Icon name="chrome-close" />}
+            onClick={() => ref.current?.close()}
+          />
+        </span>
       </div>
     </dialog>
   );

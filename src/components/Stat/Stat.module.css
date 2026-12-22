@@ -55,6 +55,28 @@
   text-transform: var(--text-mono-case);
 }
 
+.sizeSm {
+  row-gap: var(--gap-tight);
+  padding-block-start: var(--gap-text);
+}
+
+.sizeSm::before {
+  inline-size: var(--stat-mark-length-sm);
+}
+
+.sizeSm .value {
+  font: var(--stat-value-text-sm);
+  letter-spacing: var(--stat-value-tracking-sm);
+  text-transform: var(--text-mono-case);
+}
+
+/* A glyph beside the figure, centred on it rather than on its baseline. */
+.glyph {
+  display: inline-flex;
+  align-self: center;
+  color: var(--stat-value-ink);
+}
+
 .unit {
   white-space: nowrap;
   font: var(--stat-unit-text);
