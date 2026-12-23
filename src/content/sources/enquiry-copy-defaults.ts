@@ -18,7 +18,7 @@ export const ENQUIRY_COPY_DEFAULTS: EnquiryCopy = {
       hint: 'A sentence or two is enough.',
       submit: 'Book a free product review',
       receiptHeading: 'We’ve received your review request.',
-      receiptBody: 'We have your request. We’ll email you within one business day to arrange a time.',
+      receiptBody: 'We’ll email you within one business day to arrange a time.',
     },
     capacity: {
       heading: 'What would you like a designer to take off your plate?',
