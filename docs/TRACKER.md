@@ -224,8 +224,9 @@ box inside the article, was preferred on 26 Nov. The box variants need more thou
             events and the footer newsletter's `newsletter_signup`).
       - [ ] § 4 Tag Manager: `cta_id` and `intent` on the existing lead tag, which keeps the name
             `form_submission` (Devagya, 3 Dec).
-      - [ ] § 5 Tag Manager: the Google tag, Hotjar and Factors.ai fire once per page (today on up to six
-            triggers each); the old site's leftovers deleted; publish.
+      - [ ] § 5 Tag Manager: Hotjar and Factors.ai deleted (Jatin, 17 Nov;
+            decisions/2026-11-17-tracking-loads-after-the-page); the Google tag fires once per page; the
+            old site's leftovers deleted; Audit Tool changes kept out; publish.
 
       **GROUP B · ON THE DAY F.17 GOES LIVE. Not before.**
       - [ ] § 6 GA4: Form interactions off, after checking `form_submit` is not a key event.
