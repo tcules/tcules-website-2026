@@ -23,23 +23,10 @@ function bands(sections: ListingPage['before']) {
       return (
         <PublishedSection key={section.key} section={section} route={ROUTES.caseStudies} />
       );
-    const headingId = section.heading ? `${section.id ?? section.key}-heading` : undefined;
     return (
-      <Section
-        key={section.key}
-        id={section.id}
-        surface={section.surface}
-        data-band="H"
-        aria-labelledby={headingId}
-      >
+      <Section key={section.key} id={section.id} surface={section.surface} data-band="H">
         {/* The client logos as the slow ticker (owner, 23 Nov 2026; decisions/2026-11-23-client-logos-are-the-ticker). */}
-        <LogoGrid
-          arrangement="ticker"
-          marks={section.marks}
-          context={section.heading}
-          contextAs="h2"
-          headingId={headingId}
-        />
+        <LogoGrid arrangement="ticker" marks={section.marks} />
       </Section>
     );
   });
