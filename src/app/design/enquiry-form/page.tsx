@@ -685,7 +685,7 @@ export default function EnquiryFormSpecimenPage() {
           key={`form-${intent}`}
           eyebrow={`Form · ${intent}`}
           heading={`The ${intent} enquiry`}
-          body={['Pick “Need an NDA first?”: the message may stay empty and the send asks for the NDA.']}
+          body={['Pick “Need an NDA first?”: the send asks for the NDA; the message is still needed.']}
           form={
             <EnquiryForm
               action={`${ENDPOINTS.enquiryDesign}?outcome=success`}

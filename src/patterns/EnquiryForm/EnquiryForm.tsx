@@ -826,8 +826,8 @@ export function EnquiryForm(props: EnquiryFormProps) {
   const overlayRef = useRef<HTMLElement>(null);
   /* The commercial enquiry's words, from the CMS (the root layout's SalesCopyProvider). */
   const salesCopy = useSalesCopy();
-  /* "Need an NDA first?" (spec § 2): an explicit flag, reversible, that lets the message and the
-     website go empty and changes the send's words. */
+  /* "Need an NDA first?" (spec § 2): an explicit flag, reversible, that changes the send's words.
+     The message stays required, so our reply always has something to quote (Jatin, 24 Dec 2026). */
   const [nda, setNda] = useState(false);
 
   const variant = props.variant ?? 'enquiry';
@@ -1384,7 +1384,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
 
   /* "Need an NDA first?" (spec § 2): a Checkbox (owner, 21 Dec 2026: a single yes or no, not a chip),
      posting `nda`, so it travels with the draft like any answer. Its line is always there, so ticking
-     it moves nothing; the message's "Optional" and the send's "Request an NDA" say it took. */
+     it moves nothing; the send's "Request an NDA" says it took. */
   function ndaControl(copy: SalesCopy) {
     return (
       <Checkbox
@@ -1409,15 +1409,14 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The engagement whose words the form shows: Contact's pick, else the form's own (spec § 2). */
   const shownIntent: Intent = contactAsks && isIntent(intentValue) ? intentValue : fixedIntent;
   const intentCopy = sales ? salesCopy?.intents[shownIntent] : undefined;
-  /* The free-text question: on a sales form the intent's label and hint from the CMS (spec § 2),
-     optional once an NDA is asked for; elsewhere the page's wording where the set names one. */
+  /* The free-text question: on a sales form the intent's label and hint from the CMS (spec § 2);
+     elsewhere the page's wording where the set names one. */
   const work: FieldSpec = intentCopy
     ? {
         ...FIELD.work,
         label: intentCopy.messageLabel,
         hint: intentCopy.hint,
         empty: 'Tell us a little about what you need.',
-        optional: nda,
       }
     : (props.variant === undefined || props.variant === 'enquiry') && props.workLabel
       ? { ...FIELD.work, label: props.workLabel }
