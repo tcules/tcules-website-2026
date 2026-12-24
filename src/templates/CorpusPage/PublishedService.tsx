@@ -922,22 +922,11 @@ export function SharedSectionView({ section, ctx }: { section: Section; ctx: Ctx
     case 'illustrated':
       return <Illustrated section={section} ctx={ctx} />;
     case 'clients':
-      /* The client wall as the corpus recognition band (H): the heading is the wall's h2 context. */
+      /* The client wall as the corpus recognition band (H). */
       return (
-        <Band
-          id={section.id}
-          data-band="H"
-          surface={section.surface}
-          aria-labelledby={section.headingId}
-        >
+        <Band id={section.id} data-band="H" surface={section.surface}>
           {/* The client logos as the slow ticker (owner, 23 Nov 2026; decisions/2026-11-23-client-logos-are-the-ticker). */}
-          <LogoGrid
-            arrangement="ticker"
-            marks={section.marks}
-            context={section.heading}
-            contextAs="h2"
-            headingId={section.headingId}
-          />
+          <LogoGrid arrangement="ticker" marks={section.marks} />
         </Band>
       );
     case 'cta':

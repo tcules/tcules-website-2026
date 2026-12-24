@@ -186,7 +186,8 @@ export type LogoGridProps = {
    * short head). Below 1024 it stacks.
    *
    * `ticker` (owner, 17 Nov 2026, the page overhaul's hero logos): no boxes — the marks in ONE row
-   * that moves slowly sideways and loops, fading out at both edges, under the context line. Pointing
+   * that moves slowly sideways and loops, fading out at both edges. It carries no line above it and
+   * ignores the head props (owner, 24 Dec 2026; decisions/2026-12-24-logo-ticker-has-no-line). Pointing
    * at the row or giving it keyboard focus pauses it, and the mark under the pointer takes the
    * ground's full ink. There is no pause button (owner, 17 Nov 2026). With reduced motion nothing
    * moves: the row gives way to the boxed wall (the default density), every mark in view, and on a phone past six
@@ -255,15 +256,7 @@ export function LogoGrid({
   className,
 }: LogoGridProps) {
   if (arrangement === 'ticker') {
-    return (
-      <Ticker
-        marks={marks}
-        context={context}
-        contextAs={contextAs}
-        headingId={headingId}
-        className={className}
-      />
-    );
+    return <Ticker marks={marks} className={className} />;
   }
 
   const compact = density === 'compact';
@@ -375,14 +368,7 @@ export function LogoGrid({
  * reader hears each client once. The row's own box is focusable so a keyboard user can stop it, and
  * it is a labelled region so that focus lands somewhere named.
  */
-function Ticker({
-  marks,
-  context,
-  contextAs,
-  headingId,
-  className,
-}: Pick<LogoGridProps, 'marks' | 'context' | 'contextAs' | 'headingId' | 'className'>) {
-  const Context = contextAs ?? 'h2';
+function Ticker({ marks, className }: Pick<LogoGridProps, 'marks' | 'className'>) {
   const set = () => (
     <Cluster as="ul" nowrap>
       {marks.map((mark) => (
@@ -408,8 +394,7 @@ function Ticker({
     <div
       className={styles.ticker}
       role="region"
-      aria-labelledby={context ? headingId : undefined}
-      aria-label={context ? undefined : 'Client logos'}
+      aria-label="Client logos"
       tabIndex={0}
     >
       <div className={styles.tickerFade}>
@@ -427,7 +412,7 @@ function Ticker({
   /* With reduced motion the row does not move, so it is not drawn at all: the boxed wall stands in
      for it (owner, 19 Nov 2026: "just show the logogrid on reduced motion from before"), the approved
      default wall (at most four across, so the last row closes on a pair: compact's six left 22 marks
-     on a half row), no head of its own (the context line above serves both). Only one of
+     on a half row), no head of its own. Only one of
      the two is ever displayed, so a screen reader hears each client once. On a phone past six marks
      the wall folds behind a toggle (TickerFold). */
   const wall = (
@@ -448,14 +433,5 @@ function Ticker({
       </>
     );
 
-  if (!context) return className ? <div className={className}>{body}</div> : body;
-
-  return (
-    <Layout rowGap="block" className={className}>
-      <Context id={headingId} className={styles.context}>
-        {context}
-      </Context>
-      {body}
-    </Layout>
-  );
+  return className ? <div className={className}>{body}</div> : body;
 }
