@@ -35,7 +35,7 @@ export function intentOf(
   return isIntent(value) ? value : undefined;
 }
 
-/** The intent as an event parameter: present only when known, so an event never says `undefined`. */
+/** The intent as an event parameter: present only when known. */
 export function withIntent(intent: Intent | undefined): { intent?: Intent } {
   return intent ? { intent } : {};
 }
@@ -101,6 +101,33 @@ type AcceptedParams = {
 
 export type AnalyticsEvent = keyof EventParams;
 
+/* Every parameter any event carries. The newsletter's is left out: it has none, and its index
+   signature would widen the union to any string. */
+type EventWithParams = Exclude<AnalyticsEvent, 'newsletter_signup'>;
+type ParamName = { [E in EventWithParams]: keyof EventParams[E] }[EventWithParams];
+
+/*
+ * Tag Manager remembers a pushed value until the page reloads, and moving between pages here is not a
+ * reload. Without this, an enquiry sent after scrolling to the form would report the button pressed
+ * for an earlier one. So every push first clears the parameters its event does not carry: an explicit
+ * `undefined` empties the remembered value. Typed as a full record, so a new parameter that is not
+ * listed here fails the typecheck.
+ */
+const CLEARED: Record<ParamName, undefined> = {
+  cta_id: undefined,
+  destination: undefined,
+  detail_type: undefined,
+  entry: undefined,
+  field_names: undefined,
+  form_type: undefined,
+  intent: undefined,
+  origin_route: undefined,
+  placement: undefined,
+  reason: undefined,
+  surface: undefined,
+  trigger: undefined,
+};
+
 type DataLayerWindow = Window & { dataLayer?: Record<string, unknown>[] };
 
 /** Push one event. Never throws: analytics must not change what the page does. */
@@ -109,7 +136,7 @@ export function track<E extends AnalyticsEvent>(event: E, params: EventParams[E]
   try {
     const w = window as DataLayerWindow;
     w.dataLayer = w.dataLayer ?? [];
-    w.dataLayer.push({ event, ...params });
+    w.dataLayer.push({ ...CLEARED, event, ...params });
     if (process.env.NODE_ENV === 'development') console.debug('[analytics]', event, params);
   } catch {
     /* A frozen or replaced dataLayer: the page carries on without the event. */

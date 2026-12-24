@@ -129,7 +129,9 @@ rather than a placeholder that would show up in reports.
 6. Click **Triggering** and choose `CE - Form events`.
 7. Name the tag `GA4 - Form events` and click **Save**.
 
-Each event only uses some of these parameters. The rest are empty for that event and are not sent.
+Each event only uses some of these parameters. Tag Manager remembers a value until the page reloads, so
+the website clears every parameter an event does not use as it sends that event (`track()` in
+`src/lib/analytics.ts`). The rest are therefore empty for that event and are not sent.
 `newsletter_signup`, the footer newsletter's sign-up, uses none of them.
 
 ### 4 · Tag Manager: the lead's new name, and three more parameters on the lead tag

@@ -34,11 +34,32 @@ test('an event is pushed to the data layer as names and values, and never throws
   globalThis.window = {};
   track('enquiry_accepted', { origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' });
   track('form_validation_error', { form_type: 'sales', field_names: 'email,name' });
-  assert.deepEqual(globalThis.window.dataLayer, [
+  /* Without the cleared parameters, which the next test covers. */
+  assert.deepEqual(JSON.parse(JSON.stringify(globalThis.window.dataLayer)), [
     { event: 'enquiry_accepted', origin_route: '/services', placement: 'close', cta_id: '/services_hero', intent: 'quote' },
     { event: 'form_validation_error', form_type: 'sales', field_names: 'email,name' },
   ]);
   Object.defineProperty(globalThis.window, 'dataLayer', { value: Object.freeze([]), writable: false });
   assert.doesNotThrow(() => track('form_send_error', { form_type: 'sales', reason: 'network' }));
+  delete globalThis.window;
+});
+
+test('an event clears the values an earlier one left in Tag Manager', () => {
+  globalThis.window = {};
+  /* Tag Manager's memory: each push is written over the last, an explicit undefined included. */
+  const remembered = () => Object.assign({}, ...globalThis.window.dataLayer);
+
+  track('cta_click', { cta_id: '/services_hero', placement: 'hero', destination: 'popup', intent: 'quote' });
+  assert.equal(remembered().cta_id, '/services_hero');
+
+  track('enquiry_accepted', { origin_route: '/about', placement: 'enquiry', surface: 'inline', entry: 'inline_discovery' });
+  assert.equal(remembered().cta_id, undefined);
+  assert.equal(remembered().intent, undefined);
+  assert.equal(remembered().destination, undefined);
+  assert.equal(remembered().entry, 'inline_discovery');
+  assert.equal(remembered().placement, 'enquiry');
+
+  track('newsletter_signup', {});
+  assert.deepEqual(JSON.parse(JSON.stringify(remembered())), { event: 'newsletter_signup' });
   delete globalThis.window;
 });
