@@ -872,6 +872,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
      Once per mount: a page's form does not change its props while the page is open. */
   useEffect(() => {
     if (formType !== 'sales' || props.inSheet || props.showSent) return;
+    /* Only the card dress has the overlay's layout (head, insets, pinned foot). Any other form stays on
+       its page, and the overlay draws the standard enquiry. */
+    if (props.dress?.kind !== 'card') return;
     return registerPageForm(props);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
