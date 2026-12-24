@@ -1415,7 +1415,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     ? {
         ...FIELD.work,
         label: intentCopy.messageLabel,
-        hint: intentCopy.hint,
+        hint: nda && salesCopy ? salesCopy.nda.hint : intentCopy.hint,
         empty: 'Tell us a little about what you need.',
       }
     : (props.variant === undefined || props.variant === 'enquiry') && props.workLabel

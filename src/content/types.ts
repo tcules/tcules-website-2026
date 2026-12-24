@@ -2009,7 +2009,7 @@ export type EnquiryCopy = {
   intents: Record<EnquiryIntentKey, EnquiryIntentCopy>;
   reply: string;
   proof: { projects: string; countries: string; rating: string; ratingUrl: string };
-  nda: { toggle: string; note: string; submit: string; receiptHeading: string; receiptBody: string };
+  nda: { toggle: string; note: string; hint: string; submit: string; receiptHeading: string; receiptBody: string };
   neutral: { receiptHeading: string; receiptBody: string };
   capacity: {
     question: string;

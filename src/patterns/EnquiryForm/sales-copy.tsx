@@ -38,6 +38,7 @@ export type SalesCopy = {
   nda: {
     toggle: string;
     note: string;
+    hint: string;
     submit: string;
     receiptHeading: string;
     receiptBody: string;

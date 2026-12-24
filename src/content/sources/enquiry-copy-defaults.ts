@@ -60,6 +60,8 @@ export const ENQUIRY_COPY_DEFAULTS: EnquiryCopy = {
   nda: {
     toggle: 'Need an NDA first?',
     note: 'Keep details private for now.',
+    /* Stands in for the intent's hint: the message is still required (Jatin, 24 Dec 2026). */
+    hint: 'One line is enough, nothing confidential.',
     submit: 'Request an NDA',
     receiptHeading: 'We’ve received your request.',
     receiptBody:
