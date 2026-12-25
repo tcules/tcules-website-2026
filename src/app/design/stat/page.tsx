@@ -1,4 +1,4 @@
-import { Layout, Section, Stat, type SectionSurface } from '@/components';
+import { Icon, Layout, Section, Stat, type SectionSurface } from '@/components';
 
 import { ROUTES } from '@/lib/routes';
 
@@ -95,6 +95,14 @@ export default function StatSpecimenPage() {
                 <Stat as="li" size="md" value="92%" label={LABEL_CEILING} />
                 <Stat as="li" size="md" value="1,240+" unit="releases" label="Shipped through the same review." />
               </Layout>
+            </Layout>
+          </Specimen>
+
+          <Specimen title="size · sm, with a mark" note="32 at every width, a 24 mark and closer seams: three figures in a narrow panel (the enquiry popup). `mark` is a glyph that belongs to the figure, a rating’s star.">
+            <Layout as="ul" columns={{ base: 3 }} colGap="text">
+              <Stat as="li" size="sm" value="90+" label="Projects" />
+              <Stat as="li" size="sm" value="19" label="Countries" />
+              <Stat as="li" size="sm" value="4.8" mark={<Icon name="star" />} label="On Clutch" />
             </Layout>
           </Specimen>
 

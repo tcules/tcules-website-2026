@@ -18,7 +18,7 @@ export const ENQUIRY_COPY_DEFAULTS: EnquiryCopy = {
       hint: 'A sentence or two is enough.',
       submit: 'Book a free product review',
       receiptHeading: 'We’ve received your review request.',
-      receiptBody: 'We have your request. We’ll email you within one business day to arrange a time.',
+      receiptBody: 'We’ll email you within one business day to arrange a time.',
     },
     capacity: {
       heading: 'What would you like a designer to take off your plate?',
@@ -59,7 +59,9 @@ export const ENQUIRY_COPY_DEFAULTS: EnquiryCopy = {
   },
   nda: {
     toggle: 'Need an NDA first?',
-    note: 'We’ll arrange an NDA first. Keep details private for now.',
+    note: 'Keep details private for now.',
+    /* Stands in for the intent's hint: the message is still required (Jatin, 24 Dec 2026). */
+    hint: 'One line is enough, nothing confidential.',
     submit: 'Request an NDA',
     receiptHeading: 'We’ve received your request.',
     receiptBody:
@@ -77,20 +79,16 @@ export const ENQUIRY_COPY_DEFAULTS: EnquiryCopy = {
       { value: 'month', label: 'Within a month' },
       { value: 'later', label: 'Later' },
     ],
-    skip: 'Skip',
     saved: 'Thanks, we’ve added that to your enquiry.',
     change: 'Change',
   },
   quote: {
-    question: 'Already have a brief?',
-    share: 'Share a brief',
-    later: 'I’ll send it later',
-    fieldLabel: 'Link to your brief',
+    question: 'Already have a brief? Add a link to it.',
     hint: 'Only share a link you’re comfortable giving Tcules. You can also reply to our email.',
     add: 'Add link',
     saved: 'We’ve added the link to your request.',
-    replace: 'Replace',
-    remove: 'Remove',
+    replace: 'Replace link',
+    remove: 'Remove link',
   },
   startAnother: 'Start another enquiry',
   errors: {

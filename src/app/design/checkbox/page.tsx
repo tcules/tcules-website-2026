@@ -31,7 +31,7 @@ const SURFACES = [
   },
 ] as const;
 
-const LINE = 'We’ll arrange an NDA first. Keep details private for now.';
+const LINE = 'Keep details private for now.';
 
 function States({ surface }: { surface: string }) {
   return (

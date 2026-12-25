@@ -159,7 +159,6 @@ export type {
 
 export {
   EnquiryForm,
-  EnquiryOverlayHead,
   SalesCopyProvider,
   usePageForm,
   useSalesCopy,

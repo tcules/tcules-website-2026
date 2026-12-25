@@ -45,9 +45,11 @@ export type ButtonEmphasis = 'solid' | 'ghost' | 'link' | 'outline';
  *   primary  Brandeis blue — the default, and every ghost and link in CONTENT. On the web, blue
  *            means clickable: blue is the recurring foreground accent.
  *   neutral  ink — site CHROME only: the nav's menu triggers and its quiet links, a segmented
- *            filter set. It claims nothing, so it never stands for an action in a band.
+ *            filter set. It claims nothing, so it never stands for an action in a band. Also the
+ *            quiet icon beside a saved answer that edits it.
+ *   destructive  the danger red — an icon-only ghost that removes what it sits beside.
  */
-export type ButtonTone = 'primary' | 'neutral';
+export type ButtonTone = 'primary' | 'neutral' | 'destructive';
 
 /**
  * Three heights. Only the height, the label and the icon step — the box padding, the label margin
@@ -161,6 +163,15 @@ type NeutralTone<E extends ButtonEmphasis> = {
   tone: 'neutral';
 };
 
+/* Takes something away: a ghost icon in the danger red (Devagya, 22 Dec 2026, "Remove link" on the
+   enquiry receipt). Icon alone, and never busy: the row it sits in shows the request. */
+type DestructiveTone = {
+  emphasis: 'ghost';
+  /** Removes what it sits beside. Icon-only ghosts alone. See `ButtonTone`. */
+  tone: 'destructive';
+  busy?: never;
+};
+
 /* A labelled button. The label is the whole button in the common case: two to four words, terse
    and literal, uppercased by the stylesheet rather than by the copy. */
 type WithLabel = {
@@ -188,7 +199,7 @@ type IconAlone = {
   'aria-label': string;
   children?: never;
   iconLeft?: never;
-} & (PrimaryTone<'solid' | 'ghost'> | NeutralTone<'ghost'>);
+} & (PrimaryTone<'solid' | 'ghost'> | NeutralTone<'ghost'> | DestructiveTone);
 
 /* The outlined stepper. Icon alone by construction — a labelled outline is the "two buttons of the
    same rank" the three labelled emphases avoid — and primary only: it is navigation through a set,

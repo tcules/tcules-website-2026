@@ -18,12 +18,32 @@
   --enq-hidden-size: 1px;
   --enq-transition-duration: var(--duration-fast);
   --enq-transition-easing: var(--easing-standard);
-  /* The sales sent view (F.4): "Into the tray" at the canvas's 140 tall (112 on a phone, below),
-     its viewBox ratio, the least it shrinks to before it steps out, and the fade the view arrives
-     with. The drawing plays once over 2.6s: the card waits, slides in from the path's start
-     (-60.6, -35 in the drawing's units) and the check pops (the canvas's 4.2s loop, played once). */
+  /* The overlay's halves (EnquiryOverlay, Round 13 of the Form Emails canvas): each half's own
+     insets, stepped below. On a phone the words start under the sheet's strip, and leave room at their
+     end for Close only where it stands beside them (the stacked popup). */
+  --enq-split-min-block: 560px;
+  --enq-main-inset-inline: 20px;
+  --enq-main-inset-block-start: var(--gap-block);
+  --enq-aside-inset-block-start: 0px;
+  --enq-aside-inset-block-end: 0px;
+  --enq-aside-close-room: 0px;
+  /* The drawing: its ground's least height and insets, its own full height, and the waiting one's. */
+  --enq-pane-radius: var(--radius-16);
+  --enq-pane-min-block: 200px;
+  --enq-pane-inset-inline: var(--gap-block);
+  --enq-pane-inset-block-start: var(--gap-gutter);
+  --enq-pane-inset-block-end: var(--gap-text);
+  --enq-drawing-block: 348px;
+  --enq-pane-card-max-block: calc(var(--enq-drawing-block) + 2 * var(--enq-pane-inset-block-end));
+  --enq-rest-block: 169px;
+  --enq-rest-min-block: 132px;
+  /* The receipt's words: up 14 as the last parts land (the locked move, 22 Dec 2026). */
+  --enq-rise-delay: 780ms;
+  --enq-rise-step: 70ms;
+  --enq-rise-duration: 450ms;
+  --enq-rise-easing: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --enq-rise-travel: 14px;
   /* Sending's spinner in the submit: a component size, the ring's width and one turn's time. */
-  /* The sent view's question timer: a 2px line over the hairline above the question. */
   /* The bottom sheet's foot (F.5): the sheet's own 20 bottom inset, carried by the foot, plus the
      phone's safe area. */
   --enq-sheet-end: 20px;
@@ -47,14 +67,6 @@
   --enq-spinner-size: 14px;
   --enq-spinner-width: var(--border-width-2);
   --enq-spinner-duration: 800ms;
-  --enq-sent-art-block: 140px;
-  --enq-sent-art-ratio: 144.6 / 91;
-  --enq-sent-art-floor: 64px;
-  --enq-sent-duration: var(--duration-slow);
-  --enq-sent-tray-duration: 2600ms;
-  --enq-sent-tray-easing: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --enq-sent-tray-from-x: -60.6px;
-  --enq-sent-tray-from-y: -35px;
 
   /* The dressed forms (owner, 16 Oct 2026: the home close's `card` and `message`). The portrait is
      a component size; the radii are the floating family's 16 (the island close's panel), with the
@@ -80,19 +92,43 @@
   --enq-outline-inset-inline: var(--gap-block);
 }
 
-/* "Into the tray" at the canvas's phone size (F.4). */
 /* Phone: 24 above and below still, and 16 at the sides — the island form's phone sides by value —
    so the fields keep the width inside a 16-gutter band (the box's air against its own edge, the
    exception island.css holds for Island's inset, CLAUDE.md gap-scale rule 4; proposed for this box). */
 @media (max-width: 767px) {
   :root {
-    --enq-sent-art-block: 112px;
     --enq-outline-inset-inline: var(--gap-text);
+  }
+}
+
+/* The overlay's halves from 768, stacked in a popup, and from 1024, side by side. */
+@media (min-width: 768px) {
+  :root {
+    --enq-sheet-end: var(--gap-gutter);
+    --enq-main-inset-inline: var(--gap-gutter);
+    --enq-aside-inset-block-start: var(--gap-gutter);
+    --enq-aside-close-room: var(--gap-gutter);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --enq-main-inset-block-start: var(--gap-stack);
+    --enq-aside-inset-block-start: 40px;
+    --enq-aside-inset-block-end: var(--gap-gutter);
+    --enq-aside-close-room: 0px;
+    --enq-pane-inset-inline: var(--gap-text);
+    --enq-pane-inset-block-start: var(--gap-text);
+    --enq-rise-delay: 660ms;
+    /* The foot's ground stops at its own half. */
+    --enq-sheet-bleed: var(--gap-gutter);
   }
 }
 
 :root,
 [data-surface='paper'] {
+  --enq-pane-ground: var(--color-paper-deep); /* behind the sent drawing, and the overlay's first half */
+  --enq-pane-ink: var(--color-neutral-700); /* text on it */
   --enq-sheet-foot-shadow: drop-shadow(
     0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
   ); /* more to scroll above the sheet's foot (F.5) */
@@ -125,6 +161,8 @@
 }
 
 [data-surface='tint'] {
+  --enq-pane-ground: var(--color-paper); /* behind the sent drawing, and the overlay's first half */
+  --enq-pane-ink: var(--color-neutral-700); /* text on it */
   --enq-sheet-foot-shadow: drop-shadow(
     0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
   ); /* more to scroll above the sheet's foot (F.5) */
@@ -157,6 +195,8 @@
 }
 
 [data-surface='ink'] {
+  --enq-pane-ground: var(--color-neutral-800); /* behind the sent drawing, and the overlay's first half */
+  --enq-pane-ink: var(--color-neutral-300); /* text on it */
   --enq-sheet-foot-shadow: drop-shadow(
     0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
   ); /* more to scroll above the sheet's foot (F.5) */
@@ -187,6 +227,8 @@
 }
 
 [data-surface='blue'] {
+  --enq-pane-ground: var(--color-brandeis-600); /* behind the sent drawing, and the overlay's first half */
+  --enq-pane-ink: var(--color-brandeis-50); /* text on it */
   --enq-sheet-foot-shadow: drop-shadow(
     0 -4px 6px color-mix(in srgb, var(--color-neutral-950) 14%, transparent)
   ); /* more to scroll above the sheet's foot (F.5) */

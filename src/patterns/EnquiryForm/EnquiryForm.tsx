@@ -2,6 +2,7 @@
 
 import type { FocusEvent, FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 
 import {
   Button,
@@ -52,10 +53,11 @@ import { ENQUIRY_ROLE_ATTRIBUTE } from '@/lib/enquiry-pick';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 import styles from './EnquiryForm.module.css';
+import { OverlayAside, OverlaySplit } from './EnquiryOverlay';
 import { registerPageForm } from './page-form';
+import { captureFlight, type Flight } from './ReplyDrawing';
 import { type SalesCopy, useSalesCopy } from './sales-copy';
 import { SalesReceipt } from './SalesReceipt';
-import { SentTray } from './SentTray';
 
 /* The plain noun first; the two longer labels stay for the placements whose page asks a different
    question of the link. See § Field labels on FieldGroup. */
@@ -126,14 +128,14 @@ type SharedProps = {
   /**
    * Opens on the sent view, as if this form had just been sent: the specimen's state. A sales form
    * shows its intent's receipt, or with `'nda'` / `'neutral'` the NDA or the neutral receipt
-   * (enquiry spec § 3). Nothing is posted from it; a receipt's optional step plays without saving.
+   * (enquiry spec § 3), or with `'saved'` its optional step already answered. Nothing is posted from
+   * it; a receipt's optional step plays without saving.
    */
-  showSent?: boolean | 'nda' | 'neutral';
+  showSent?: boolean | 'nda' | 'neutral' | 'saved';
   /**
-   * Drawn inside the phone's bottom sheet (F.5, the locked bottom-sheet boards): the reply line over a
-   * full-width send in a foot that stays at the sheet's foot while the fields scroll, and the sent
-   * view and the already-sent card at their own height (the sheet may change height; the page's card
-   * may not). A sheet's form never registers as the page's form.
+   * Drawn inside the overlay (BottomSheet: a phone's sheet, a popup from 768). It then brings its
+   * intent's heading, and from 1024 stands beside it in two halves (EnquiryOverlay); its send stays at
+   * the overlay's foot while the fields scroll. An overlay's form never registers as the page's form.
    */
   inSheet?: boolean;
   /** "Done" on the sent view and the already-sent card: closes what holds the form (the sheet). */
@@ -819,10 +821,13 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The sent view keeps the form's height (F.4: no state changes the card's height), so the form is
      measured the moment before it is replaced. */
   const [sentBlock, setSentBlock] = useState(0);
+  /* The form's picture as its send succeeded, for the drawing to start from (ReplyDrawing). */
+  const [flight, setFlight] = useState<Flight>();
+  const overlayRef = useRef<HTMLElement>(null);
   /* The commercial enquiry's words, from the CMS (the root layout's SalesCopyProvider). */
   const salesCopy = useSalesCopy();
-  /* "Need an NDA first?" (spec § 2): an explicit flag, reversible, that lets the message and the
-     website go empty and changes the send's words. */
+  /* "Need an NDA first?" (spec § 2): an explicit flag, reversible, that changes the send's words.
+     The message stays required, so our reply always has something to quote (Jatin, 24 Dec 2026). */
   const [nda, setNda] = useState(false);
 
   const variant = props.variant ?? 'enquiry';
@@ -867,6 +872,9 @@ export function EnquiryForm(props: EnquiryFormProps) {
      Once per mount: a page's form does not change its props while the page is open. */
   useEffect(() => {
     if (formType !== 'sales' || props.inSheet || props.showSent) return;
+    /* Only the card dress has the overlay's layout (head, insets, pinned foot). Any other form stays on
+       its page, and the overlay draws the standard enquiry. */
+    if (props.dress?.kind !== 'card') return;
     return registerPageForm(props);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1188,6 +1196,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
     retireRequestKey(draftKey);
     clearDraft(draftKey);
     setNda(false);
+    setFlight(undefined);
     setLifecycle('idle');
     setStartedAgain((count) => count + 1);
   }
@@ -1305,10 +1314,22 @@ export function EnquiryForm(props: EnquiryFormProps) {
             },
           );
       if (response.ok) {
+        /* The form's picture, while it still holds what was typed, and in place before the receipt is:
+           the store's change renders at once, ahead of a state set beside it, and the receipt would
+           show the finished drawing for a frame. */
+        if (sales) {
+          const seenForm = captureFlight(overlayRef.current ?? form, form);
+          flushSync(() => setFlight(seenForm));
+        }
         /* Sent: the draft goes for every placement. */
         clearDraft(draftKey);
-        /* A sheet changes height to fit; only the page's card keeps the form's (F.4, F.5). */
-        setSentBlock(props.inSheet ? 0 : restingBlock);
+        /* The receipt keeps the height the form was seen at, in the page and in the popup (F.4); a
+           phone's sheet is the screen's height already. */
+        const phone = window.matchMedia('(max-width: 767px)').matches;
+        const seen = form.closest('[data-sheet-scroll]')?.clientHeight;
+        setSentBlock(
+          !props.inSheet ? restingBlock : phone ? 0 : Math.min(seen ?? 0, overlayRef.current?.offsetHeight ?? 0),
+        );
         if (sales) {
           retireRequestKey(draftKey);
           const sentIntent = isIntent(intent) ? intent : fixedIntent;
@@ -1363,7 +1384,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
 
   /* "Need an NDA first?" (spec § 2): a Checkbox (owner, 21 Dec 2026: a single yes or no, not a chip),
      posting `nda`, so it travels with the draft like any answer. Its line is always there, so ticking
-     it moves nothing; the message's "Optional" and the send's "Request an NDA" say it took. */
+     it moves nothing; the send's "Request an NDA" says it took. */
   function ndaControl(copy: SalesCopy) {
     return (
       <Checkbox
@@ -1388,15 +1409,14 @@ export function EnquiryForm(props: EnquiryFormProps) {
   /* The engagement whose words the form shows: Contact's pick, else the form's own (spec § 2). */
   const shownIntent: Intent = contactAsks && isIntent(intentValue) ? intentValue : fixedIntent;
   const intentCopy = sales ? salesCopy?.intents[shownIntent] : undefined;
-  /* The free-text question: on a sales form the intent's label and hint from the CMS (spec § 2),
-     optional once an NDA is asked for; elsewhere the page's wording where the set names one. */
+  /* The free-text question: on a sales form the intent's label and hint from the CMS (spec § 2);
+     elsewhere the page's wording where the set names one. */
   const work: FieldSpec = intentCopy
     ? {
         ...FIELD.work,
         label: intentCopy.messageLabel,
-        hint: intentCopy.hint,
+        hint: nda && salesCopy ? salesCopy.nda.hint : intentCopy.hint,
         empty: 'Tell us a little about what you need.',
-        optional: nda,
       }
     : (props.variant === undefined || props.variant === 'enquiry') && props.workLabel
       ? { ...FIELD.work, label: props.workLabel }
@@ -1892,16 +1912,20 @@ export function EnquiryForm(props: EnquiryFormProps) {
           email: 'maya@example.com',
           nda: props.showSent === 'nda',
           neutral: props.showSent === 'neutral',
+          ...(props.showSent === 'saved'
+            ? { startWindow: 'month', briefLink: 'https://docs.example.com/brief' }
+            : {}),
         }
       : undefined);
   if (sales && salesCopy && shownReceipt) {
     return (
       <SalesReceipt
-        className={cx(styles.sent, bounds)}
+        className={bounds}
         draftKey={draftKey}
         receipt={shownReceipt}
         copy={salesCopy}
-        art={<SentTray still={!receipt || submissionCount.current === 0} />}
+        flight={flight}
+        onLanded={() => setFlight(undefined)}
         /* Focus moves to its heading only when it has just replaced the form. */
         justSent={lifecycle === 'success' && submissionCount.current > 0}
         minBlock={sentBlock || undefined}
@@ -2363,9 +2387,19 @@ export function EnquiryForm(props: EnquiryFormProps) {
       const cardWork = asksWork
         ? renderField(work, { visibleLabel: true, placeholder: null, look: 'fill' })
         : null;
-      return (
+      const nameField =
+        salesCard || dress.name
+          ? renderField(name, { visibleLabel: true, placeholder: null, look: 'fill' })
+          : null;
+      const emailField = renderField(
+        dress.emailLabel && !salesCard ? { ...email, label: dress.emailLabel } : email,
+        { visibleLabel: true, placeholder: null, look: 'fill' },
+      );
+      /* In the overlay the form stands beside its intent's words (EnquiryOverlay). */
+      const overlay = props.inSheet && salesCopy ? intentCopy : undefined;
+      const card = (
         <form {...formAttrs}>
-          <Layout rowGap="block">
+          <Layout rowGap="block" fillFirst={props.inSheet}>
             {formHead}
             <Layout rowGap="text">
               {dress.intent ? renderChoiceGroup(dress.intent, 'intent') : null}
@@ -2389,17 +2423,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
                   />
                 </FieldGroup>
               ) : null}
-              {salesCard || dress.name
-                ? renderField(name, { visibleLabel: true, placeholder: null, look: 'fill' })
-                : null}
-              {dress.order === 'work-first' && !salesCard ? cardWork : null}
-              {renderField(
-                dress.emailLabel && !salesCard ? { ...email, label: dress.emailLabel } : email,
-                {
-                  visibleLabel: true,
-                  placeholder: null,
-                  look: 'fill',
-                },
+              {overlay ? (
+                <Layout columns={{ lg: 2 }} colGap="text" rowGap="text">
+                  {nameField}
+                  {emailField}
+                </Layout>
+              ) : (
+                <>
+                  {nameField}
+                  {dress.order === 'work-first' && !salesCard ? cardWork : null}
+                  {emailField}
+                </>
               )}
               {/* The spec's order: the website before the message (§ 2). */}
               {salesCard
@@ -2428,13 +2462,12 @@ export function EnquiryForm(props: EnquiryFormProps) {
               {salesCard && salesCopy ? ndaControl(salesCopy) : null}
             </Layout>
             {props.inSheet ? (
-              /* The sheet's foot (the locked sheet): the reply line over the full-width send. It
-                 stays at the sheet's foot while the fields scroll under it. */
+              /* The overlay's foot: the reply line over a full-width send, beside it from 1024. It stays
+                 at the foot while the fields scroll under it. */
               <div className={cx(styles.dressFoot, styles.sheetFoot)} ref={sheetFootRef}>
-                <Layout rowGap="text">
+                <Layout columns={{ lg: [1, 'auto'] }} colGap="text" rowGap="text" align="center">
                   {reply}
                   {submitButton}
-                  {after ? <p className={styles.dressLine}>{restLine}</p> : null}
                 </Layout>
               </div>
             ) : (
@@ -2467,6 +2500,17 @@ export function EnquiryForm(props: EnquiryFormProps) {
           {hiddenContext}
           {submissionContext}
         </form>
+      );
+      return overlay && salesCopy ? (
+        <OverlaySplit
+          ref={overlayRef}
+          grow="main"
+          aside={<OverlayAside words={overlay} proof={salesCopy.proof} />}
+        >
+          {card}
+        </OverlaySplit>
+      ) : (
+        card
       );
     }
 

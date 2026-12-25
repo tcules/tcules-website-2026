@@ -165,6 +165,9 @@ export { RatingBadge, type RatingBadgeProps } from './RatingBadge';
    aside (cmp-process-stats, 6 Oct 2026). */
 export { Stat, type StatAlign, type StatElement, type StatProps, type StatSize } from './Stat';
 
+/* Tooltip names an icon-only control on hover and keyboard focus; the control keeps its aria-label. */
+export { Tooltip, type TooltipProps } from './Tooltip';
+
 /* StarRating is one review's score as five stars, a mark like Stat's numeral; it takes the star glyph
    as a node (home round 2, 10 Oct 2026). Never an aggregate platform score: that is RatingBadge. */
 export { StarRating, type StarRatingProps, type StarRatingSize } from './StarRating';

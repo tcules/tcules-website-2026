@@ -41,6 +41,12 @@
   --stat-value-tracking-xl: var(--text-score-tracking);
   --stat-value-tracking-md: var(--text-stat-tracking);
 
+  /* sm: the plain stat's phone size, held at every width, for three figures in a narrow panel. */
+  --stat-value-text-sm: var(--font-weight-medium) var(--font-size-stat-m)/var(--line-height-stat)
+    var(--font-family-mono);
+  --stat-value-tracking-sm: var(--text-stat-tracking);
+  --stat-mark-length-sm: var(--space-24);
+
   /* The unit is a WORD (weeks, products, teams): mono, the label voice, set on the figure's
      baseline. A symbol that belongs to the number (%, ×, +) is part of the value string. */
   --stat-unit-text: var(--text-ui-lg);

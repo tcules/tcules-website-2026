@@ -109,11 +109,11 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
     const clientWebsite = get('url');
     const message = get(contact ? 'clientComments' : 'what_are_you_working_on');
     const application = !contact && destinationPage === ROUTES.careers;
-    /* "Need an NDA first?" (spec § 2): a sales enquiry may then leave the message empty. */
+    /* "Need an NDA first?" (spec § 2). The message is asked for all the same (Jatin, 24 Dec 2026). */
     const ndaRequested = formType === 'sales' && get('nda') === '1';
     if (
       (form.has('name') && !clientName) ||
-      (!message && !(application && clientWebsite) && !ndaRequested)
+      (!message && !(application && clientWebsite))
     ) {
       return error('Complete the required enquiry fields.');
     }
@@ -144,7 +144,7 @@ export async function submitClientContact(request: Request, endpointKind?: FormK
       clientEmail,
       destinationPage,
       clientComments: [
-        message || (ndaRequested ? '' : `Proof of work: ${clientWebsite}`),
+        message || `Proof of work: ${clientWebsite}`,
         stage && `Stage: ${stage}`,
         role && `Role: ${role}`,
       ]

@@ -1,13 +1,12 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   BottomSheet,
   EnquiryForm,
   type EnquiryFormProps,
-  EnquiryOverlayHead,
   usePageForm,
   useSalesCopy,
 } from '@/patterns';
@@ -24,7 +23,7 @@ import { ENDPOINTS } from '@/lib/routes';
  *                                           one draft and one receipt (lib/form-store).
  *   any other intent, or no page form       the standard enquiry for that intent.
  *
- * It opens with the intent's heading, line and proof, and focus on the heading. Each opening draws
+ * It opens with the intent's heading and line, and focus on the heading. Each opening draws
  * the form fresh; what was typed comes back from the intent's draft, and a sent intent shows its
  * receipt. The form stays mounted while the overlay leaves, so it never empties as it goes.
  */
@@ -62,7 +61,6 @@ export function EnquirySheet() {
   const pathname = usePathname();
   const page = usePageForm();
   const copy = useSalesCopy();
-  const headingId = useId();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [intent, setIntent] = useState<Intent>('review');
@@ -91,21 +89,19 @@ export function EnquirySheet() {
       onClose={() => setOpen(false)}
       label={copy?.intents[intent].heading ?? 'Send an enquiry'}
       busy={busy}
-      flushEnd
-      laptop="dialog"
+      flush
+      wide
     >
       {opened > 0 ? (
-        <EnquiryOverlayHead headingId={headingId} intent={intent} copy={copy} compact={phone}>
-          <EnquiryForm
-            key={opened}
-            {...props}
-            intent={intent}
-            surface={phone ? 'sheet' : 'popup'}
-            inSheet
-            onDone={() => setOpen(false)}
-            onSendingChange={setBusy}
-          />
-        </EnquiryOverlayHead>
+        <EnquiryForm
+          key={opened}
+          {...props}
+          intent={intent}
+          surface={phone ? 'sheet' : 'popup'}
+          inSheet
+          onDone={() => setOpen(false)}
+          onSendingChange={setBusy}
+        />
       ) : null}
     </BottomSheet>
   );

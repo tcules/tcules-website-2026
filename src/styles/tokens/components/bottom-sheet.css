@@ -1,12 +1,11 @@
 /* ══ Component layer — BottomSheet ═══════════════════════════════════════════════
-   Tier 2. A sheet that rises from a phone's bottom edge over the dimmed page (F.5): the enquiry
-   form's sheet, as the locked "bottom sheet" boards draw it (Enquiry Sent State canvas, 27 Nov 2026):
-   a grab mark, a 20 radius at the top corners, 10 above the mark and 20 inside, the page dimmed at
-   45% of the darkest ink.
+   Tier 2. A sheet the height of a phone's screen, a popup from 768 (F.5; the split popup and the
+   full-screen sheet, Devagya, 22 Dec 2026, Round 13 of the Form Emails canvas): a grab mark and Close
+   in a strip along the top, a 20 radius at the top corners, the page dimmed at 45% of the darkest ink.
 
    Naming: --bsh-{part}-{role}
-     parts: panel (unnamed: ground, ink, radius, inset, ceiling) | handle (the grab mark) |
-            backdrop | travel (the move)
+     parts: panel (unnamed: ground, ink, radius, inset) | strip | handle (the grab mark) | edge (the
+            strip's line and shadow, while something is under it) | backdrop | dialog (from 768)
 
    It reads its ground from where it is placed (the root layout places it on paper), so every
    surface block declares every surface-dependent token.
@@ -15,26 +14,22 @@
 :root {
   /* The panel's top corners: the canvas sheet's 20. */
   --bsh-radius: 20px;
-  /* Its insets: the canvas sheet's 20 at the sides and the foot, 10 above the grab mark. */
+  /* Its insets when it insets what it holds: 20 at the sides and the foot. */
   --bsh-inset-inline: 20px;
-  --bsh-inset-block-start: 10px;
   --bsh-inset-block-end: 20px;
-  /* The space between the grab mark and what the sheet holds: the canvas sheet's 16 (the text step). */
-  --bsh-gap: var(--gap-text);
-  /* The ceiling: most of the screen, the page's top still showing above it so the reader knows they
-     have not left the page. A component size, in screen units; the keyboard lowers it further. */
-  --bsh-ceiling: 92dvh;
+  /* The strip along a phone's top: a touch target's height, its mark 10 down. */
+  --bsh-strip: 44px;
+  --bsh-handle-inset: 10px;
   /* The grab mark: a short pill, a component size. */
   --bsh-handle-inline: 40px;
   --bsh-handle-block: 4px;
-  /* The move: up from below its own height on the standard curve; down faster than it came. Its
-     height eases on the medium beat when what it holds changes (the only height change the form
-     system allows: owner, 27 Nov 2026). */
+  --bsh-edge-width: var(--border-width-hairline);
+  --bsh-edge-duration: var(--duration-fast);
+  /* The move: up from below its own height on the standard curve; down faster than it came. */
   --bsh-in-duration: var(--duration-slow);
   --bsh-out-duration: var(--duration-medium);
   --bsh-in-easing: var(--easing-standard);
   --bsh-out-easing: cubic-bezier(0.4, 0, 1, 1);
-  --bsh-height-duration: var(--duration-medium);
   /* Runtime values the component sets on the sheet over these rests: the keyboard's height under
      it, the room above the keyboard, the dragged distance of a swipe, and the height of what it holds. */
   --bsh-keyboard: 0px;
@@ -43,10 +38,10 @@
   --bsh-height: auto;
   /* The phone's own safe area at the bottom edge (a home indicator), added under the foot inset. */
   --bsh-safe-block-end: env(safe-area-inset-bottom, 0px);
-  /* From 768 the sheet may stand as a popup in the middle of the screen (`laptop="dialog"`, the
-     enquiry spec's contextual popup, 19 Dec 2026): a form's width, every corner rounded, the
-     gutter's air inside, and a short rise in place of the climb from the bottom edge. */
+  /* From 768 it is a popup in the middle of the screen: a form's width, or from 1024 two halves
+     (`wide`), the gutter's air inside, and a short rise in place of the climb from the bottom edge. */
   --bsh-dialog-inline: 560px;
+  --bsh-dialog-inline-wide: 960px;
   --bsh-dialog-inset: var(--gap-gutter);
   --bsh-dialog-ceiling: 88dvh;
   --bsh-dialog-travel: 16px;
@@ -62,8 +57,16 @@
   --bsh-dialog-easing-out: var(--easing-ease);
   --bsh-dialog-duration-out: var(--duration-fast);
   --bsh-dialog-backdrop-duration-out: 100ms;
-  /* The labelled Close control's place: in from the corner by the sheet's own inset. */
-  --bsh-close-inset: var(--gap-tight);
+  /* Close's place. On a phone the 40 button is centred in the 44 strip and its 16 glyph ends on the
+     content's 20 gutter; the popup's sits in from the corner. */
+  --bsh-close-inset-block: 2px;
+  --bsh-close-inset-inline: 8px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --bsh-close-inset-block: var(--gap-tight);
+  }
 }
 
 /* ── Surface: paper (the root layout's) ───────────────────────────────────── */
@@ -72,6 +75,8 @@
   --bsh-ground: var(--color-paper);
   --bsh-ink: var(--color-neutral-900);
   --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
   --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
 }
 
@@ -79,6 +84,8 @@
   --bsh-ground: var(--color-paper);
   --bsh-ink: var(--color-neutral-900);
   --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
   --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
 }
 
@@ -86,6 +93,8 @@
   --bsh-ground: var(--color-paper);
   --bsh-ink: var(--color-neutral-900);
   --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
   --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
 }
 
@@ -93,5 +102,7 @@
   --bsh-ground: var(--color-paper);
   --bsh-ink: var(--color-neutral-900);
   --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
   --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
 }
