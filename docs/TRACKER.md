@@ -170,7 +170,11 @@ PR per step, in this order.
       - [x] CMS: intent, NDA, start window, brief link and request key on Client Contact; replayed
             sends; the receipt's key and `updateClientContactDetail`; the delayed plain acknowledgement;
             Enquiry Settings (worktree tcules-cms-enquiry-spec, local);
-      - [ ] owner review on staging, then the CMS deploy before the website;
+      - [x] website: the split popup, the full-height phone sheet, the message-and-reply sent view, and the
+            message required with an NDA too (decisions/2026-12-24-enquiry-popup-is-split,
+            2026-12-24-nda-request-needs-a-message);
+      - [x] review with Jatin, 24 Dec;
+      - [ ] CMS: the redesigned form emails (tcules-cms-2026, local); deploying them changes live emails;
       - [ ] at go-live: the "Add design capacity" and "Ask for a quote" buttons in the CMS link to
             `/contact?intent=capacity` and `/contact?intent=quote` (today `#enquiry`), and the Tag Manager
             lead trigger takes both names (guide § 4);
