@@ -165,6 +165,9 @@ The push happens on every environment, so a staging review can read `window.data
 Tag Manager loads on live only, after the page is ready (lib/tracking-start), and replays whatever was
 queued before it arrived.
 
+Tag Manager remembers a pushed value until the page reloads, so each push also clears every parameter its
+event does not carry (as `undefined`). In the console those keys show on every event; they are not sent.
+
 ### 6.1 · A visit, in order
 
 | # | The visitor | Event | Parameters |
