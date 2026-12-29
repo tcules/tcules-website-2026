@@ -20,7 +20,7 @@ export type IntentCopy = {
   heading: string;
   /** The line under the heading. */
   lead: string;
-  /** The shorter line a phone's sheet shows, where the intent has one (review). */
+  /** The shorter line the overlay shows, where the intent has one (review). */
   compact?: string;
   messageLabel: string;
   hint: string;
@@ -33,11 +33,12 @@ export type SalesCopy = {
   intents: Record<Intent, IntentCopy>;
   /** "We'll reply within one business day.", under the send. */
   reply: string;
-  /** The proof line: three facts, the rating linked. */
+  /** Three facts, each a figure then what it counts ("90+ projects"); the rating links to its source. */
   proof: { projects: string; countries: string; rating: string; ratingUrl: string };
   nda: {
     toggle: string;
     note: string;
+    hint: string;
     submit: string;
     receiptHeading: string;
     receiptBody: string;
@@ -47,15 +48,11 @@ export type SalesCopy = {
   capacity: {
     question: string;
     choices: readonly { value: 'asap' | 'month' | 'later'; label: string }[];
-    skip: string;
     saved: string;
     change: string;
   };
   quote: {
     question: string;
-    share: string;
-    later: string;
-    fieldLabel: string;
     hint: string;
     add: string;
     saved: string;

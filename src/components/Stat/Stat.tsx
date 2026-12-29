@@ -9,11 +9,13 @@ import styles from './Stat.module.css';
  *
  *   lg  --text-stat-lg (54). The band's large thing: the S row, the D head-track aside (§ 3.3).
  *   md  --text-stat (40). A stat that sits beside other content rather than carrying the band.
+ *   sm  32 at every width. Three figures in a narrow panel (the enquiry popup's tinted half, 22 Dec 2026):
+ *       the same stat with a shorter mark and closer seams.
  *   xl  --text-score (105, serif). ONE figure that is the band's hero — the rating in a facts band
  *       (kit r7-facts, 9 Oct 2026), the role the rating-led testimonial gave the score. Never for a
  *       set of figures: a set is lg, whose tabular mono aligns a column.
  */
-export type StatSize = 'xl' | 'lg' | 'md';
+export type StatSize = 'xl' | 'lg' | 'md' | 'sm';
 
 /**
  * Where the stat's parts sit in its track, at every width. `center` for a row under a centred head
@@ -37,6 +39,11 @@ export type StatProps = {
    * sentence case; the uppercase is presentation (`--text-mono-case`). Absent renders no element.
    */
   unit?: string;
+  /**
+   * A glyph that belongs to the figure, set after it in the figure's own blue: a rating's star.
+   * Decorative: the label or the source says what the figure is out of or from.
+   */
+  mark?: ReactNode;
   /**
    * The line that says what the number means — body-sm, ≤ 2 lines, ≤ 12 words (§ 1.5). Required
    * unless `source` is given: a number without its meaning is decoration, but a sourced figure's
@@ -62,6 +69,7 @@ const SIZE_CLASS: Record<StatSize, string | undefined> = {
   xl: styles.sizeXl,
   lg: styles.sizeLg,
   md: styles.sizeMd,
+  sm: styles.sizeSm,
 };
 
 function warn(message: string) {
@@ -91,6 +99,7 @@ function warn(message: string) {
 export function Stat({
   value,
   unit,
+  mark,
   label,
   source,
   size = 'lg',
@@ -113,6 +122,7 @@ export function Stat({
     <Tag className={cx(styles.stat, SIZE_CLASS[size], align === 'center' && styles.centred)}>
       <p className={styles.figure}>
         <span className={styles.value}>{figure}</span>
+        {mark ? <span className={styles.glyph}>{mark}</span> : null}
         {word ? <span className={styles.unit}>{word}</span> : null}
       </p>
       {meaning ? <p className={styles.label}>{meaning}</p> : null}

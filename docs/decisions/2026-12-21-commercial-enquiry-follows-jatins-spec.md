@@ -17,7 +17,11 @@ enforced_by: review
 ---
 
 Every commercial enquiry follows Jatin's spec (docs/research/enquiry-spec-2026-12-19.md). Where it and an
-earlier ruling differ, the spec holds. What that changes:
+earlier ruling differ, the spec holds.
+Two later rulings change parts of what follows: 2026-12-24-nda-request-needs-a-message (the message is
+required with an NDA too) and 2026-12-24-enquiry-popup-is-split (the proof on a phone, Skip, the NDA line).
+
+What it changes:
 
 - **Intent is in the link, never in the button's words.** `#enquiry` is the page's own form, which is
   always the free product review; `/contact?intent=capacity|quote` names the others and is also the real

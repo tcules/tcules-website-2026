@@ -118,9 +118,14 @@ const SPECIMENS = [
         note: 'the keep / fix / rebuild key — solid, dotted, dashed edge, mono word, legend and swatch-alone forms, 4 surfaces',
       },
       {
+        href: '/design/tooltip',
+        name: 'Tooltip',
+        note: 'an icon-only control’s name above it on hover and keyboard focus, never on touch — 4 surfaces',
+      },
+      {
         href: '/design/stat',
         name: 'Stat',
-        note: 'one figure, its unit and what it counts — lg and md, start or centred, beside its label below 768, ink numeral, blue mark on the opening rule, 3 surfaces',
+        note: 'one figure, its unit and what it counts — lg, md and sm, a mark after the figure, start or centred, beside its label below 768, ink numeral, blue mark on the opening rule, 3 surfaces',
       },
       {
         href: '/design/arena',

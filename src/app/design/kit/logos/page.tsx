@@ -256,28 +256,20 @@ export default async function KitLogosPage() {
 
       {/* ── 08 ──────────────────────────────────────────────────────────────────────────── */}
       <Label title="08 · Ticker">
-        {`arrangement="ticker" (owner, 17 Nov 2026): the hero's client logos. No boxes, one row moving left at ~45 px/s whatever the count, fading at both edges. Point at it or tab to it and it stops; the mark under the pointer takes the full ink. Reduced motion: still, wrapped, centred, every mark in view. Ten marks.`}
+        {`arrangement="ticker" (owner, 17 Nov 2026): the hero's client logos. No boxes and no line above it, one row moving left at ~45 px/s whatever the count, fading at both edges. Point at it or tab to it and it stops; the mark under the pointer takes the full ink. Reduced motion: still, wrapped, centred, every mark in view. Ten marks.`}
       </Label>
-      <Section aria-labelledby="logos-ticker">
-        <LogoGrid
-          marks={[EDEN_AI, ...CLIENTS]}
-          arrangement="ticker"
-          context="Some of the teams we've worked with"
-          headingId="logos-ticker"
-        />
+      <Section>
+        <LogoGrid marks={[EDEN_AI, ...CLIENTS]} arrangement="ticker" />
       </Section>
       <Label title="08b · Ticker with typeset wordmarks, on tint and ink">
         A client with no approved SVG keeps its typeset wordmark in the row. Token proof for the
         hover ink and the focus ring on the other grounds.
       </Label>
       {(['tint', 'ink'] as const).map((surface) => (
-        <Section key={surface} surface={surface} aria-labelledby={`logos-ticker-${surface}`}>
+        <Section key={surface} surface={surface}>
           <LogoGrid
             marks={[{ name: 'Dealpath' }, ...EIGHT, { name: 'JoVE' }]}
             arrangement="ticker"
-            context={`Ticker · surface="${surface}"`}
-            headingId={`logos-ticker-${surface}`}
-            contextAs="p"
           />
         </Section>
       ))}

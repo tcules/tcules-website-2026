@@ -113,6 +113,7 @@
    forcing the row wider than the form. */
 .message span {
   min-inline-size: 0;
+  text-wrap: balance;
 }
 
 /* The line under (full) or beside (compact) the submit: the caption at rest, the status once
@@ -155,37 +156,15 @@
   color: var(--enq-success-ink);
 }
 
-/* The sales sent view (F.4). It takes the height the form had (`--enq-sent-block`, measured the
-   moment before the swap), so the card never changes size; with nothing measured (opened sent) it
-   is its content's height. Centred: the drawing, the heading and its line, then the question. */
-.sent {
-  /* Runtime values the component sets inline over these rests: the form's measured height, and the
-     drawing's fitted height. */
-  --enq-sent-block: auto;
-  --enq-sent-art-fit: var(--enq-sent-art-block);
-
+/* ── The sent view of a sales enquiry (SalesReceipt; Devagya, 22 Dec 2026) ────────────
+   The drawing on its tinted ground and the words: side by side in the popup, stacked in the sheet and
+   on the page, where it stands in the form's place at the form's height. */
+.sentCard {
+  position: relative;
+  display: grid;
   inline-size: 100%;
   min-inline-size: var(--enq-form-min-inline);
-  min-block-size: var(--enq-sent-block);
   color: var(--enq-success-ink);
-  text-align: center;
-  animation: enq-sent-in var(--enq-sent-duration) var(--enq-transition-easing) both;
-}
-
-.sentStack {
-  min-block-size: inherit;
-}
-
-/* The drawing's height is its own unless the view has to fit a shorter form, when the component
-   sets `--enq-sent-art-fit`; the width follows from the drawing's ratio. */
-.sentArt {
-  display: block;
-  block-size: var(--enq-sent-art-fit);
-  aspect-ratio: var(--enq-sent-art-ratio);
-}
-
-.sentArt[hidden] {
-  display: none;
 }
 
 .sentHeading {
@@ -205,54 +184,206 @@
   text-wrap: var(--text-running-wrap);
 }
 
-/* The question sits under a hairline across the view. The inset is the question's own from the
-   hairline, not outer spacing. Scoped under .sent so it outranks the fieldset reset in .group. */
-.sent .sentAsk {
-  padding-block-start: var(--gap-text);
+/* The question sits under a hairline across the view; the inset is its own from the hairline. */
+.sentAsk {
+  padding-block-start: var(--gap-block);
   border-block-start: var(--enq-divider-width) solid var(--enq-divider);
 }
 
-/* "Into the tray" (SentTray): an illustration, so its colours are its own, inside the drawing, as
-   in the illustration files. This module only sizes it and plays it: the card waits, slides along
-   the path into the tray, and the check pops up over it, once, as the view arrives. */
-.tray {
-  display: block;
+/* A saved answer on one line, its end cut where its controls start. */
+.savedValue {
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--text-label);
+  letter-spacing: var(--text-label-tracking);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The drawing's ground. While the move plays and no ground stood there before, the canvas brings it
+   down, so the pane itself waits. */
+.pane {
+  position: relative;
+  min-block-size: var(--enq-pane-min-block);
+  background-color: var(--enq-pane-ground);
+}
+
+.pane[data-playing] {
+  background-color: transparent;
+}
+
+.paneCard {
+  /* On a page the ground hugs the drawing, about as tall as it is wide, and the words follow it. */
+  inline-size: 100%;
+  aspect-ratio: 1;
+  max-block-size: var(--enq-pane-card-max-block);
+  min-block-size: 0;
+  border-radius: var(--enq-pane-radius);
+}
+
+.paneArt {
+  position: absolute;
+  inset: var(--enq-pane-inset-block-start) var(--enq-pane-inset-inline)
+    var(--enq-pane-inset-block-end);
+}
+
+.paneCard .paneArt {
+  inset: var(--enq-pane-inset-block-end) var(--enq-pane-inset-inline);
+}
+
+/* The drawing keeps its ratio inside the box it is given, up to its own size. */
+.drawing {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: auto;
+  max-block-size: var(--enq-drawing-block);
+}
+
+.drawingHidden {
+  visibility: hidden;
+}
+
+/* The move plays on a canvas over the whole view, and never takes a press. */
+.flight,
+.flightGhost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flight {
   inline-size: 100%;
   block-size: 100%;
 }
 
-.traySlide {
-  animation: enq-tray-slide var(--enq-sent-tray-duration) var(--enq-sent-tray-easing) both;
+.flightGhost {
+  overflow: clip;
 }
 
-.trayPop {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: enq-tray-pop var(--enq-sent-tray-duration) linear both;
+/* The words come up as the last parts land, one after another. */
+.rise {
+  animation: enq-rise var(--enq-rise-duration) var(--enq-rise-easing) var(--enq-rise-delay) both;
 }
 
-@keyframes enq-tray-slide {
-  0%,
-  19% {
-    transform: translate(var(--enq-sent-tray-from-x), var(--enq-sent-tray-from-y));
-  }
-  73%,
-  100% {
-    transform: none;
+.rise[data-rise='2'] {
+  animation-delay: calc(var(--enq-rise-delay) + var(--enq-rise-step));
+}
+
+.rise[data-rise='3'] {
+  animation-delay: calc(var(--enq-rise-delay) + 2 * var(--enq-rise-step));
+}
+
+@keyframes enq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enq-rise-travel));
   }
 }
 
-@keyframes enq-tray-pop {
-  0%,
-  74% {
-    transform: scale(0);
+/* ── The overlay's two parts (EnquiryOverlay) ─────────────────────────────────────────
+   Each half owns its insets: the sheet is `flush`. Stacked, `aside` over `main`, the one that grows
+   takes the sheet's spare height; side by side both are the popup's height. */
+.split {
+  position: relative;
+  color: var(--enq-success-ink);
+}
+
+@media (max-width: 1023px) {
+  .split {
+    grid-template-rows: 1fr auto;
   }
-  90% {
-    transform: scale(1.12);
+
+  .splitGrowMain {
+    grid-template-rows: auto 1fr;
   }
-  100% {
-    transform: scale(1);
+}
+
+.splitAside {
+  display: grid;
+  min-inline-size: 0;
+  padding: var(--enq-aside-inset-block-start) var(--enq-main-inset-inline)
+    var(--enq-aside-inset-block-end);
+}
+
+.splitMain {
+  display: grid;
+  min-inline-size: 0;
+  padding: var(--enq-main-inset-block-start) var(--enq-main-inset-inline) 0;
+}
+
+/* Stretched so its foot can stand at the overlay's foot. */
+.splitMain > .form {
+  display: grid;
+}
+
+.asideWide {
+  display: none;
+}
+
+.asideWords {
+  padding-inline-end: var(--enq-aside-close-room);
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-rows: 1fr;
+    min-block-size: var(--enq-split-min-block);
   }
+
+  /* The first half was tinted before the send and stays so while the move plays. */
+  .split > .pane[data-playing] {
+    background-color: var(--enq-pane-ground);
+  }
+
+  .splitAside {
+    background-color: var(--enq-pane-ground);
+  }
+
+  .splitAside .overlayLead {
+    color: var(--enq-pane-ink);
+  }
+
+  .asideTop {
+    grid-template-rows: auto 1fr;
+  }
+
+  .asideWide {
+    display: block;
+  }
+
+  .restArt {
+    position: relative;
+    min-block-size: var(--enq-rest-min-block);
+  }
+
+  .restArt .drawing {
+    max-block-size: var(--enq-rest-block);
+  }
+
+  /* The popup's foot needs no rule: its shadow says when more is under it. */
+  .splitMain .sheetFoot {
+    border-block-start-color: transparent;
+    border-image-source: linear-gradient(var(--enq-sheet-ground), var(--enq-sheet-ground));
+  }
+
+  .splitMain .dressReply {
+  text-wrap: balance;
+    font: var(--text-caption);
+  }
+}
+
+/* The rating's source, set as a Stat's label is, and read as a link on hover and focus. */
+.proofLink {
+  display: block;
+  color: var(--enq-pane-ink);
+  font: var(--text-body-sm);
+  text-decoration: none;
+}
+
+.proofLink:hover {
+  text-decoration: underline;
 }
 
 /* The sheet's foot (F.5): it stays at the bottom of the sheet while the fields scroll under it, on
@@ -273,7 +404,7 @@
 }
 
 /* The sheet's foot and the sent view's last row carry the sheet's bottom inset themselves (the sheet
-   is `flushEnd`), so the button keeps air under it when a keyboard is up (owner, 30 Nov 2026), and
+   is `flush`), so the button keeps air under it when a keyboard is up (owner, 30 Nov 2026), and
    the phone's safe area at the very bottom. */
 .sheetFoot,
 .sheetEnd {
@@ -340,22 +471,8 @@
   }
 }
 
-@keyframes enq-sent-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* A receipt drawn again (its intent reopened) shows the tray at rest. */
-.trayStill .traySlide,
-.trayStill .trayPop {
-  animation: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sent,
-  .traySlide,
-  .trayPop {
+  .rise {
     animation: none;
   }
 }
@@ -643,23 +760,9 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The quote receipt's brief link (spec § 3): a labelled field across the receipt, read from the
-   start edge like every field, inside the centred receipt. */
-.receiptLink {
-  inline-size: 100%;
-  text-align: start;
-}
-
-/* The overlay's head (EnquiryOverlayHead): the intent's heading at h3, so it sits under a page's own
-   h1 and h2 in the outline it is read in, and its line in body ink. A heading takes focus only to
-   start the reader there, so it draws no ring. */
-/* A receipt in the overlay stands alone: the intent's head would be a second heading over it. */
-.overlay:has(.sent) .overlayHead {
-  display: none;
-}
-
+/* The overlay's heading at h3, so it sits under a page's own h1 and h2 in the outline it is read in,
+   and its line in body ink. It takes focus only to start the reader there, so it draws no ring. */
 .overlayHeading {
-  padding-inline-end: var(--gap-stack);
   font: var(--text-h3);
   letter-spacing: var(--text-h3-tracking);
   text-wrap: var(--text-title-wrap);
