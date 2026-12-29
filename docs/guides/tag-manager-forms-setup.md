@@ -20,8 +20,10 @@ changing anything visitors or reports see.
 
 Names below such as `DLV - cta_id` and `GA4 - Form events` are suggestions; any name works, as long as the
 values match. To undo a publish, open **Versions** and publish an earlier one: version 18 before F.17, but
-from F.17 on always `Forms: F.17 preparation (group A)`. Version 18 does not hear `enquiry_accepted`, so
-going back to it after F.17 would stop leads counting. Menu names are as of December 2026; if Google has moved one, the search box at the top of
+from F.17 on always `Website forms: preparation`. Version 18 does not hear `enquiry_accepted`, so
+going back to it after F.17 would stop leads counting.
+
+Menu names are as of December 2026; if Google has moved one, the search box at the top of
 GA4 and of Tag Manager finds the page by name.
 
 ---
@@ -224,7 +226,7 @@ in the workspace live. Remove anything else first:
 - **Someone else's change** (**Activity History** shows who), such as Audit Tool tracking: take a screenshot,
   ask them to redo it in their own workspace, then abandon it here.
 
-**5f · Publish.** Click **Submit** (top right). **Version Name:** `Forms: F.17 preparation (group A)`.
+**5f · Publish.** Click **Submit** (top right). **Version Name:** `Website forms: preparation`.
 **Version Description:** `Custom dimensions' tags for the form events; cta_id and intent on the lead tag;
 Hotjar and Factors.ai removed; Google tag fires once per page; old-site leftovers removed.` Click **Publish**.
 
@@ -294,7 +296,7 @@ conversion can be discounted.
 | Tag Assistant is right, DebugView is empty | Wait a few minutes and refresh. |
 | One event is missing, or the form will not send | A website problem. |
 
-**After a Tag Manager fix,** preview it, repeat the test and publish it as `Forms: fix`.
+**After a Tag Manager fix,** preview it, repeat the test and publish it as `Website forms: fix`.
 
 **A website problem** cannot be fixed in Tag Manager. Send Devagya the event name, what was wrong and a
 screenshot of Tag Assistant. Devagya gives those to Claude Code in this repo and asks it to find and fix the
@@ -315,7 +317,7 @@ the website no longer sends the event it listens for, so it does nothing.
    and `__tcLeadListener`. It fires on All Pages.
 2. Open it, click the three dots (top right), then **Delete**.
 3. Keep the lead trigger `CE - Lead`: the GA4 lead tag and the Google Ads conversion both use it.
-4. Click **Submit**. **Version Name:** `Forms: remove the old lead listener (group C)`. Click **Publish**.
+4. Click **Submit**. **Version Name:** `Website forms: remove the old lead listener`. Click **Publish**.
 
 Then send a second test enquiry only if Devagya asks for one; section 7 has already shown the lead counts
 without this tag's help.
