@@ -19,7 +19,9 @@ changing anything visitors or reports see.
 | C | **After the check in section 7 passes.** Never before F.17 | 8 |
 
 Names below such as `DLV - cta_id` and `GA4 - Form events` are suggestions; any name works, as long as the
-values match. Menu names are as of December 2026; if Google has moved one, the search box at the top of
+values match. To undo a publish, open **Versions** and publish an earlier one: version 18 before F.17, but
+from F.17 on always `Forms: F.17 preparation (group A)`. Version 18 does not hear `enquiry_accepted`, so
+going back to it after F.17 would stop leads counting. Menu names are as of December 2026; if Google has moved one, the search box at the top of
 GA4 and of Tag Manager finds the page by name.
 
 ---
@@ -162,24 +164,32 @@ still sends `generate_lead`, so the lead trigger hears both names.
 
 The Google Ads conversion tag, which fires on the same `CE - Lead` trigger, stays as it is.
 
-### 5 · Tag Manager: fire each site-wide tag once per page, and remove the old site's leftovers
+### 5 · Tag Manager: remove Hotjar and Factors.ai, fire the Google tag once per page, and remove the old site's leftovers
 
-Three tags fire on many more triggers than they need, several of them left from the old website.
+Jatin decided on 17 Nov 2026 to remove Hotjar and Factors.ai and keep Microsoft Clarity
+(docs/decisions/2026-11-17-tracking-loads-after-the-page.md). Both were still in the published container
+(version 18) on 24 Dec 2026. Clarity is loaded by the website's own code, not by Tag Manager, so there is
+nothing to do for it here. The Google tag stays, but fires on many more triggers than it needs, several of
+them left from the old website.
 
 **5a · Note GA4's page views now.** In GA4, **Admin**, then **Data display**, then **DebugView**, keep the
 page open. In Tag Manager, click **Preview** (top right), enter `https://www.tcules.com/`, and click
 **Connect**. On the site that opens, load one page and scroll a little. Back in GA4 DebugView, count the
 `page_view` events for that one load. Write the number down, then close the preview.
 
-**5b · Trim the triggers.** For each tag below: click **Tags**, open it, click **Triggering**, remove every
-trigger not in the "Keep" column with the **minus** button on its right, and click **Save**. The
-**Remove** column describes each trigger by its type and condition, as shown in the **Triggers** list.
+**5b · Remove two tags and trim one.**
 
-| Tag | Keep | Remove |
-| --- | --- | --- |
-| Google tag, Tag ID `G-LVLFBKRT38` | Initialization - All Pages | Consent Initialization - All Pages; All Pages (Page View); the Page View trigger whose condition is Page Path contains `/blogs-new`; the Form Submission trigger (condition on Form ID containing `form_general`); the Custom Event trigger `ajaxComplete` |
-| Hotjar (type Hotjar Tracking Code, site ID 1250205) | All Pages (Page View) | Consent Initialization - All Pages; Initialization - All Pages; the Form Submission trigger; the `ajaxComplete` trigger |
-| Factors.ai (a Custom HTML tag whose code contains `faitracker`) | All Pages (Page View) | Consent Initialization - All Pages; Initialization - All Pages; the `/blogs-new` trigger; the Form Submission trigger; the `ajaxComplete` trigger |
+1. **Delete Hotjar:** click **Tags** and open the tag of type Hotjar Tracking Code, site ID 1250205. Click
+   the three dots (top right), then **Delete**.
+2. **Delete Factors.ai:** do the same for the Custom HTML tag whose code contains `faitracker`.
+3. **Trim the Google tag:** open the Google tag with Tag ID `G-LVLFBKRT38` and click **Triggering**. Keep
+   only **Initialization - All Pages**. Remove each of these with the **minus** button on its right, then
+   click **Save**:
+   - Consent Initialization - All Pages
+   - All Pages (Page View)
+   - the Page View trigger whose condition is Page Path contains `/blogs-new`
+   - the Form Submission trigger whose condition is Form ID contains `form_general`
+   - the Custom Event trigger `ajaxComplete`
 
 **5c · Delete the old site's leftovers.** None of them can fire on the current website.
 
@@ -197,11 +207,26 @@ Do **not** touch the lead trigger (`CE - Lead`, from section 4), the Custom HTML
 `AW-11278509028`.
 
 **5d · Check page views again.** Repeat 5a with the workspace changes (Preview uses them before they are
-published). One page load should now show exactly one `page_view`.
+published). One page load should now show exactly one `page_view`. In the Tag Assistant tab, check that
+Hotjar and Factors.ai are not listed under **Tags Fired** or **Tags Not Fired**.
 
-**5e · Publish.** Click **Submit** (top right). **Version Name:** `Forms: F.17 preparation (group A)`.
+- **No `page_view`:** add **Initialization - All Pages** back to the Google tag, then preview again.
+- **More than one:** remove every other trigger from the Google tag, then preview again. If only that
+  trigger is left and the count is no higher than in 5a, carry on. If it is higher, find the other tag that
+  sends `page_view` in Tag Assistant and undo your change to it.
+- **Hotjar or Factors.ai still listed:** delete it as in 5b, then start a new preview.
+
+**5e · Check what will be published.** On the workspace's **Overview** page, read the **Workspace
+Changes** list. It should hold only the changes from sections 2 to 5, because publishing sends every change
+in the workspace live. Remove anything else first:
+
+- **A change you made by mistake:** open its three-dot menu and choose **Abandon changes**.
+- **Someone else's change** (**Activity History** shows who), such as Audit Tool tracking: take a screenshot,
+  ask them to redo it in their own workspace, then abandon it here.
+
+**5f · Publish.** Click **Submit** (top right). **Version Name:** `Forms: F.17 preparation (group A)`.
 **Version Description:** `Custom dimensions' tags for the form events; cta_id and intent on the lead tag;
-site-wide tags fire once per page; old-site leftovers removed.` Click **Publish**.
+Hotjar and Factors.ai removed; Google tag fires once per page; old-site leftovers removed.` Click **Publish**.
 
 Before F.17 the new tag and parameters stay silent, because the live site does not send those events yet.
 Leads keep counting exactly as before.
@@ -219,8 +244,11 @@ fields. From F.17 the site's own events replace them, the footer newsletter's in
 (`newsletter_signup`).
 
 1. **First check it is safe.** In GA4: **Admin**, then **Data display**, then **Key events**. If
-   `form_submit` is listed there, stop and tell Devagya before going on: something counts it as a
-   conversion. If it is not listed, carry on.
+   `form_submit` is not listed there, carry on. If it is, it stops counting once this section is done, so
+   move its job to `form_submission`, our own lead event: mark `form_submission` as a key event if it is
+   not one, and unmark `form_submit`. Then in Google Ads, open **Goals**, **Conversions**, **Summary**. If
+   a conversion there comes from GA4's `form_submit`, set it to **Secondary**, and keep the website
+   conversion with label `Y7YOCKfittwYEOTHgYIq` as **Primary**. Then carry on.
 2. **Admin**, then **Data collection and modification**, then **Data streams**. Click the web stream with
    `G-LVLFBKRT38`.
 3. Under **Enhanced measurement**, click the **gear** icon.
@@ -238,7 +266,8 @@ conversion can be discounted.
 2. In Tag Manager, click **Preview**, enter `https://www.tcules.com/services/product-design`, and click
    **Connect**.
 3. On the site that opens, press the first enquiry button near the top of the page (it scrolls down to
-   the form at the end of the page), fill in the form, and send it. Wait for "Enquiry received".
+   the form at the end of the page), fill in the form, and send it. Wait for "We've received your
+   review request."
 4. In the Tag Assistant tab, the event list on the left should read, in order: `cta_click`, `form_view`,
    `form_start`, `enquiry_accepted` (among Tag Manager's own events). Click `enquiry_accepted` and check
    **Tags Fired**:
@@ -250,7 +279,28 @@ conversion can be discounted.
 6. In GA4 DebugView, click the `form_submission` event and check its parameters: `origin_route`
    `/services/product-design`, `placement` `enquiry`, and `cta_id` `/services/product-design_hero` (the
    top button; another button gives another ending).
-7. If anything appears twice, or a tag did not fire, stop and tell Devagya. Otherwise, go on to section 8.
+7. If everything matches, go on to section 8. If not, use this table:
+
+| What you see | What to do |
+| --- | --- |
+| No events at all | Turn off any ad blocker, reload, scroll once, wait five seconds, try again. |
+| `generate_lead` and no `enquiry_accepted` | The old forms are still live and leads still count. Change nothing; repeat once the release is up. |
+| Both `generate_lead` and `enquiry_accepted` | Leads count twice. Do section 8 now, then repeat this test. |
+| A form event appears, but no tag fires | Match the `CE - Form events` trigger to section 3, and check that `GA4 - Form events` uses it. |
+| `enquiry_accepted` appears, but a tag does not fire | Match the `CE - Lead` trigger to section 4, and check that both lead tags use it. |
+| An event appears once, but its tag fires twice | Remove any extra trigger from that tag. |
+| An event appears twice | Expected if you pressed twice. If not, a website problem. |
+| A value is empty or wrong | Click the event in Tag Assistant and open **Data Layer**. Right there: correct the variable (section 2) or parameter (sections 3 and 4). Wrong there too: a website problem. |
+| Tag Assistant is right, DebugView is empty | Wait a few minutes and refresh. |
+| One event is missing, or the form will not send | A website problem. |
+
+**After a Tag Manager fix,** preview it, repeat the test and publish it as `Forms: fix`.
+
+**A website problem** cannot be fixed in Tag Manager. Send Devagya the event name, what was wrong and a
+screenshot of Tag Assistant. Devagya gives those to Claude Code in this repo and asks it to find and fix the
+cause. If the form will not send or `enquiry_accepted` is missing, enquiries or leads are being lost: if it
+cannot be fixed the same day, undo the forms release on `new-cms` with a PR. Repeat this section once the fix
+is live.
 
 ---
 
