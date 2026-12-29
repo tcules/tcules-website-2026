@@ -1,0 +1,40 @@
+/* ══ Component layer — Tooltip ══════════════════════════════════════════════════
+   Tier 1. The name of an icon-only control, above it on hover and keyboard focus (Devagya, 22 Dec 2026:
+   the enquiry receipt's change and remove controls).
+
+   Naming: --tip-{role}. The tip reverses its surface, so it reads as laid over the page.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --tip-text: var(--text-caption);
+  --tip-radius: var(--radius-4);
+  /* The tip's own insets: an optical 4 over caption type, and the tight step at the sides. */
+  --tip-padding-y: var(--space-4);
+  --tip-padding-x: var(--gap-tight);
+  --tip-offset: var(--gap-inline);
+  --tip-duration: var(--duration-fast);
+  --tip-easing: var(--easing-standard);
+  /* A pointer passing over does not raise it. */
+  --tip-delay: 200ms;
+}
+
+:root,
+[data-surface='paper'] {
+  --tip-ground: var(--color-neutral-900);
+  --tip-ink: var(--color-white);
+}
+
+[data-surface='tint'] {
+  --tip-ground: var(--color-neutral-900);
+  --tip-ink: var(--color-white);
+}
+
+[data-surface='ink'] {
+  --tip-ground: var(--color-white);
+  --tip-ink: var(--color-neutral-900);
+}
+
+[data-surface='blue'] {
+  --tip-ground: var(--color-white);
+  --tip-ink: var(--color-neutral-900);
+}

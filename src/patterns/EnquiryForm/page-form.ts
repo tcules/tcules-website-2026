@@ -8,7 +8,8 @@ import type { EnquiryFormProps } from './EnquiryForm';
  * The page's own sales form, for the phone's bottom sheet to hold the same form (F.5): the sheet and
  * the page's form are one form, so the sheet draws it with the page form's own props, and the shared
  * form store (lib/form-store) carries what is typed and whether it was sent between the two. A page
- * form registers itself while it is mounted; with none, the sheet draws the standard enquiry.
+ * form registers itself while it is mounted; with none, or one without the card dress, the sheet draws
+ * the standard enquiry.
  */
 
 let current: EnquiryFormProps | undefined;

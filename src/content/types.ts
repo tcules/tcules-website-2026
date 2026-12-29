@@ -2009,20 +2009,16 @@ export type EnquiryCopy = {
   intents: Record<EnquiryIntentKey, EnquiryIntentCopy>;
   reply: string;
   proof: { projects: string; countries: string; rating: string; ratingUrl: string };
-  nda: { toggle: string; note: string; submit: string; receiptHeading: string; receiptBody: string };
+  nda: { toggle: string; note: string; hint: string; submit: string; receiptHeading: string; receiptBody: string };
   neutral: { receiptHeading: string; receiptBody: string };
   capacity: {
     question: string;
     choices: readonly { value: 'asap' | 'month' | 'later'; label: string }[];
-    skip: string;
     saved: string;
     change: string;
   };
   quote: {
     question: string;
-    share: string;
-    later: string;
-    fieldLabel: string;
     hint: string;
     add: string;
     saved: string;

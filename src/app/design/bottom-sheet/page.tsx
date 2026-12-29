@@ -7,12 +7,10 @@ import { BottomSheet, EnquiryForm, type EnquiryFormProps } from '@/patterns';
 import { ENDPOINTS, ROUTES } from '@/lib/routes';
 
 /**
- * BottomSheet specimen (F.5) — the phone's sheet over the dimmed page. Open each arrangement and try
- * Escape, a press on the dimmed page, and a swipe down on the grab mark; at a phone width (below 768)
- * the sheet is drawn as it is on the site. The enquiry form inside it is the sheet's arrangement
- * (`inSheet`): the reply line over the full-width send in a foot that stays put while the fields
- * scroll, and "Done" on the sent view. It posts to the design endpoint, so nothing is sent, and it is
- * never remembered as a send.
+ * BottomSheet specimen: a full-height sheet below 768, a popup from there, in two halves from 1024 when
+ * `wide`. Open each arrangement and try Escape, Back, a press on the dimmed page and, on a phone, a swipe
+ * down on the strip. Its form posts to the design endpoint, so nothing is sent, and it is never
+ * remembered as a send.
  */
 
 const FORM: EnquiryFormProps = {
@@ -88,7 +86,8 @@ export default function BottomSheetSpecimen() {
         onClose={close}
         label="Send an enquiry"
         busy={busy}
-        flushEnd={showing !== 'text'}
+        flush={showing !== 'text'}
+        wide={showing !== 'text'}
       >
         {showing === 'form' || showing === 'sent' ? (
           <EnquiryForm
@@ -103,8 +102,8 @@ export default function BottomSheetSpecimen() {
           <Layout rowGap="text">
             <h2>A sheet holds anything</h2>
             <p>
-              It takes the height of what it holds, up to most of the screen, and eases when
-              that changes. Content taller than its ceiling scrolls inside it.
+              On a phone it is the screen&rsquo;s height; from 768 it takes the height of what it
+              holds, up to most of the screen. Content taller than that scrolls inside it.
             </p>
             <Button
               type="button"
