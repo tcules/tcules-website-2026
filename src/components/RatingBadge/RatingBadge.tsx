@@ -44,8 +44,15 @@ export type RatingBadgeProps = {
    * eyebrow (r7-hero, owner 7 Oct 2026, after doodle.com), where a 12px label sits over a 67px title
    * and a second outline above the solid ask would read as a control. The block padding stays, so
    * the link keeps a target taller than 24 (WCAG 2.5.8). Placement is still the parent's.
+   *
+   * `note` (owner, 19 Nov 2026, /contact: "it needs to be more like a note and not a badge at
+   * all"): the claim as a line of the page's own words, not the label voice — the row of stars,
+   * then "Rated 4.8 on Clutch" in body-sm, sentence case, in the badge's muted ink, no outline, no
+   * mono, no platform mark (the name is in the sentence). The stars come from `icon` and `stars`
+   * as ever. The sentence is the link's name, so a screen reader hears exactly what the eye reads.
+   * `showScore`, `scale` and `mark` are ignored: the sentence always carries the score.
    */
-  frame?: 'pill' | 'plain';
+  frame?: 'pill' | 'plain' | 'note';
   /**
    * `md` (default): 14px text, 16px marks, wherever the badge is a claim a band makes (owner, 29 Oct
    * 2026). `sm`: 12px text, 14px marks, where it is chrome, the site footer (owner, 30 Oct 2026;
@@ -62,7 +69,20 @@ export type RatingBadgeProps = {
    * in a new tab)". An `aria-label` would replace the visible words rather than extend them.
    */
   detail?: string;
+  /**
+   * How many times the glyph is set. `one` (default): the single star that marks the claim as a
+   * rating. `five` (owner, 19 Nov 2026, after Jatin's "9 · Contact" board, "★★★★★ Rated 4.8 on
+   * Clutch"): the row of five a reader recognises as a review score at a glance, before the number,
+   * where the badge stands alone as the evidence beside an ask (the contact hero). Five FULL stars,
+   * as the board draws them: the row says "a five-star scale", and the published score beside it is
+   * the exact claim — a 4.8 drawn as four and four-fifths would be a second, rounder number to read.
+   * Decorative, like the single star: the accessible name stays "4.8 on Clutch" ("Rated 4.8 on
+   * Clutch" in the `note` frame). Ignored without `icon`.
+   */
+  stars?: 'one' | 'five';
 };
+
+const STAR_ROW = [0, 1, 2, 3, 4] as const;
 
 /**
  * RatingBadge — a third-party score and the profile it comes from, as one outline pill that links
@@ -88,12 +108,14 @@ export function RatingBadge({
   frame = 'pill',
   size = 'md',
   detail,
+  stars = 'one',
 }: RatingBadgeProps) {
   return (
     <a
       className={cx(
         styles.badge,
         frame === 'plain' && styles.plain,
+        frame === 'note' && styles.note,
         size === 'sm' && styles.sm,
       )}
       href={href}
@@ -104,10 +126,44 @@ export function RatingBadge({
           the mono face has no ★, so every browser fell back to a different font and the star's
           centre landed somewhere different on each (1 Oct 2026). An SVG centres exactly. */}
       {icon ? (
-        <span className={styles.star} aria-hidden="true">
-          {icon}
-        </span>
+        stars === 'five' ? (
+          /* The five as one unit, set `inline` apart (tighter than the badge's own gap), so the
+             row reads as one mark beside the score rather than five items. */
+          <span className={styles.stars} aria-hidden="true">
+            {STAR_ROW.map((i) => (
+              <span key={i} className={styles.star}>
+                {icon}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className={styles.star} aria-hidden="true">
+            {icon}
+          </span>
+        )
       ) : null}
+      {frame === 'note' ? (
+        /* The note's one sentence, in the copy's case: "Rated 4.8 on Clutch". */
+        <span className={styles.text}>{`Rated ${score} on ${platform}`}</span>
+      ) : (
+        <BadgeWords score={score} platform={platform} mark={mark} showScore={showScore} scale={scale} />
+      )}
+      {detail?.trim() ? <span className={styles.hint}> {detail.trim()}</span> : null}
+      <span className={styles.hint}> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+/** The pill's words: the score (or "Rated"), then the platform's lockup, and the hidden score. */
+function BadgeWords({
+  score,
+  platform,
+  mark,
+  showScore,
+  scale,
+}: Pick<RatingBadgeProps, 'score' | 'platform' | 'mark' | 'scale'> & { showScore: boolean }) {
+  return (
+    <>
       {/* Each run of text is its own box, trimmed to the capitals (see .text), so the flex row
           centres the star and the mark on the middle of the caps rather than on a line box that
           carries the face's descender space below them. */}
@@ -128,8 +184,6 @@ export function RatingBadge({
           {scale ? ` out of ${scale}` : null}
         </span>
       )}
-      {detail?.trim() ? <span className={styles.hint}> {detail.trim()}</span> : null}
-      <span className={styles.hint}> (opens in a new tab)</span>
-    </a>
+    </>
   );
 }

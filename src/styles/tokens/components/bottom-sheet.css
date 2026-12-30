@@ -1,0 +1,108 @@
+/* ══ Component layer — BottomSheet ═══════════════════════════════════════════════
+   Tier 2. A sheet the height of a phone's screen, a popup from 768 (F.5; the split popup and the
+   full-screen sheet, Devagya, 22 Dec 2026, Round 13 of the Form Emails canvas): a grab mark and Close
+   in a strip along the top, a 20 radius at the top corners, the page dimmed at 45% of the darkest ink.
+
+   Naming: --bsh-{part}-{role}
+     parts: panel (unnamed: ground, ink, radius, inset) | strip | handle (the grab mark) | edge (the
+            strip's line and shadow, while something is under it) | backdrop | dialog (from 768)
+
+   It reads its ground from where it is placed (the root layout places it on paper), so every
+   surface block declares every surface-dependent token.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* The panel's top corners: the canvas sheet's 20. */
+  --bsh-radius: 20px;
+  /* Its insets when it insets what it holds: 20 at the sides and the foot. */
+  --bsh-inset-inline: 20px;
+  --bsh-inset-block-end: 20px;
+  /* The strip along a phone's top: a touch target's height, its mark 10 down. */
+  --bsh-strip: 44px;
+  --bsh-handle-inset: 10px;
+  /* The grab mark: a short pill, a component size. */
+  --bsh-handle-inline: 40px;
+  --bsh-handle-block: 4px;
+  --bsh-edge-width: var(--border-width-hairline);
+  --bsh-edge-duration: var(--duration-fast);
+  /* The move: up from below its own height on the standard curve; down faster than it came. */
+  --bsh-in-duration: var(--duration-slow);
+  --bsh-out-duration: var(--duration-medium);
+  --bsh-in-easing: var(--easing-standard);
+  --bsh-out-easing: cubic-bezier(0.4, 0, 1, 1);
+  /* Runtime values the component sets on the sheet over these rests: the keyboard's height under
+     it, the room above the keyboard, the dragged distance of a swipe, and the height of what it holds. */
+  --bsh-keyboard: 0px;
+  --bsh-room: 100dvh;
+  --bsh-drag: 0px;
+  --bsh-height: auto;
+  /* The phone's own safe area at the bottom edge (a home indicator), added under the foot inset. */
+  --bsh-safe-block-end: env(safe-area-inset-bottom, 0px);
+  /* From 768 it is a popup in the middle of the screen: a form's width, or from 1024 two halves
+     (`wide`), the gutter's air inside, and a short rise in place of the climb from the bottom edge. */
+  --bsh-dialog-inline: 560px;
+  --bsh-dialog-inline-wide: 960px;
+  --bsh-dialog-inset: var(--gap-gutter);
+  --bsh-dialog-ceiling: 88dvh;
+  --bsh-dialog-travel: 16px;
+  /* The popup's one move, played forward to open and backward to close (owner, 21 Dec 2026): from
+     16 below its place, at 0.98 and transparent, to its place at full size and opacity. Travel,
+     scale and opacity share one duration and one curve, both ways. */
+  --bsh-dialog-scale: 0.98;
+  --bsh-dialog-duration: var(--duration-medium);
+  --bsh-dialog-easing: var(--easing-standard);
+  /* Closing takes shadcn's Dialog timing (owner, 21 Dec 2026): the gentle ease-in-out (CSS `ease`)
+     played forward, in the fast beat (140ms; shadcn takes 200), and the dimmed page clears faster, in 100ms. The standard
+     curve left a ghost; reversed, it sped away and felt imminent. Opening stays as it is. */
+  --bsh-dialog-easing-out: var(--easing-ease);
+  --bsh-dialog-duration-out: var(--duration-fast);
+  --bsh-dialog-backdrop-duration-out: 100ms;
+  /* Close's place. On a phone the 40 button is centred in the 44 strip and its 16 glyph ends on the
+     content's 20 gutter; the popup's sits in from the corner. */
+  --bsh-close-inset-block: 2px;
+  --bsh-close-inset-inline: 8px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --bsh-close-inset-block: var(--gap-tight);
+  }
+}
+
+/* ── Surface: paper (the root layout's) ───────────────────────────────────── */
+:root,
+[data-surface='paper'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}
+
+[data-surface='tint'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}
+
+[data-surface='ink'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}
+
+[data-surface='blue'] {
+  --bsh-ground: var(--color-paper);
+  --bsh-ink: var(--color-neutral-900);
+  --bsh-handle: var(--color-neutral-200);
+  --bsh-edge: var(--color-neutral-200);
+  --bsh-edge-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-neutral-950) 16%, transparent);
+  --bsh-backdrop: color-mix(in srgb, var(--color-neutral-950) 45%, transparent);
+}

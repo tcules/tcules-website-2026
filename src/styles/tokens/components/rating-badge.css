@@ -26,6 +26,11 @@
   --rbadge-text-sm: var(--text-ui-sm);
   --rbadge-tracking-sm: var(--text-ui-sm-tracking);
   --rbadge-mark-size-sm: var(--icon-size-14);
+  /* `frame="note"` (owner, 19 Nov 2026, /contact): the claim as a sentence of the page's own words,
+     the sans at body-sm with no label tracking, its stars a step under the badge's 16. */
+  --rbadge-note-text: var(--text-body-sm);
+  --rbadge-note-tracking: var(--letter-spacing-none);
+  --rbadge-note-mark-size: var(--icon-size-14);
   --rbadge-transition-duration: var(--duration-fast);
   --rbadge-transition-easing: var(--easing-standard);
   --rbadge-ring-width: var(--focus-ring-width);
@@ -41,6 +46,7 @@
   --rbadge-star-fg: var(--color-brandeis-500); /* 6.17:1 — an icon carries the accent */
   --rbadge-ring-color: var(--color-brandeis-500);
   --rbadge-ring-gap-color: var(--color-paper);
+  --rbadge-note-fg: var(--color-neutral-600); /* 4.92:1 — the note's muted ink, a caption's */
 }
 
 [data-surface='tint'] {
@@ -50,6 +56,7 @@
   --rbadge-star-fg: var(--color-brandeis-500); /* 5.51:1 */
   --rbadge-ring-color: var(--color-brandeis-500);
   --rbadge-ring-gap-color: var(--color-paper-deep);
+  --rbadge-note-fg: var(--color-neutral-700);
 }
 
 [data-surface='ink'] {
@@ -59,6 +66,7 @@
   --rbadge-star-fg: var(--color-brandeis-300);
   --rbadge-ring-color: var(--color-brandeis-300);
   --rbadge-ring-gap-color: var(--color-neutral-950);
+  --rbadge-note-fg: var(--color-neutral-400); /* 8.05:1 */
 }
 
 [data-surface='blue'] {
@@ -68,4 +76,5 @@
   --rbadge-star-fg: var(--color-white);
   --rbadge-ring-color: var(--color-white);
   --rbadge-ring-gap-color: var(--color-brandeis-500);
+  --rbadge-note-fg: var(--color-brandeis-50); /* 5.57:1 */
 }

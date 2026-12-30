@@ -1,3 +1,4 @@
+import { getPublishedPrivacyRequest } from './sources/strapi/privacy-request';
 import { getPublishedWorkMaster, getPublishedWorkDetail, getPublishedSitemap } from './sources/strapi/published-work';
 import{getPublishedWhy}from'./sources/strapi/published-why';
 import { getPublishedMatter } from './sources/strapi/published-matter';
@@ -145,6 +146,7 @@ export const listPages = source.listPages.bind(source);
 export const getNavigation = getPublishedNavigation;
 /** The organisation and site name from SEO Settings, for the site-wide structured data. */
 export const getSiteIdentity = getPublishedSiteIdentity;
+export { getPublishedEnquiryCopy as getEnquiryCopy } from './sources/strapi/enquiry-copy';
 export const getAboutPage = aboutPagesSource.getAboutPage.bind(aboutPagesSource);
 export const getAuditPage = auditSource.getAuditPage.bind(auditSource);
 export const getCareerPage = careersPagesSource.getCareerPage.bind(careersPagesSource);
@@ -156,6 +158,8 @@ export const getPrivacyPolicyDocument = getPublishedPrivacyPolicy;
 export const getTermsOfUseDocument = getPublishedTermsOfUse;
 /** `/cookie-policy`: the Cookie Policy single type on the new CMS, with its SEO. */
 export const getCookiePolicyDocument = getPublishedCookiePolicy;
+/** The privacy request close the legal pages end on. */
+export const getPrivacyRequest = getPublishedPrivacyRequest;
 export const getAuthorDetail = getPublishedAuthor;
 export const getAuthorShareProfile = getPublishedAuthorShareProfile;
 /** A Glossary record (`/glossary/{slug}`) as the term page's view model, and its CMS SEO. */
@@ -196,7 +200,7 @@ export const idealServiceSlugs = Object.keys(IDEAL_SERVICE_STORIES);
 export function getIdealServiceStory(slug: string) {
   return IDEAL_SERVICE_STORIES[slug] ?? null;
 }
-export { createClientContact } from './sources/strapi/client-contact';
+export { createClientContact, updateClientContactDetail } from './sources/strapi/client-contact';
 export const getExpertisePage = expertisesSource.getExpertisePage.bind(expertisesSource);
 export const getFutureInterfacesLabJoinPage =
   futureInterfacesLabJoinPagesSource.getFutureInterfacesLabJoinPage.bind(

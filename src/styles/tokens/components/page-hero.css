@@ -174,6 +174,7 @@
    A size, not a distance; the ramp's 1 under the same stated exception, as ListCard's hidden size. */
 --hero-hidden-size:var(--space-1);
 --hero-byline-rule-width:var(--border-width-hairline);
+--hero-aside-rule-width:var(--border-width-hairline); /* the aside note's hairline (owner, 19 Nov 2026) */
 
 /* The three measures, one per question. The title takes --measure-display, 26ch, since 29 Sep
    2026: ~1040px at --text-display in Newsreader, so the title takes 84% of the 1240 column and
@@ -311,6 +312,7 @@
 --hero-portrait-ground:var(--color-neutral-200);
 --hero-portrait-initials-ink:var(--color-neutral-900);
 --hero-byline-rule-ink:var(--color-neutral-300); /* decoration */
+--hero-aside-rule-ink:var(--color-neutral-300); /* decoration: the aside note's hairline, the byline's step */
 
 --hero-title-ink:var(--color-neutral-900);    /* 14.62:1 */
 --hero-lead-ink:var(--color-neutral-800);     /* 11.81:1 */
@@ -352,6 +354,7 @@
 --hero-portrait-ground:var(--color-neutral-200);
 --hero-portrait-initials-ink:var(--color-neutral-900);
 --hero-byline-rule-ink:var(--color-neutral-300); /* decoration; the paper step, quieter on the deeper ground (owner, 19 Nov 2026) */
+--hero-aside-rule-ink:var(--color-neutral-300); /* decoration: the aside note's hairline, the byline's step */
 
 --hero-title-ink:var(--color-neutral-900);    /* 13.06:1 — §6 of the spec rounds this to 13.05 */
 --hero-lead-ink:var(--color-neutral-800);     /* 10.54:1 */
@@ -391,6 +394,7 @@
 --hero-portrait-ground:var(--color-neutral-800);
 --hero-portrait-initials-ink:var(--color-white);
 --hero-byline-rule-ink:var(--color-neutral-700); /* decoration */
+--hero-aside-rule-ink:var(--color-neutral-700); /* decoration: the aside note's hairline, the byline's step */
 
 --hero-title-ink:var(--color-white);          /* 17.26:1 */
 --hero-lead-ink:var(--color-neutral-100);     /* 14.47:1 */
@@ -434,6 +438,7 @@
 --hero-portrait-ground:var(--color-brandeis-600);
 --hero-portrait-initials-ink:var(--color-white);
 --hero-byline-rule-ink:var(--color-brandeis-300); /* decoration */
+--hero-aside-rule-ink:var(--color-brandeis-300); /* decoration: the aside note's hairline, the byline's step */
 
 --hero-title-ink:var(--color-white);          /*  6.23:1 */
 --hero-lead-ink:var(--color-brandeis-50);     /*  5.57:1 */

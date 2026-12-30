@@ -32,6 +32,41 @@
   max-inline-size: var(--enq-form-measure);
 }
 
+/* `frame="outline"` (owner, 19 Nov 2026, /contact): a hairline box on the band's own ground. Filled
+   with that same ground and no shadow, so the surface the form reads is still its band's, every
+   --enq-* and control token inside resolves as it does unframed, and a texture field behind the box
+   stops at its edge (the textured Contact hero, owner 2 Dec 2026). The inset is the box's own air against its edge (the
+   island form's values, duplicated by value: token rule 6). */
+.outline {
+  padding-block: var(--enq-outline-inset-block);
+  padding-inline: var(--enq-outline-inset-inline);
+  border: var(--enq-divider-width) solid var(--enq-outline-rule);
+  border-radius: var(--enq-outline-radius);
+  background-color: var(--enq-outline-ground);
+}
+
+/* The form's own head (`head`, owner 19 Nov 2026, /contact): an h2 at h4 scale (a form's card, not a
+   band), in the label's ink, and its line in body at the caption ink. The Layout around them owns
+   the `tight` between and the `block` to the fields. */
+.headTitle {
+  color: var(--enq-label-ink);
+  font: var(--text-h4);
+  letter-spacing: var(--text-h4-tracking);
+}
+
+.headBody {
+  color: var(--enq-caption-ink);
+  font: var(--text-body);
+}
+
+/* The head's hairline (owner, 19 Nov 2026): the foot's rule, closing the head off from the fields.
+   The `block` under it is the head's own air inside its box; the Layout around owns the `block` to
+   the first field, so the rule sits with 24 either side. */
+.head {
+  padding-block-end: var(--gap-block);
+  border-block-end: var(--enq-divider-width) solid var(--enq-divider);
+}
+
 /* The field's label, visually hidden and still announced (r7-form, owner 7 Oct 2026): the
    placeholder is the visible cue, the label the accessible name. Not display:none or
    visibility:hidden, which remove it from the accessibility tree. The negative margin is not outer
@@ -78,6 +113,7 @@
    forcing the row wider than the form. */
 .message span {
   min-inline-size: 0;
+  text-wrap: balance;
 }
 
 /* The line under (full) or beside (compact) the submit: the caption at rest, the status once
@@ -118,6 +154,327 @@
 
 .success {
   color: var(--enq-success-ink);
+}
+
+/* ── The sent view of a sales enquiry (SalesReceipt; Devagya, 22 Dec 2026) ────────────
+   The drawing on its tinted ground and the words: side by side in the popup, stacked in the sheet and
+   on the page, where it stands in the form's place at the form's height. */
+.sentCard {
+  position: relative;
+  display: grid;
+  inline-size: 100%;
+  min-inline-size: var(--enq-form-min-inline);
+  color: var(--enq-success-ink);
+}
+
+.sentHeading {
+  font: var(--text-h3);
+  letter-spacing: var(--text-h3-tracking);
+  text-wrap: var(--text-title-wrap);
+}
+
+/* It takes focus only to start a screen reader there, so it draws no ring. */
+.sentHeading:focus {
+  outline: none;
+}
+
+.sentBody {
+  color: var(--enq-hint-ink);
+  font: var(--text-body);
+  text-wrap: var(--text-running-wrap);
+}
+
+/* The question sits under a hairline across the view; the inset is its own from the hairline. */
+.sentAsk {
+  padding-block-start: var(--gap-block);
+  border-block-start: var(--enq-divider-width) solid var(--enq-divider);
+}
+
+/* A saved answer on one line, its end cut where its controls start. */
+.savedValue {
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--text-label);
+  letter-spacing: var(--text-label-tracking);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The drawing's ground. While the move plays and no ground stood there before, the canvas brings it
+   down, so the pane itself waits. */
+.pane {
+  position: relative;
+  min-block-size: var(--enq-pane-min-block);
+  background-color: var(--enq-pane-ground);
+}
+
+.pane[data-playing] {
+  background-color: transparent;
+}
+
+.paneCard {
+  /* On a page the ground hugs the drawing, about as tall as it is wide, and the words follow it. */
+  inline-size: 100%;
+  aspect-ratio: 1;
+  max-block-size: var(--enq-pane-card-max-block);
+  min-block-size: 0;
+  border-radius: var(--enq-pane-radius);
+}
+
+.paneArt {
+  position: absolute;
+  inset: var(--enq-pane-inset-block-start) var(--enq-pane-inset-inline)
+    var(--enq-pane-inset-block-end);
+}
+
+.paneCard .paneArt {
+  inset: var(--enq-pane-inset-block-end) var(--enq-pane-inset-inline);
+}
+
+/* The drawing keeps its ratio inside the box it is given, up to its own size. */
+.drawing {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: auto;
+  max-block-size: var(--enq-drawing-block);
+}
+
+.drawingHidden {
+  visibility: hidden;
+}
+
+/* The move plays on a canvas over the whole view, and never takes a press. */
+.flight,
+.flightGhost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flight {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.flightGhost {
+  overflow: clip;
+}
+
+/* The words come up as the last parts land, one after another. */
+.rise {
+  animation: enq-rise var(--enq-rise-duration) var(--enq-rise-easing) var(--enq-rise-delay) both;
+}
+
+.rise[data-rise='2'] {
+  animation-delay: calc(var(--enq-rise-delay) + var(--enq-rise-step));
+}
+
+.rise[data-rise='3'] {
+  animation-delay: calc(var(--enq-rise-delay) + 2 * var(--enq-rise-step));
+}
+
+@keyframes enq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enq-rise-travel));
+  }
+}
+
+/* ── The overlay's two parts (EnquiryOverlay) ─────────────────────────────────────────
+   Each half owns its insets: the sheet is `flush`. Stacked, `aside` over `main`, the one that grows
+   takes the sheet's spare height; side by side both are the popup's height. */
+.split {
+  position: relative;
+  color: var(--enq-success-ink);
+}
+
+@media (max-width: 1023px) {
+  .split {
+    grid-template-rows: 1fr auto;
+  }
+
+  .splitGrowMain {
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.splitAside {
+  display: grid;
+  min-inline-size: 0;
+  padding: var(--enq-aside-inset-block-start) var(--enq-main-inset-inline)
+    var(--enq-aside-inset-block-end);
+}
+
+.splitMain {
+  display: grid;
+  min-inline-size: 0;
+  padding: var(--enq-main-inset-block-start) var(--enq-main-inset-inline) 0;
+}
+
+/* Stretched so its foot can stand at the overlay's foot. */
+.splitMain > .form {
+  display: grid;
+}
+
+.asideWide {
+  display: none;
+}
+
+.asideWords {
+  padding-inline-end: var(--enq-aside-close-room);
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-rows: 1fr;
+    min-block-size: var(--enq-split-min-block);
+  }
+
+  /* The first half was tinted before the send and stays so while the move plays. */
+  .split > .pane[data-playing] {
+    background-color: var(--enq-pane-ground);
+  }
+
+  .splitAside {
+    background-color: var(--enq-pane-ground);
+  }
+
+  .splitAside .overlayLead {
+    color: var(--enq-pane-ink);
+  }
+
+  .asideTop {
+    grid-template-rows: auto 1fr;
+  }
+
+  .asideWide {
+    display: block;
+  }
+
+  .restArt {
+    position: relative;
+    min-block-size: var(--enq-rest-min-block);
+  }
+
+  .restArt .drawing {
+    max-block-size: var(--enq-rest-block);
+  }
+
+  /* The popup's foot needs no rule: its shadow says when more is under it. */
+  .splitMain .sheetFoot {
+    border-block-start-color: transparent;
+    border-image-source: linear-gradient(var(--enq-sheet-ground), var(--enq-sheet-ground));
+  }
+
+  .splitMain .dressReply {
+  text-wrap: balance;
+    font: var(--text-caption);
+  }
+}
+
+/* The rating's source, set as a Stat's label is, and read as a link on hover and focus. */
+.proofLink {
+  display: block;
+  color: var(--enq-pane-ink);
+  font: var(--text-body-sm);
+  text-decoration: none;
+}
+
+.proofLink:hover {
+  text-decoration: underline;
+}
+
+/* The sheet's foot (F.5): it stays at the bottom of the sheet while the fields scroll under it, on
+   the sheet's own ground so nothing shows through. Its ground and its hairline run edge to edge
+   across the sheet (owner, 1 Dec 2026): a border image painted past its sides by --enq-sheet-bleed,
+   which the sheet clips, while its content keeps the sheet's inset. The image replaces .dressFoot's
+   hairline with the same rule, drawn across the full width. */
+.sheetFoot {
+  position: sticky;
+  inset-block-end: 0;
+  background-color: var(--enq-sheet-ground);
+  border-image: linear-gradient(
+      var(--enq-divider) 0 var(--enq-divider-width),
+      var(--enq-sheet-ground) 0
+    )
+    fill 0 / 0 / 0 var(--enq-sheet-bleed);
+  transition: filter var(--enq-transition-duration) var(--enq-transition-easing);
+}
+
+/* The sheet's foot and the sent view's last row carry the sheet's bottom inset themselves (the sheet
+   is `flush`), so the button keeps air under it when a keyboard is up (owner, 30 Nov 2026), and
+   the phone's safe area at the very bottom. */
+.sheetFoot,
+.sheetEnd {
+  padding-block-end: calc(var(--enq-sheet-end) + var(--enq-sheet-safe));
+}
+
+/* While the form runs on under the foot, a soft shadow above the foot's hairline says there is more
+   to scroll to; none once it is scrolled to its end (owner, 30 Nov 2026). The sheet says which
+   (BottomSheet's `data-more-below`). A drop shadow, so it follows the ground across the full width. */
+:global(dialog[data-more-below]) .sheetFoot {
+  filter: var(--enq-sheet-foot-shadow);
+}
+
+/* A control scrolled into view (the next field after a keyboard's Next, a field tapped behind the
+   keyboard, the first error on a send) brings its whole field with it: its label and air above, air
+   below, and its message when it has one; in the sheet it also keeps clear of the foot. The field's
+   edge, not the control's, meets the screen's (owner, 1 Dec 2026). A scroll the reader makes is
+   theirs: nothing pulls a field back into view. */
+.field :is(input, textarea, select) {
+  scroll-margin-block: calc(var(--enq-field-head) + var(--gap-text)) var(--gap-text);
+}
+
+.field :is(input, textarea, select)[aria-invalid='true'] {
+  scroll-margin-block-end: calc(var(--enq-field-message) + var(--gap-text));
+}
+
+.inSheet .field :is(input, textarea, select) {
+  scroll-margin-block-end: calc(var(--enq-sheet-foot-block) + var(--gap-text));
+}
+
+.inSheet .field :is(input, textarea, select)[aria-invalid='true'] {
+  scroll-margin-block-end: calc(
+    var(--enq-sheet-foot-block) + var(--enq-field-message) + var(--gap-text)
+  );
+}
+
+/* Sending (F.4): the submit keeps its resting width, the resting label held invisibly under the
+   spinner and "Sending" so the button does not resize. */
+.sending {
+  position: relative;
+}
+
+.sendingKeep {
+  visibility: hidden;
+}
+
+.sendingNow {
+  position: absolute;
+  inset: 0;
+}
+
+.spinner {
+  inline-size: var(--enq-spinner-size);
+  block-size: var(--enq-spinner-size);
+  border: var(--enq-spinner-width) solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: enq-spin var(--enq-spinner-duration) linear infinite;
+}
+
+@keyframes enq-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
 }
 
 /* The success mark: the check at 24 in the accent. It was neutral ink, and the one glyph in the
@@ -204,6 +561,11 @@
 .dressLine {
   font: var(--text-caption);
   color: var(--enq-caption-ink);
+}
+
+.dressLineRuled {
+  padding-block-start: var(--gap-text);
+  border-block-start: var(--enq-divider-width) solid var(--enq-divider);
 }
 
 .dressLine a {
@@ -367,4 +729,51 @@
   color: var(--enq-label-ink);
   font: var(--text-label);
   letter-spacing: var(--text-label-tracking);
+}
+
+/* The email field's suggestion for a mistyped domain (F.3): help, not an error, so it takes the
+   hint's ink and never the danger ink. The whole line is the button that accepts it. */
+.suggestion {
+  min-inline-size: 0;
+  color: var(--enq-hint-ink);
+  font: var(--text-caption);
+}
+
+.suggestionButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: var(--enq-suggestion-underline-offset);
+  cursor: pointer;
+}
+
+.suggestionButton:focus {
+  outline: none;
+}
+
+.suggestionButton:focus-visible {
+  outline: var(--enq-focus-ring-width) solid currentColor;
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The overlay's heading at h3, so it sits under a page's own h1 and h2 in the outline it is read in,
+   and its line in body ink. It takes focus only to start the reader there, so it draws no ring. */
+.overlayHeading {
+  font: var(--text-h3);
+  letter-spacing: var(--text-h3-tracking);
+  text-wrap: var(--text-title-wrap);
+}
+
+.overlayHeading:focus {
+  outline: none;
+}
+
+.overlayLead {
+  font: var(--text-body);
+  color: var(--enq-hint-ink);
+  text-wrap: var(--text-running-wrap);
 }
