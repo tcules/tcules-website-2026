@@ -27,3 +27,5 @@ drawing-right layout taken from the podcast and video thumbnail ruling, with the
 **How to apply.** `tcules-social` names the three formats in its skill and generators. An article's
 inline images follow `2026-12-08-social-image-pairs-one-paragraph`; their look is proposed in
 `2026-12-08-social-explainer-frames`. Chapter 10 has no article section yet.
+
+**Superseded in part (14 Dec 2026).** The cover is no longer the drawing only: the LinkedIn article cover carries the illustration, the title and a small logo, and the drawing-only layout is the website version. See `2026-12-14-social-image-kinds-by-slot`. The three formats stand.
