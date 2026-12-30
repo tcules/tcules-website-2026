@@ -116,7 +116,6 @@ export function FilterPanel({
                           name={group.name}
                           value={option.value}
                           defaultChecked={option.checked}
-                          tick={<Icon name="chrome-check" />}
                         >
                           {option.label}
                         </Chip>

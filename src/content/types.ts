@@ -308,12 +308,40 @@ export type ContactFormSubmission = {
   clientContact?: string;
   clientWebsite?: string;
   services?: string;
+  /** What the submission is (docs/specs/EnquiryForms.md § 5): it words the team's email and the
+      sender's acknowledgement. Absent means sales. */
+  formType?: 'sales' | 'careers' | 'privacy';
+  /** Which engagement a sales enquiry is about (Jatin's enquiry spec, § 1): chosen on Contact, named
+      by the button's link elsewhere, the review on a page's own form. Absent, none was recorded. */
+  intent?: 'review' | 'capacity' | 'quote' | 'unsure';
+  /** The send's request key (spec § 5): a repeat with the same key gets the same enquiry back. */
+  requestKey?: string;
+  /** "Need an NDA first?" was picked (spec § 2). */
+  ndaRequested?: boolean;
+  /** The form, page and button it came from: the CMS's bounded attribution keys only. */
+  submissionContext?: Partial<
+    Record<'originRoute' | 'placement' | 'ctaId' | 'entryRoute', string>
+  >;
 };
 
 export type ContactSubmissionResult = {
   documentId: string;
   createdAt?: string;
   publishedAt?: string;
+  /** The key that lets this enquiry's receipt add its optional detail (spec § 3), scoped to the
+      enquiry and expiring. */
+  followUpToken?: string | null;
+  /** The CMS answered a repeated request key with the enquiry it already had. */
+  replayed?: boolean | null;
+};
+
+/** An optional detail added to a sent enquiry from its receipt (spec § 3). */
+export type ContactDetailUpdate = {
+  documentId: string;
+  token: string;
+  startWindow?: 'asap' | 'month' | 'later' | '';
+  briefLink?: string;
+  clearBriefLink?: boolean;
 };
 
 export type ContactContentSource = {
@@ -1957,4 +1985,46 @@ export type SiteIdentity = {
       addressCountry?: string;
     };
   };
+};
+
+/* ------------------------------------------------------------------------------------------------
+   The commercial enquiry's words (Jatin's enquiry spec, docs/research/enquiry-spec-2026-12-19.md
+   § 2–3), from the CMS's `enquirySetting`. The shape EnquiryForm's SalesCopyProvider takes.
+   --------------------------------------------------------------------------------------------- */
+
+export type EnquiryIntentKey = 'review' | 'capacity' | 'quote' | 'unsure';
+
+export type EnquiryIntentCopy = {
+  heading: string;
+  lead: string;
+  compact?: string;
+  messageLabel: string;
+  hint: string;
+  submit: string;
+  receiptHeading: string;
+  receiptBody: string;
+};
+
+export type EnquiryCopy = {
+  intents: Record<EnquiryIntentKey, EnquiryIntentCopy>;
+  reply: string;
+  proof: { projects: string; countries: string; rating: string; ratingUrl: string };
+  nda: { toggle: string; note: string; hint: string; submit: string; receiptHeading: string; receiptBody: string };
+  neutral: { receiptHeading: string; receiptBody: string };
+  capacity: {
+    question: string;
+    choices: readonly { value: 'asap' | 'month' | 'later'; label: string }[];
+    saved: string;
+    change: string;
+  };
+  quote: {
+    question: string;
+    hint: string;
+    add: string;
+    saved: string;
+    replace: string;
+    remove: string;
+  };
+  startAnother: string;
+  errors: { send: string; update: string };
 };

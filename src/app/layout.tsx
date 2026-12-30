@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 
-import { getNavigation, getSiteIdentity } from '@/content';
+import { getEnquiryCopy, getNavigation, getSiteIdentity } from '@/content';
 import { siteGraphMarkup } from '@/lib/json-ld';
 import { SITE_ORIGIN } from '@/lib/routes';
-import { SiteFooter, SiteNav } from '@/patterns';
+import { SalesCopyProvider, SiteFooter, SiteNav } from '@/patterns';
 
+import { EnquiryLinks } from './_enquiry/EnquiryLinks';
+import { EnquirySheet } from './_enquiry/EnquirySheet';
 import './globals.css';
 import { TrackingScripts } from './tracking-scripts';
 
@@ -55,11 +57,18 @@ const FONTS_CSS =
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [{ nav, footer }, identity] = await Promise.all([getNavigation(), getSiteIdentity()]);
+  const [{ nav, footer }, identity, enquiryCopy] = await Promise.all([
+    getNavigation(),
+    getSiteIdentity(),
+    getEnquiryCopy(),
+  ]);
   const trackingEnabled = process.env.RAILWAY_ENVIRONMENT_NAME === 'live';
 
   return (
-    <html lang="en">
+    /* data-scroll-behavior: a change of page lands at its top at once, while scrolls within a page
+       glide (reset.css; Next 16 leaves a global smooth scroll alone unless told). */
+    /* suppressHydrationWarning: the head script below may mark <html> before React hydrates it. */
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -92,9 +101,14 @@ export default async function RootLayout({
             <TrackingScripts />
           </>
         ) : null}
-        {nav.available !== false ? <SiteNav {...nav} /> : null}
-        <main>{children}</main>
-        {footer.available !== false ? <SiteFooter {...footer} /> : null}
+        {/* The enquiry's words, from the CMS, for every sales form on the site. */}
+        <SalesCopyProvider copy={enquiryCopy}>
+          {nav.available !== false ? <SiteNav {...nav} /> : null}
+          <main>{children}</main>
+          <EnquiryLinks />
+          <EnquirySheet />
+          {footer.available !== false ? <SiteFooter {...footer} /> : null}
+        </SalesCopyProvider>
         {/* The site-wide Organization and WebSite nodes, once per page from SEO Settings. Each
             page's own graph refers to them by @id (lib/json-ld.ts strips the copies it carries). */}
         {identity ? (

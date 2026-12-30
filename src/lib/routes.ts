@@ -427,4 +427,8 @@ export const ENDPOINTS = {
   newsletter: '/api/newsletter',
   contact: '/api/contact',
   enquiry: '/api/enquiry',
+  /* A sent enquiry's optional detail: the capacity start window or the quote's brief link. */
+  enquiryDetail: '/api/enquiry/detail',
+  /* The specimens' endpoint, on `main` only: here it is just the prefix EnquiryForm tells one by. */
+  enquiryDesign: '/api/design/enquiry',
 } as const;

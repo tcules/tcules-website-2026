@@ -208,7 +208,11 @@ export function PublishedCareers({
                    (decisions/2026-11-18-enquiry-close-is-an-ink-band; owner, 20 Nov 2026). */
                 {...(section.island === 'ink'
                   ? { frame: 'band' as const, art: undefined }
-                  : { art: <Media image={section.art ?? ENQUIRY_SKETCH_TO_SHIPPED} sizes="300px" /> })}
+                  : {
+                      art: (
+                        <Media image={section.art ?? ENQUIRY_SKETCH_TO_SHIPPED} sizes="300px" />
+                      ),
+                    })}
                 body={[
                   <span
                     key="lead"
@@ -218,6 +222,7 @@ export function PublishedCareers({
                 form={
                   <EnquiryForm
                     variant="enquiry"
+                    formType="careers"
                     label={form.formLabel}
                     submitLabel={form.submitLabel}
                     workLabel={form.showWork ? undefined : null}

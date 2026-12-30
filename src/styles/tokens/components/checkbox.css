@@ -1,0 +1,90 @@
+/* ══ Component layer — checkbox ═══════════════════════════════════════════════════
+   Tier 1 control (owner, 21 Dec 2026; docs/specs/Checkbox.md). One yes-or-no question: a real
+   checkbox, visually hidden inside its label, drawn as a square box beside the label, filled with a
+   tick when checked, with an optional line under the label that is always shown. Not Chip: a chip
+   is one choice in a SET, drawn as a pill; a checkbox is a single answer.
+
+   The box IS the control, so its edge clears 3:1 against the ground on every surface (SC 1.4.11),
+   where a chip's quiet rest edge leans on its label. Checking fills the box in the surface's accent
+   and draws the tick reversed; the label never changes, so nothing around it moves.
+
+   Naming: --chk-{part}-{state}. A CONTROL, so bg / fg for the box and tick, `rule` for the box's
+   edge, `fg` for the label and `note-fg` for the line under it. States: rest · hover · checked ·
+   disabled; focus is the ring round the box.
+
+   Every surface block declares every surface-dependent token (CLAUDE.md, tokens rule 2). */
+
+:root {
+  /* The box: 18, a component size read against the body-sm label; the small corner. */
+  --chk-box-size: 18px;
+  --chk-box-radius: var(--radius-4);
+  --chk-rule-width: var(--border-width-hairline);
+  /* Box to label: the tight step, icon to label. Label to its line: the inline step, a key and its
+     value, so the line reads as the label's. */
+  --chk-gap: var(--gap-tight);
+  --chk-note-gap: var(--gap-inline);
+  --chk-text: var(--text-body-sm);
+  --chk-note-text: var(--text-caption);
+  --chk-tick-width: 2px; /* the tick's stroke, in the 16-unit box drawing */
+  --chk-transition-duration: var(--duration-medium);
+  --chk-transition-easing: var(--easing-standard);
+  --chk-ring-width: var(--focus-ring-width);
+  --chk-ring-offset: var(--focus-ring-offset);
+}
+
+:root,
+[data-surface='paper'] {
+  --chk-fg: var(--color-neutral-800); /* 11.81:1 */
+  --chk-note-fg: var(--color-neutral-600); /* 4.92:1 */
+  --chk-rule: var(--color-neutral-500); /* 3.16:1 */
+  --chk-rule-hover: var(--color-brandeis-500);
+  --chk-bg-hover: var(--color-brandeis-50);
+  --chk-bg-checked: var(--color-brandeis-500); /* 6.17:1 vs the ground */
+  --chk-fg-checked: var(--color-white); /* the tick, 6.23:1 on the fill */
+  --chk-fg-disabled: var(--color-neutral-500); /* disabled: exempt from the floor */
+  --chk-rule-disabled: var(--color-neutral-300);
+  --chk-bg-checked-disabled: var(--color-neutral-300);
+  --chk-ring-color: var(--color-brandeis-500);
+}
+
+[data-surface='tint'] {
+  --chk-fg: var(--color-neutral-800); /* 10.54:1 */
+  --chk-note-fg: var(--color-neutral-700); /* 7.27:1; 600 is 4.39 here */
+  --chk-rule: var(--color-neutral-600); /* 4.39:1 */
+  --chk-rule-hover: var(--color-brandeis-500);
+  --chk-bg-hover: var(--color-brandeis-100);
+  --chk-bg-checked: var(--color-brandeis-500); /* 5.51:1 vs the ground */
+  --chk-fg-checked: var(--color-white);
+  --chk-fg-disabled: var(--color-neutral-500);
+  --chk-rule-disabled: var(--color-neutral-400);
+  --chk-bg-checked-disabled: var(--color-neutral-400);
+  --chk-ring-color: var(--color-brandeis-500);
+}
+
+[data-surface='ink'] {
+  --chk-fg: var(--color-neutral-100); /* 14.47:1 */
+  --chk-note-fg: var(--color-neutral-400); /* 8.05:1 */
+  --chk-rule: var(--color-neutral-500); /* 5.41:1 */
+  --chk-rule-hover: var(--color-brandeis-300);
+  --chk-bg-hover: var(--color-neutral-900);
+  --chk-bg-checked: var(--color-brandeis-300); /* 7.32:1; the accent's 500 is 2.77 here */
+  --chk-fg-checked: var(--color-neutral-950); /* the tick, 7.32:1 on the fill */
+  --chk-fg-disabled: var(--color-neutral-600);
+  --chk-rule-disabled: var(--color-neutral-700);
+  --chk-bg-checked-disabled: var(--color-neutral-700);
+  --chk-ring-color: var(--color-brandeis-300);
+}
+
+[data-surface='blue'] {
+  --chk-fg: var(--color-white); /* 6.23:1 */
+  --chk-note-fg: var(--color-brandeis-100); /* 4.91:1 */
+  --chk-rule: var(--color-brandeis-200); /* 3.78:1 */
+  --chk-rule-hover: var(--color-white);
+  --chk-bg-hover: var(--color-brandeis-600);
+  --chk-bg-checked: var(--color-white); /* 6.23:1 vs the ground */
+  --chk-fg-checked: var(--color-brandeis-600); /* the tick on the white box */
+  --chk-fg-disabled: var(--color-brandeis-300);
+  --chk-rule-disabled: var(--color-brandeis-400);
+  --chk-bg-checked-disabled: var(--color-brandeis-400);
+  --chk-ring-color: var(--color-white);
+}

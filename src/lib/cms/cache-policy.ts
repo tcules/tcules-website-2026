@@ -48,6 +48,9 @@ export const CMS_QUERY_MODELS: Record<string, string> = {
   PublishedSiteNavigation: 'navigation',
   PublishedSiteFooter: 'footer',
   PublishedSiteIdentity: 'seo-settings',
+  EnquirySetting: 'enquiry-setting',
+  /* The legal pages' privacy close. */
+  PrivacyRequest: 'privacy-request',
 };
 
 export const ROUTED_MODELS = [
@@ -89,6 +92,7 @@ export const CMS_MODELS = new Set([
   'navigation',
   'footer',
   'seo-settings',
+  'enquiry-setting',
   'faq',
   'testimonial',
   'client',
@@ -98,6 +102,7 @@ export const CMS_MODELS = new Set([
   'topic',
   'resource-type',
   'file',
+  'privacy-request',
 ]);
 
 // These reads resolve relationships in Strapi JSON rather than GraphQL selections.
@@ -142,6 +147,7 @@ const RELATION_FIELDS: Record<string, string> = {
   topics: 'topic',
   resourceType: 'resource-type',
   seoSettings: 'seo-settings',
+  enquirySetting: 'enquiry-setting',
   resourceListing: 'resource-listing',
 };
 

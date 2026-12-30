@@ -1,0 +1,252 @@
+/* BottomSheet — on a phone a sheet the height of the screen, from 768 a popup in its middle: its place
+   in the top layer, ground, corners, grab strip, backdrop and its move in and out. Every value is
+   --bsh-*. What it holds arranges itself. */
+
+/* The sheet: across the screen, as tall as the room above the keyboard. The UA's margins, padding,
+   border and max sizes are cleared: the insets place it in the top layer, where no container exists to
+   own a gap. */
+.sheet {
+  position: fixed;
+  inset: auto 0 var(--bsh-keyboard);
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: var(--bsh-room);
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-start-start-radius: var(--bsh-radius);
+  border-start-end-radius: var(--bsh-radius);
+  background-color: var(--bsh-ground);
+  color: var(--bsh-ink);
+  /* The LEAVING values: down its whole height, solid, accelerating. `display` and `overlay` step at
+     the end (allow-discrete) so it stays in the top layer until it has gone. */
+  transform: translateY(100%);
+  transition:
+    transform var(--bsh-out-duration) var(--bsh-out-easing),
+    overlay var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete,
+    display var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete;
+}
+
+/* Open: in place, or as far down as the grab mark has been dragged. */
+.sheet[open] {
+  transform: translateY(var(--bsh-drag));
+  transition:
+    transform var(--bsh-in-duration) var(--bsh-in-easing),
+    overlay var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete,
+    display var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete;
+}
+
+/* Under the finger it follows at once; let go, it moves on its own time again. */
+.sheet[open][data-dragging] {
+  transition: none;
+}
+
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+/* The sheet itself is not a control: a ring round it would read as an edge. Its controls keep theirs. */
+.sheet:focus {
+  outline: none;
+}
+
+.sheet::backdrop {
+  opacity: 0;
+  background-color: var(--bsh-backdrop);
+  transition:
+    opacity var(--bsh-out-duration) var(--bsh-out-easing),
+    overlay var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete,
+    display var(--bsh-out-duration) var(--bsh-out-easing) allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--bsh-in-duration) var(--bsh-in-easing),
+    overlay var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete,
+    display var(--bsh-in-duration) var(--bsh-in-easing) allow-discrete;
+}
+
+@starting-style {
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The page under an open sheet keeps its place, so closing returns the reader exactly where they
+   were. The one global rule here, scoped to this sheet being open. */
+:global(html):has(.sheet[open]) {
+  overflow: hidden;
+}
+
+/* What it holds scrolls inside it, so its rounded top clips the scroll and a part of the content can
+   stick to the sheet's foot. It fills the dialog's box: the dialog is the target of a press only on
+   its backdrop. A field scrolled into view stops short of the strip. */
+.scroll {
+  block-size: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-start: var(--bsh-strip);
+}
+
+/* It starts under the strip and is at least the sheet's height, so what it holds can stretch to the
+   sheet's foot. The one item of a grid, because a stretched item can be filled in turn. */
+.content {
+  display: grid;
+  min-block-size: 100%;
+  padding-block: var(--bsh-strip) calc(var(--bsh-inset-block-end) + var(--bsh-safe-block-end));
+  padding-inline: var(--bsh-inset-inline);
+}
+
+.content.flush {
+  padding-block-end: 0;
+  padding-inline: 0;
+}
+
+.sheet:has([data-sheet-cover]) .content {
+  padding-block-start: 0;
+}
+
+/* The strip: a touch target's height, holding the grab mark at its middle and Close at its end. Its
+   edge is drawn only while something is under it. */
+.strip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--bsh-strip);
+  border-block-end: var(--bsh-edge-width) solid transparent;
+  background-color: var(--bsh-ground);
+  transition:
+    border-color var(--bsh-edge-duration) var(--bsh-in-easing),
+    box-shadow var(--bsh-edge-duration) var(--bsh-in-easing);
+}
+
+.sheet:has([data-sheet-cover]) .strip {
+  background-color: transparent;
+}
+
+.sheet[data-more-above] .strip {
+  border-block-end-color: var(--bsh-edge);
+  background-color: var(--bsh-ground);
+  box-shadow: var(--bsh-edge-shadow);
+}
+
+.grab {
+  block-size: 100%;
+  padding-block-start: var(--bsh-handle-inset);
+  text-align: center;
+  line-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle {
+  display: inline-block;
+  inline-size: var(--bsh-handle-inline);
+  block-size: var(--bsh-handle-block);
+  border-radius: var(--radius-full);
+  background-color: var(--bsh-handle);
+}
+
+/* The labelled Close control (enquiry spec § 2), at every width, so a reader who cannot swipe or press
+   Escape always has a way out. On a phone it sits in the strip, its glyph's edge on the content's. */
+.close {
+  position: absolute;
+  inset-block-start: var(--bsh-close-inset-block);
+  inset-inline-end: var(--bsh-close-inset-inline);
+}
+
+/* From 768 the same dialog stands in the middle of the screen as a popup, every corner rounded. It has
+   one move (owner, 21 Dec 2026): from its starting position (16 below its place, 0.98, transparent) to
+   its place, and closing plays the same move backward. No strip: nothing to swipe, only Close. */
+@media (min-width: 768px) {
+  /* Closing (the closed state's transition) has its own duration and curve; opening runs the standard. */
+  .sheet {
+    transition:
+      transform var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out),
+      opacity var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out),
+      overlay var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete,
+      display var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete;
+  }
+
+  .sheet[open] {
+    transition:
+      transform var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete;
+  }
+
+  .sheet {
+    inset: 0;
+    inline-size: min(var(--bsh-dialog-inline), calc(100% - 2 * var(--bsh-dialog-inset)));
+    block-size: var(--bsh-height);
+    max-block-size: min(var(--bsh-dialog-ceiling), var(--bsh-room));
+    margin: auto;
+    border-radius: var(--bsh-radius);
+    /* The starting position, which is also where closing ends. */
+    opacity: 0;
+    transform: translateY(var(--bsh-dialog-travel)) scale(var(--bsh-dialog-scale));
+  }
+
+  .sheet[open] {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(var(--bsh-dialog-travel)) scale(var(--bsh-dialog-scale));
+    }
+  }
+
+  /* The dimmed page fades on the popup's own duration and curve, both ways. */
+  .sheet::backdrop {
+    transition:
+      opacity var(--bsh-dialog-backdrop-duration-out) var(--bsh-dialog-easing-out),
+      overlay var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete,
+      display var(--bsh-dialog-duration-out) var(--bsh-dialog-easing-out) allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    transition:
+      opacity var(--bsh-dialog-duration) var(--bsh-dialog-easing),
+      overlay var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete,
+      display var(--bsh-dialog-duration) var(--bsh-dialog-easing) allow-discrete;
+  }
+
+  .content,
+  .sheet:has([data-sheet-cover]) .content {
+    min-block-size: 0;
+    padding: var(--bsh-dialog-inset);
+  }
+
+  .content.flush,
+  .sheet:has([data-sheet-cover]) .content.flush {
+    padding: 0;
+  }
+
+  .scroll {
+    scroll-padding-block-start: 0;
+  }
+
+  .strip,
+  .sheet[data-more-above] .strip {
+    display: contents;
+  }
+
+  .grab {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wide {
+    inline-size: min(var(--bsh-dialog-inline-wide), calc(100% - 2 * var(--bsh-dialog-inset)));
+  }
+}

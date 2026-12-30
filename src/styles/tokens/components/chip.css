@@ -2,17 +2,18 @@
    Tier 1 control (19 Oct 2026, the chip enquiry form; docs/specs/Chip.md). One choice in a set: a
    real checkbox or radio, visually hidden inside its label, drawn as a pill. At rest an EDGE AND NO
    GROUND, so a row of unpicked chips is a row of outlines; checked, a full FILL in the surface's
-   accent with the label reversed and a tick, so picked and unpicked differ in shape as well as in
-   colour.
+   accent with the label reversed, so picked and unpicked differ as an outline and a solid, not in
+   colour alone. No tick (owner, 2 Dec 2026).
 
    Not Tag's `filter`. A filter chip is a LINK that applies a query, mono uppercase by role; a chip is
    a form INPUT whose label is a sentence-case answer ("Product design", "A prototype"). A label that
    must keep its author's case is not a mono label (CLAUDE.md, type rule 8), so the chip is sans.
 
    Naming: --chip-{part}-{state}. A chip is a CONTROL, so its register is bg / fg (button.css), with
-   `rule` for its edge as Button's outline names it. States: rest (no suffix) · checked · disabled.
-   There is NO hover token: hover is a move (a small lift, `--chip-lift`), never a colour or a
-   ground that appears only under the pointer (owner, 19 Oct 2026). Focus is the ring.
+   `rule` for its edge as Button's outline names it. States: rest (no suffix) · hover · checked ·
+   disabled. Hover is a colour, not a move (owner, 19 Nov 2026: "a subtle colour change instead"):
+   an unpicked chip takes a pale tint and its rule firms. Checking swaps the colours at once. Focus
+   is the ring.
 
    Every surface block declares every surface-dependent token (CLAUDE.md, tokens rule 2). */
 
@@ -29,16 +30,10 @@
   /* Optical: the block inset that only matters once a label wraps to two lines (a phone column);
      a one-line label is centred in the 34 floor and never reaches it. */
   --chip-padding-y: var(--space-4);
-  /* The tick to its label — the gap scale's own answer to "icon to label". Opened only when
-     checked: at rest the tick takes no width, so an unpicked label is centred in its pill. */
-  --chip-tick-gap: var(--gap-tight);
-  --chip-tick-size: var(--icon-size-14);
   --chip-text: var(--text-body-sm);
   --chip-radius: var(--radius-full);
   --chip-rule-width: var(--border-width-hairline);
-  /* The hover move: the pill rises 2. Optical, from the ramp — small enough to read as the chip
-     answering the pointer, not as the row shifting. */
-  --chip-lift: calc(-1 * var(--space-2));
+  /* The hover tint's curve; a pick swaps its colours at once. */
   --chip-transition-duration: var(--duration-medium);
   --chip-transition-easing: var(--easing-standard);
   --chip-ring-width: var(--focus-ring-width);
@@ -61,6 +56,10 @@
 [data-surface='paper'] {
   --chip-fg: var(--color-neutral-800); /* 11.81:1 */
   --chip-rule: var(--color-neutral-300); /* 1.54:1 — see above */
+  --chip-bg-hover: var(
+    --color-brandeis-50
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-brandeis-300);
   --chip-bg-checked: var(--color-brandeis-500); /* 6.17:1 vs the ground */
   --chip-fg-checked: var(--color-white); /* 6.23:1 on the fill */
   --chip-rule-checked: var(--color-brandeis-500);
@@ -79,6 +78,10 @@
 [data-surface='tint'] {
   --chip-fg: var(--color-neutral-800); /* 10.54:1 */
   --chip-rule: var(--color-neutral-400); /* 1.90:1 */
+  --chip-bg-hover: var(
+    --color-brandeis-100
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-brandeis-300);
   --chip-bg-checked: var(--color-brandeis-500); /* 5.51:1 vs the ground */
   --chip-fg-checked: var(--color-white); /* 6.23:1 on the fill */
   --chip-rule-checked: var(--color-brandeis-500);
@@ -95,10 +98,14 @@
 
 /* Ink: the label lifts and the edge firms by going lighter. The checked fill stays the accent blue,
    the approved mock's ink treatment: 2.77:1 against neutral-950 (2.37:1 on the 900 island), so on
-   ink the white label and the tick carry the checked state as well as the fill. */
+   ink the white label carries the checked state as well as the fill. */
 [data-surface='ink'] {
   --chip-fg: var(--color-neutral-100); /* 14.47:1 */
   --chip-rule: var(--color-neutral-600); /* 3.48:1 */
+  --chip-bg-hover: var(
+    --color-neutral-800
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-neutral-500);
   --chip-bg-checked: var(--color-brandeis-500); /* 2.77:1 — see above */
   --chip-fg-checked: var(--color-white); /* 6.23:1 on the fill */
   --chip-rule-checked: var(--color-brandeis-500);
@@ -118,6 +125,10 @@
 [data-surface='blue'] {
   --chip-fg: var(--color-white); /* 6.23:1 */
   --chip-rule: var(--color-brandeis-300); /* 2.64:1 */
+  --chip-bg-hover: var(
+    --color-brandeis-600
+  ); /* a pale tint under an unpicked chip (owner, 19 Nov 2026) */
+  --chip-rule-hover: var(--color-brandeis-200);
   --chip-bg-checked: var(--color-white); /* 6.23:1 vs the ground */
   --chip-fg-checked: var(--color-brandeis-600); /* 7.59:1 on the fill */
   --chip-rule-checked: var(--color-white);

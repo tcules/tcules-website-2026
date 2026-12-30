@@ -272,10 +272,17 @@ export type CmsHomeSection = Band &
         /** The close's client quote (tcules-cms-2026#1): a linked testimonial, its short line when set. */
         ctaQuote?: Maybe<{
           kind: Maybe<'editorial' | 'testimonial'>;
-          testimonial: Maybe<{ name: Text; role: Text; company: Text; quoteHtml: Text; shortQuote: Text }>;
+          testimonial: Maybe<{
+            name: Text;
+            role: Text;
+            company: Text;
+            quoteHtml: Text;
+            shortQuote: Text;
+          }>;
         }>;
         form: Maybe<{
           variant: Maybe<'enquiry' | 'compact'>;
+          purpose?: Maybe<'enquiry' | 'application' | 'privacy'>;
           submitLabel: Text;
           caption: Text;
           urlLabel: Text;

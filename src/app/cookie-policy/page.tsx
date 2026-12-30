@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getCookiePolicyDocument } from '@/content';
+import { getCookiePolicyDocument, getPrivacyRequest } from '@/content';
 import { jsonLdMarkup } from '@/lib/json-ld';
-import { LongformPage } from '@/templates';
+import { LongformPage, PrivacyClose } from '@/templates';
 
 /**
  * `/cookie-policy` — the Cookie Policy single type from the new CMS, as one document in the article shell (legal
@@ -22,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CookiePolicyPage() {
   const legal = await getCookiePolicyDocument();
   if (!legal) notFound();
+  const privacyRequest = await getPrivacyRequest();
   return (
     <>
       {legal.structuredData ? (
@@ -31,6 +32,8 @@ export default async function CookiePolicyPage() {
         />
       ) : null}
       <LongformPage page={legal.page} family="article" caseRefs={{}} />
+      {/* The privacy request form, the same close on every legal page (docs/specs/EnquiryForms.md § 3). */}
+      {privacyRequest ? <PrivacyClose close={privacyRequest} route={legal.page.route} /> : null}
     </>
   );
 }

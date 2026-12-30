@@ -252,20 +252,21 @@
 
 /* ── appearance="fill" ─────────────────────────────────────────────────────────────
    A soft well, one step off its ground, with no rule at rest: the card dress's fields. Focus lifts
-   the well to the ground's brighter step and draws the line field's focus rule all round; the
-   standard ring still marks keyboard focus. Invalid keeps the danger rule. */
+   the well to the ground's brighter step and the standard ring marks it; the well draws no rule of
+   its own on hover or focus (owner, 19 Nov 2026: a blue rule that came and went with the pointer
+   over a focused field was wrong; the ring alone is the focus). Invalid keeps the danger rule. */
 .control.fill {
   border-color: transparent;
   background: var(--inp-fill-bg);
 }
 
-.control.fill:not(:disabled, .invalid):hover {
+.control.fill:not(:disabled, .invalid):hover,
+.control.fill:not(:disabled, .invalid):focus-visible {
   border-color: transparent;
 }
 
 .control.fill:focus {
   background: var(--inp-fill-bg-focus);
-  border-color: var(--inp-line-rule-focus);
 }
 
 .control.fill.invalid {
@@ -275,4 +276,351 @@
 /* A fill textarea is a compact well: three lines (--inp-fill-textarea-min-block), still growable. */
 .control.fill.textarea {
   min-block-size: var(--inp-fill-textarea-min-block);
+}
+
+/* ── as="select" ─────────────────────────────────────────────────────────────────
+   The trigger is the field (`.control` and its appearance), so a select sits in a column of text
+   fields as one of them; the list is its own floating panel (--inp-list-*). After shadcn's Select:
+   value at the start, chevron at the end, the list the trigger's width, 4 under it (or above it
+   where the screen has no room below), its options inset so their words line up with the
+   trigger's value. No fade and no scale on opening (2026-10-19 hover is a move): the list is there
+   or not; the chevron turns, a transform. */
+.selectRoot {
+  /* The list is placed against this box: `relative` is the anchor, not an arrangement. */
+  position: relative;
+}
+
+.selectTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-tight);
+  text-align: start;
+  cursor: pointer;
+}
+
+.selectTrigger:disabled {
+  cursor: not-allowed;
+}
+
+.selectValue {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Nothing chosen: the placeholder's ink, as an empty text field shows its cue. */
+.selectEmpty .selectValue {
+  color: var(--inp-standard-placeholder-fg);
+}
+
+.selectIndicator {
+  display: inline-flex;
+  flex: none;
+  color: var(--inp-list-indicator-fg);
+  transition: transform var(--inp-transition-duration) var(--inp-transition-easing);
+}
+
+.selectIndicatorOpen {
+  transform: rotate(180deg);
+}
+
+.selectList {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--inp-list-offset));
+  overflow-y: auto;
+  max-block-size: var(--inp-list-max-block);
+  padding: var(--inp-list-inset);
+  border: var(--inp-rule-width) solid var(--inp-list-rule);
+  border-radius: var(--inp-radius);
+  box-shadow: var(--inp-list-shadow);
+  background: var(--inp-list-bg);
+  overscroll-behavior: contain;
+}
+
+.selectList[hidden] {
+  display: none;
+}
+
+.selectListAbove {
+  inset-block: auto calc(100% + var(--inp-list-offset));
+}
+
+.selectOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-tight);
+  min-block-size: var(--inp-option-height);
+  padding-block: var(--inp-option-inset-block);
+  padding-inline: var(--inp-option-inset);
+  border-radius: var(--inp-option-radius);
+  font: var(--inp-text);
+  color: var(--inp-list-fg);
+  cursor: pointer;
+}
+
+/* The option the arrows or the pointer are on: a soft ground, as shadcn's accent. */
+/* The rule after a group at the head of the list (`endsGroup`): a hairline in the list's own rule,
+   in a `tight` band of air, so the group reads as set apart from the A to Z run. */
+.selectRule {
+  padding-block: var(--gap-inline);
+}
+
+.selectRule::after {
+  content: '';
+  display: block;
+  border-block-start: var(--inp-rule-width) solid var(--inp-list-rule);
+}
+
+.selectOptionActive {
+  background: var(--inp-list-active-bg);
+}
+
+.selectCheck {
+  display: inline-flex;
+  flex: none;
+  color: var(--inp-list-check);
+}
+
+@media (max-width: 767px) {
+  .selectOption {
+    min-block-size: var(--inp-height-touch);
+  }
+}
+
+/* ── affix (F.3) ────────────────────────────────────────────────────────────────
+   Fixed words at the start of the value ("https://"). The wrapper is the box (`.control` and its
+   appearance); the input inside it is bare and fills the rest. `display: flex` sets the affix and
+   the value on one line inside the control's own box, as the select trigger does; it is not an
+   arrangement of siblings. The affix touches the value: they read as one address. The wrapper
+   mirrors the field's states with :focus-within, since the focus is on the input inside it. */
+.affixed {
+  display: flex;
+  align-items: center;
+  cursor: text;
+}
+
+.affix {
+  flex: none;
+  color: var(--inp-standard-placeholder-fg);
+  white-space: nowrap;
+}
+
+.line .affix,
+.bare .affix {
+  color: var(--inp-line-placeholder-fg);
+}
+
+/* A field whose placeholder is its only visible cue ("Website (optional)") shows the cue at rest and
+   the affix once the reader is in it or has typed: "https://Website (optional)" would read as one
+   address. A field with no placeholder (a visible label above it) always shows the affix. */
+.affixed:not(:focus-within):has(.affixInput:placeholder-shown) .affix {
+  display: none;
+}
+
+/* A boxed field's affix is a fixed segment, its own cell at the start of the box (owner, 27 and 30
+   Nov 2026: "segmented … it shouldn't look like placeholder"): one step deeper than the well, in
+   the field's own ink, the step in ground alone dividing it from the value (no rule: owner, 30 Nov
+   2026, it looked out of place). The box gives up its start inset to it and the value takes the
+   inset after it. A line or bare field has no box to segment, so its
+   affix stays words. */
+.control.affixed:not(.line, .bare) {
+  padding-inline-start: 0;
+}
+
+.control.affixed:not(.line, .bare) .affix {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding-inline: var(--inp-padding-x);
+  border-start-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
+  border-end-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
+  background: var(--inp-affix-bg);
+  color: var(--inp-affix-fg);
+  font-weight: var(--font-weight-medium);
+}
+
+.control.affixed:not(.line, .bare) .affixInput {
+  padding-inline-start: var(--inp-padding-x);
+}
+
+.affixInput {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+.affixInput:focus {
+  outline: none;
+}
+
+.affixInput::placeholder {
+  opacity: 1;
+  color: var(--inp-standard-placeholder-fg);
+}
+
+.line .affixInput::placeholder,
+.bare .affixInput::placeholder {
+  color: var(--inp-line-placeholder-fg);
+}
+
+.control.affixed:not(.invalid):focus-within {
+  border-color: var(--inp-standard-rule-hover);
+}
+
+/* A led field rings whenever focus is anywhere in it, pointer and touch included (owner, 2 Dec 2026:
+   picked with the mouse, the code's button holds focus without :focus-visible, and a fill field's
+   focused ground is its band's, so with no ring the field vanished). */
+.control.affixed:has(.affixInput:focus-visible),
+.control.led:focus-within {
+  box-shadow:
+    0 0 0 var(--inp-ring-offset) var(--inp-standard-ring-gap-color),
+    0 0 0 calc(var(--inp-ring-offset) + var(--inp-ring-width)) var(--inp-standard-ring-color);
+}
+
+.control.line.affixed:not(.invalid):focus-within {
+  border-color: var(--inp-line-rule-focus);
+  box-shadow: 0 var(--inp-rule-width) 0 0 var(--inp-line-rule-focus);
+}
+
+/* An invalid line keeps its underline language under keyboard focus: the danger rule, the gap, then
+   the ring, as .control.line.invalid:focus-visible draws it. */
+.control.line.affixed.invalid:has(.affixInput:focus-visible) {
+  box-shadow:
+    0 var(--inp-rule-width) 0 0 var(--inp-line-invalid-rule),
+    0 calc(var(--inp-rule-width) + var(--inp-ring-offset)) 0 0
+      var(--inp-standard-ring-gap-color),
+    0 calc(var(--inp-rule-width) + var(--inp-ring-offset) + var(--inp-ring-width)) 0 0
+      var(--inp-line-rule-focus);
+}
+
+/* A bare field draws no ring: its composing container's :focus-within is the indicator. */
+.control.bare.affixed:has(.affixInput:focus-visible) {
+  box-shadow: none;
+}
+
+/* A fill field draws no rule on focus, as the plain fill field does (owner, 19 Nov 2026): the ring
+   alone is the focus. */
+.control.fill.affixed:focus-within {
+  background: var(--inp-fill-bg-focus);
+  border-color: transparent;
+}
+
+.control.fill.affixed.invalid:focus-within {
+  border-color: var(--inp-standard-invalid-rule);
+}
+
+/* Disabled, last: an unavailable field reads unavailable whatever else it is. */
+.control.affixed.affixedDisabled,
+.control.affixed.affixedDisabled:hover {
+  cursor: not-allowed;
+  border-color: var(--inp-disabled-rule);
+  background: var(--inp-disabled-bg);
+  color: var(--inp-disabled-fg);
+}
+
+.control.line.affixed.affixedDisabled {
+  box-shadow: var(--inp-shadow);
+  border-color: var(--inp-line-disabled-rule);
+  background: var(--inp-line-bg);
+  color: var(--inp-line-disabled-fg);
+}
+
+.affixedDisabled .affix,
+.affixedDisabled .affixInput::placeholder {
+  color: inherit;
+}
+
+/* ── searchable select (F.3) ────────────────────────────────────────────────────
+   A long list (the phone field's countries) opens with a filter field at its top: type and the
+   list narrows, so nobody scrolls for their country. The field stays at the top while the options
+   scroll under it (`sticky` inside the list's own scroll box). Its words line up with the options'.
+   The list drops its top inset so the field meets the list's edge and nothing shows above it. */
+.selectListSearch {
+  min-inline-size: var(--inp-list-search-min-inline);
+  padding-block-start: 0;
+}
+
+.selectSearch {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--inp-option-height);
+  padding-inline: var(--inp-option-inset);
+  border: 0;
+  border-block-end: var(--inp-rule-width) solid var(--inp-list-rule);
+  border-radius: 0;
+  background: var(--inp-list-bg);
+  font: var(--inp-text);
+  color: var(--inp-list-fg);
+}
+
+.selectSearch::placeholder {
+  opacity: 1;
+  color: var(--inp-list-placeholder-fg);
+}
+
+.selectSearch:focus {
+  outline: none;
+}
+
+.selectNote {
+  padding-block: var(--inp-option-inset-block);
+  padding-inline: var(--inp-option-inset);
+  font: var(--inp-text);
+  color: var(--inp-list-placeholder-fg);
+}
+
+@media (max-width: 767px) {
+  .selectSearch {
+    min-block-size: var(--inp-height-touch);
+  }
+}
+
+/* ── lead (owner, 2 Dec 2026: the phone's country code) ────────────────────────────
+   A select as the start segment of a field's box, as the link field's `https://` is: the affix's
+   ground and ink, the box's start corners, the box's full height, and no rule or ring of its own:
+   the box around both draws the edge, and its ring shows while either part has keyboard focus. The
+   box is the list's anchor, so the country list opens under the whole field, not under the narrow
+   segment. */
+.led {
+  position: relative;
+}
+
+.lead {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+}
+
+.led .lead .selectRoot {
+  position: static;
+  display: flex;
+}
+
+.segment {
+  block-size: 100%;
+  padding-inline: var(--inp-padding-x);
+  border: 0;
+  border-start-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
+  border-end-start-radius: calc(var(--inp-radius) - var(--inp-rule-width));
+  background: var(--inp-affix-bg);
+  color: var(--inp-affix-fg);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+}
+
+.segment:focus {
+  outline: none;
 }

@@ -32,6 +32,7 @@ export {
   listPages,
   getNavigation,
   getSiteIdentity,
+  getEnquiryCopy,
   getAboutPage,
   getAuditPage,
   getCareerPage,
@@ -44,6 +45,7 @@ export {
   getPrivacyPolicyDocument,
   getTermsOfUseDocument,
   getCookiePolicyDocument,
+  getPrivacyRequest,
   getAuthorDetail,
   getAuthorShareProfile,
   getGlossaryDetail,
@@ -58,6 +60,7 @@ export {
   listExpertiseSlugs,
   getCaseStory,
   createClientContact,
+  updateClientContactDetail,
   getExpertisePage,
   getFutureInterfacesLabJoinPage,
   getFutureInterfacesLabPage,
@@ -245,6 +248,7 @@ export type {
   SitePageFamily,
   SitePagesContentSource,
 } from './types';
+export type { PrivacyRequestClose } from './sources/strapi/privacy-request';
 export type {
   CorpusPage,
   CorpusSeo,

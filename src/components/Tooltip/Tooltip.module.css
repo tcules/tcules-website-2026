@@ -1,0 +1,52 @@
+/* Tooltip — the name above an icon-only control. Every value is --tip-*. The anchor hugs the control;
+   the tip is placed over it, out of the flow, so showing it moves nothing. */
+
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The inset under the label is the space between it and the control, kept inside the tip so a pointer
+   crossing it does not lose the tip. */
+.tip {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 50%;
+  z-index: var(--z-raised);
+  padding-block-end: var(--tip-offset);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%);
+  transition:
+    opacity var(--tip-duration) var(--tip-easing),
+    visibility var(--tip-duration);
+}
+
+.label {
+  display: block;
+  padding: var(--tip-padding-y) var(--tip-padding-x);
+  border-radius: var(--tip-radius);
+  background: var(--tip-ground);
+  color: var(--tip-ink);
+  font: var(--tip-text);
+  white-space: nowrap;
+}
+
+.anchor:has(:focus-visible) .tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .anchor:hover .tip {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: var(--tip-delay);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    transition-duration: var(--duration-instant);
+  }
+}

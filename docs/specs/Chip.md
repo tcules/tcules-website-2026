@@ -41,7 +41,6 @@ three to six chips each, in an enquiry form.
 | `chip` | `<label>` | yes | the hit area and the pill's box; positioned so the input can cover it |
 | `input` | `<input type="checkbox \| radio">` | yes | the real control, over the whole pill, transparent; owns checked, focus, posting and the accessible name |
 | `face` | `<span>` | yes | the pill: the edge, the fill when checked, the label ink; the part that lifts on hover |
-| `tick` | `<span aria-hidden>` | yes (slot) | the caller's glyph (`tick`), zero width at rest, scaled in when checked |
 | `label` | `<span>` | yes | the answer's words (`children`) |
 
 ## 3 · Props / API
@@ -52,12 +51,13 @@ three to six chips each, in an enquiry form.
 | `name` | `string` | — (required) | the posted field; a set shares one |
 | `value` | `string` | — (required) | the posted value |
 | `children` | `string` | — (required) | the label, sentence case as authored |
-| `tick` | `ReactNode` | — (required) | the glyph shown when checked: `<Icon name="chrome-check" />` |
 | …input attributes | `InputHTMLAttributes` minus `type`, `className`, `children`, `size`, `style` | — | `defaultChecked`, `checked` + `onChange`, `disabled`, `id`, `required`, `aria-*` pass to the input |
 
 Deliberately NOT props: `surface` (an ancestor's `data-surface` decides), colour, size, padding,
 gap, radius, `selected` (the input's own `checked` is the state), and any group prop (the fieldset is
-the pattern's). `tick` is required so a checked chip always differs in shape as well as colour.
+the pattern's). A checked chip differs as a solid from an outline, so never by colour alone. It carries
+no tick (owner, 2 Dec 2026: "the check mark in the chip is useless because we fill it in on selection";
+opening its room also shifted the row).
 
 ## 4 · Variants × sizes
 
@@ -70,10 +70,10 @@ by clicking it again, so it needs no second affordance).
 
 | State | Mechanism | What moves |
 |---|---|---|
-| rest | — | edge `--chip-rule`, label `--chip-fg`, no ground, tick width 0 |
+| rest | — | edge `--chip-rule`, label `--chip-fg`, no ground |
 | hover | `.chip:hover` | the face lifts `--chip-lift` (2), transform only; no colour moves |
 | focus | `.input:focus-visible` | a ring outside the pill, `--chip-ring-*` |
-| checked | `.input:checked` | fill `--chip-bg-checked`, edge `--chip-rule-checked`, label `--chip-fg-checked`; tick opens to 14 and scales 0 → 1; tick gap opens to `tight` |
+| checked | `.input:checked` | fill `--chip-bg-checked`, edge `--chip-rule-checked`, label `--chip-fg-checked` |
 | disabled | `.input:disabled` | quiet edge and label; no lift; not-allowed cursor |
 | disabled + checked | both | a quiet fill (`--chip-bg-checked-disabled`) and label, so the pick stays visible |
 
@@ -101,7 +101,7 @@ rule 3 it has no token).
 below the 3:1 outline floor and that is recorded as Q1. **Tint.** The edge firms to 400 so the
 outline survives the deeper ground. **Ink.** The label lifts, the edge firms by going lighter; the
 checked fill stays the accent blue (the mock's ink treatment), 2.77:1 against neutral-950, so on ink
-the reversed white label and the tick carry the checked state alongside the fill. **Blue.** Every
+the reversed white label carries the checked state alongside the fill. **Blue.** Every
 value is a blue or white; checked reverses to a white fill under brandeis-600, as Tag's held chip
 does on blue.
 
@@ -110,11 +110,10 @@ panel (`data-surface="paper"` inside a blue island) takes paper's values, not bl
 
 ## 7 · Geometry & spacing
 
-(a) Distances: `--chip-tick-gap` = `--gap-tight` (icon to label), open only when checked. The row
-between chips is the caller's `Cluster` at `tight` both ways.
+(a) Distances: the row between chips is the caller's `Cluster` at `tight` both ways.
 
 (b) Component sizes: `--chip-height-md` 34px, a floor (`min-block-size`), measured by eye in the
-approved mock against the 48 fields beside it; `--chip-tick-size` = `--icon-size-14`.
+approved mock against the 48 fields beside it.
 
 (c) Optical corrections reaching the ramp, each commented in `chip.css`: `--chip-padding-x`
 (`--space-14`, the pill's inset against its round ends), `--chip-padding-y` (`--space-4`, only
@@ -145,7 +144,7 @@ down from 34. Target: the pill is ≥ 34 × ~70, over the 24 × 24 floor (SC 2.5
   <Layout rowGap="text">
     <Cluster colGap="tight">question · aside (aria-hidden)</Cluster>
     <Cluster colGap="tight" rowGap="tight">
-      <Chip type="checkbox" name="needs" value="new-product" tick={<Icon name="chrome-check" />}>
+      <Chip type="checkbox" name="needs" value="new-product">
         New product
       </Chip>
       …
@@ -154,16 +153,15 @@ down from 34. Target: the pill is ≥ 34 × ~70, over the 24 × 24 floor (SC 2.5
 </fieldset>
 ```
 
-The chip's `inline-flex` is a control laying out its own inside (tick and label), not an
+The chip's `inline-flex` is a control laying out its own inside (the label in its pill), not an
 arrangement of siblings. No margins (the input's `margin: 0` resets the UA box).
 
 ## 11 · Accessibility
 
 Native semantics: the input is a real checkbox or radio named by its label's text. Keyboard: Tab
 reaches each checkbox and one radio per set; Space toggles a checkbox; arrow keys move within a
-radio set. Focus stays on the chip after a change. `aria-hidden` on the tick (the checked state is
-announced from the input). The ring is drawn on the face by `:focus-visible`. Reduced motion: the lift
-and tick scale take `--duration-instant`. A screen reader says: "Product design, checkbox, checked,
+radio set. Focus stays on the chip after a change. The checked state is announced from the input. The ring is drawn on the face by `:focus-visible`. Reduced motion: the lift
+takes `--duration-instant`. A screen reader says: "Product design, checkbox, checked,
 What do you need? (Pick any), group".
 
 ## 12 · Content edge cases
@@ -178,12 +176,12 @@ type (`children: string`).
 ## 13 · Motion
 
 `transform` only, `--chip-transition-duration` (`--duration-medium`) on `--easing-standard`, on
-the face (the lift) and the tick (the scale). The check's colours swap at once: a fading fill would
+the face (the lift). The check's colours swap at once: a fading fill would
 read as a hover ground. Reduced motion: instant.
 
 ## 14 · Do's and Don'ts
 
-- Do pass `tick` on every chip. Don't style a checked chip by colour alone.
+- Don't style a checked chip by colour alone: checked is a solid, at rest an outline.
 - Do put chips in a `Cluster` at `tight`, inside the pattern's fieldset. Don't give a chip a margin.
 - Don't use a chip to navigate or filter a listing: that is Tag `filter`.
 - Don't set a chip label in mono or uppercase.

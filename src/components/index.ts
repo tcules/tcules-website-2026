@@ -82,11 +82,13 @@ export {
   type IconName,
   type IconSize,
 } from './Icon';
-export { Input, type InputProps } from './Input';
+export { Input, type InputOption, type InputProps } from './Input';
 /* Chip is a CONTROL like Input: one choice in a set, a real checkbox or radio drawn as a pill
    (19 Oct 2026). Like Button it takes its glyph (the tick) as a ReactNode; the question a set of
    chips answers is the pattern's fieldset, and the row is a Cluster's. */
 export { Chip, type ChipProps } from './Chip';
+/* Checkbox is a CONTROL: one yes-or-no question, a real checkbox drawn as a box beside its label. */
+export { Checkbox, type CheckboxProps } from './Checkbox';
 export {
   BAR_PATH,
   Logo,
@@ -162,6 +164,9 @@ export { RatingBadge, type RatingBadgeProps } from './RatingBadge';
 /* Stat is one figure, its unit and what it counts — the S band's numerals and the D band's stat
    aside (cmp-process-stats, 6 Oct 2026). */
 export { Stat, type StatAlign, type StatElement, type StatProps, type StatSize } from './Stat';
+
+/* Tooltip names an icon-only control on hover and keyboard focus; the control keeps its aria-label. */
+export { Tooltip, type TooltipProps } from './Tooltip';
 
 /* StarRating is one review's score as five stars, a mark like Stat's numeral; it takes the star glyph
    as a node (home round 2, 10 Oct 2026). Never an aggregate platform score: that is RatingBadge. */
